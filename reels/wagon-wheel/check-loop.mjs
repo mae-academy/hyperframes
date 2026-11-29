@@ -13,11 +13,15 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const sched = JSON.parse(fs.readFileSync(path.join(dir, "assets/sched.json"), "utf8"));
-const { dur: DUR, FS, LO, HI, KS, U0, swaps } = sched;
-const TWO_PI = 2 * Math.PI;
-const soft = (u) => 0.5 - Math.asin(KS * Math.cos(TWO_PI * u)) / (2 * Math.asin(KS));
-const ratio = (t) => LO + (HI - LO) * soft((((t / DUR + U0) % 1) + 1) % 1);
-const regimeOf = (r) => (r < 0.42 ? 1 : r < 0.58 ? 2 : r < 0.92 ? 3 : r < 1.08 ? 4 : 5);
+const { dur: DUR, FS, RT, swaps } = sched;
+const STEP = 120 * FS,
+  NN = Math.round(DUR * STEP);
+const ratio = (t) => {
+  const f = (((t % DUR) + DUR) % DUR) * STEP,
+    i = Math.min(NN - 1, Math.floor(f));
+  return RT[i] + (RT[i + 1] - RT[i]) * (f - i);
+};
+const regimeOf = (r) => (r < 0.5 ? 1 : r < 0.92 ? 2 : r < 1.08 ? 3 : 4);
 
 const browser = await chromium.launch();
 const page = await browser.newPage({
@@ -131,7 +135,7 @@ for (let t = 0; t < DUR; t += 0.05) {
   const op = await page.evaluate(() => {
     const r = {};
     for (const fam of ["bn", "c", "f"]) {
-      r[fam] = [1, 2, 3, 4, 5].map((g) =>
+      r[fam] = [1, 2, 3, 4].map((g) =>
         Number(getComputedStyle(document.getElementById(fam + g)).opacity),
       );
     }
@@ -147,7 +151,7 @@ for (let t = 0; t < DUR; t += 0.05) {
       const v = op[fam];
       const vis = v.map((x, i) => [x, i + 1]).filter((p) => p[0] > 0.97);
       const hidden = v.filter((x) => x < 0.03).length;
-      if (!(vis.length === 1 && vis[0][1] === g && hidden === 4))
+      if (!(vis.length === 1 && vis[0][1] === g && hidden === 3))
         bad.push(
           `t=${t.toFixed(2)} ${fam}: ${v.map((x) => x.toFixed(2)).join(" ")} expected regime ${g}`,
         );
@@ -168,19 +172,19 @@ console.log(`captions scanned at ${scanned} instants (${settled} settled): ${bad
 
 // ---- 4. no hidden cut: the frame-to-frame change is bounded everywhere, and the big steps are exactly the photo instants
 const rows = await page.evaluate(
-  ({ DUR, FS }) => {
+  ({ DUR, FS, NF }) => {
     const out = [];
     const FR = 60;
-    for (let i = 1; i <= 1440; i += i < 1439 ? 2 : 1) {
+    for (let i = 1; i <= NF; i += i < NF - 1 ? 2 : 1) {
       const a = window.__grab((i - 1) / FR),
-        b = window.__grab(i === 1440 ? DUR : i / FR);
+        b = window.__grab(i === NF ? DUR : i / FR);
       const photoStep =
         Math.floor((i / FR) * FS - 0.5 + 1e-6) !== Math.floor(((i - 1) / FR) * FS - 0.5 + 1e-6);
       out.push([i, window.__diff(a, b)[0], photoStep]);
     }
     return out;
   },
-  { DUR, FS },
+  { DUR, FS, NF: Math.round(DUR * 60) },
 );
 const normal = rows
   .filter((r) => !r[2])

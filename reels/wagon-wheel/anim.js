@@ -5,7 +5,7 @@
 // flows into the first one: no hook, no rewind, no flash, no call to action.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, FS, LO, HI, KS, U0, SWAPS, WH, FILM, MAP } = CFG;
+  const { DUR, FS, RT, SWAPS, WH, FILM, MAP } = CFG;
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
     tl.fromTo(target, from, Object.assign({ immediateRender: false }, to), at);
@@ -140,8 +140,14 @@
   }
 
   // ---------------------------------------------------------------- the speed of the wheel: f / FS over the loop, and the angle (the same tables as the build)
-  const soft = (u) => 0.5 - Math.asin(KS * Math.cos(TWO_PI * u)) / (2 * Math.asin(KS));
-  const ratio = (t) => LO + (HI - LO) * soft((((t / DUR + U0) % 1) + 1) % 1);
+  // f / FS is read from the table the build made (720 points a second, every photo instant is a point of it)
+  const STEP0 = 120 * FS,
+    NN0 = Math.round(DUR * STEP0);
+  const ratio = (t) => {
+    const f = (((t % DUR) + DUR) % DUR) * STEP0,
+      i = Math.min(NN0 - 1, Math.floor(f));
+    return RT[i] + (RT[i + 1] - RT[i]) * (f - i);
+  };
   const STEP = 120 * FS,
     N = Math.round(DUR * STEP);
   const ANG = new Float64Array(N + 1);

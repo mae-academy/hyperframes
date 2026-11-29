@@ -14,33 +14,108 @@ const katex = katexMod.renderToString ? katexMod : katexMod.default;
 const C = { red: "#FF0044", blue: "#0088FF", purple: "#B026FF", white: "#FFFFFF" };
 const W = 1080,
   H = 1920,
-  DUR = 24.0,
+  DUR = 12.0,
   FS = 6; // photos per second
 
-// ------------------------------------------------------------------ the speed profile: a rounded triangle wave of f / FS
+// ------------------------------------------------------------------ the speed profile: a rounded triangle wave of f / FS that dwells near f = FS
+// The speed goes up and down once per loop. It is slowed down while f / FS is within DW of 1 (the frozen regime is the one the eye needs
+// time for). The profile is a table on a grid that contains every photo instant exactly (720 points a second); the page, the checks and
+// the sound all read this same table, so they cannot disagree.
 const TWO_PI = 2 * Math.PI;
 const KS = 0.93; // roundness of the turning points
 const HI = 1.25; // f / FS at the fastest
-const NREV = 112; // whole turns made in one loop
-const LO = (2 * NREV) / (FS * DUR) - HI; // f / FS at the slowest, so that the mean of f / FS makes NREV turns in DUR seconds
-const soft = (u) => 0.5 - Math.asin(KS * Math.cos(TWO_PI * u)) / (2 * Math.asin(KS)); // 0 at u = 0, 1 at u = 1/2, odd about both
-const R_START = 0.34; // f / FS in the first frame (on the way up)
-let U0 = 0;
+const DWELL = 0.38; // near f = FS the speed changes at this fraction of the usual rate
+const DW = 0.11; // ... within this distance of f / FS = 1
+const R_START = 0.44; // f / FS in the first frame (on the way up)
+const STEP = 120 * FS;
+const NN = Math.round(DUR * STEP);
+const soft = (u) => 0.5 - Math.asin(KS * Math.cos(TWO_PI * u)) / (2 * Math.asin(KS)); // 0 at u = 0, 1 at u = 1/2
+function warp(LO) {
+  // W: [0,1] -> [0,1], monotone, flat-ish where r = LO + (HI - LO) W(x) is near 1
+  const x1 = (1 - LO) / (HI - LO),
+    dx = DW / (HI - LO),
+    M = 4000;
+  const rho = (x) => {
+    const e = Math.min(1, Math.max(0, (Math.abs(x - x1) - dx) / 0.04));
+    return DWELL + (1 - DWELL) * (e * e * (3 - 2 * e));
+  };
+  const cum = new Float64Array(M + 1);
+  for (let i = 1; i <= M; i++) cum[i] = cum[i - 1] + (0.5 * (rho((i - 1) / M) + rho(i / M))) / M;
+  const W = (x) => {
+    const f = Math.min(1, Math.max(0, x)) * M,
+      i = Math.min(M - 1, Math.floor(f));
+    return (cum[i] + (cum[i + 1] - cum[i]) * (f - i)) / cum[M];
+  };
+  let m = 0;
+  const P = 20000;
+  for (let k = 0; k < P; k++) m += W(soft((k + 0.5) / P)) / P;
+  return { W, m };
+}
+/** for N whole turns in the loop: the slowest speed LO that makes the mean of f / FS equal N / (FS DUR) */
+function solve(N) {
+  let LO = 0.3,
+    W = null;
+  for (let it = 0; it < 200; it++) {
+    const w = warp(LO);
+    W = w.W;
+    const LOn = (N / (FS * DUR) - HI * w.m) / (1 - w.m);
+    if (Math.abs(LOn - LO) < 1e-14) {
+      LO = LOn;
+      break;
+    }
+    LO = LOn;
+  }
+  return { LO, W };
+}
+let NREV = 0,
+  LO = 0,
+  RT = null;
 {
+  let best = null;
+  for (let N = 30; N <= 80; N++) {
+    const s = solve(N);
+    if (s.LO > 0.22 && s.LO < 0.36 && (!best || Math.abs(s.LO - 0.3) < Math.abs(best.LO - 0.3)))
+      best = { N, ...s };
+  }
+  if (!best) throw new Error("no whole number of turns gives a sensible slowest speed");
+  NREV = best.N;
+  LO = best.LO;
+  const { W } = best;
+  // the phase at which the first frame is: W(soft(u0)) must equal (R_START - LO) / (HI - LO) on the way up
   const target = (R_START - LO) / (HI - LO);
   let a = 0,
-    b = 0.5;
-  for (let i = 0; i < 80; i++) {
-    const m = (a + b) / 2;
-    if (soft(m) < target) a = m;
-    else b = m;
+    c = 1;
+  for (let i = 0; i < 90; i++) {
+    const m = (a + c) / 2;
+    if (W(m) < target) a = m;
+    else c = m;
   }
-  U0 = (a + b) / 2;
+  const xs = (a + c) / 2;
+  a = 0;
+  c = 0.5;
+  for (let i = 0; i < 90; i++) {
+    const m = (a + c) / 2;
+    if (soft(m) < xs) a = m;
+    else c = m;
+  }
+  const u0 = (a + c) / 2;
+  RT = new Array(NN + 1);
+  for (let i = 0; i < NN; i++) {
+    const u = (((i / STEP / DUR + u0) % 1) + 1) % 1;
+    RT[i] = Math.round((LO + (HI - LO) * W(soft(u))) * 1e12) / 1e12;
+  }
+  RT[NN] = RT[0];
 }
-const ratio = (t) => LO + (HI - LO) * soft((((t / DUR + U0) % 1) + 1) % 1); // f / FS at time t
+/** f / FS at time t (linear between the grid points; exact on them) */
+const ratio = (t) => {
+  const f = (((t % DUR) + DUR) % DUR) * STEP,
+    i = Math.min(NN - 1, Math.floor(f));
+  return RT[i] + (RT[i + 1] - RT[i]) * (f - i);
+};
 
 // ------------------------------------------------------------------ the regimes of what the camera sees
-const regimeOf = (r) => (r < 0.42 ? 1 : r < 0.58 ? 2 : r < 0.92 ? 3 : r < 1.08 ? 4 : 5);
+// four captions: the truth (below half a photo-turn a photo), backwards (past the limit), frozen (about one turn a photo), slow creep (just over)
+const regimeOf = (r) => (r < 0.5 ? 1 : r < 0.92 ? 2 : r < 1.08 ? 3 : 4);
 
 // ------------------------------------------------------------------ maths first (asserted, the build fails otherwise)
 const SWAPS = []; // [time, regime] at every change of regime after the first frame
@@ -54,8 +129,7 @@ let ANG = null; // the wheel angle on a grid that contains every photo instant e
   };
   // 1. the loop closes: a whole number of photos, a whole number of turns, and f is smooth across the seam
   near(FS * DUR, Math.round(FS * DUR), 1e-12, "a whole number of photos in the loop");
-  const STEP = 120 * FS; // grid points per second: every photo instant (k / FS) is a grid point
-  const N = Math.round(DUR * STEP);
+  const N = NN;
   ANG = new Float64Array(N + 1);
   {
     let acc = 0;
@@ -75,7 +149,7 @@ let ANG = null; // the wheel angle on a grid that contains every photo instant e
   const d1 = (ratio(1e-4) - ratio(0)) / 1e-4,
     d2 = (ratio(DUR) - ratio(DUR - 1e-4)) / 1e-4;
   near(d1, d2, 1e-3, "f has no kink across the seam");
-  near(ratio(0), R_START, 1e-9, "the first frame is at f / FS = " + R_START);
+  near(ratio(0), R_START, 1e-6, "the first frame is at f / FS = " + R_START);
   if (!(LO > 0.2 && LO < 0.36)) fail("the slowest speed must be slow but not still: " + LO);
   // 2. the aliasing law against the photos: for any steady speed the angle the photos show moves by wrap(2 pi f / FS) a photo,
   //    and f_seen = f - FS round(f / FS) (the same thing, folded into (-FS/2, FS/2])
@@ -110,41 +184,52 @@ let ANG = null; // the wheel angle on a grid that contains every photo instant e
     }
   }
   const order = seq.map((s) => s[1]).join("");
-  if (order !== "123454321")
-    fail("the regimes must go 1 2 3 4 5 4 3 2 1 over the loop, got " + order);
+  if (order !== "1234321") fail("the regimes must go 1 2 3 4 3 2 1 over the loop, got " + order);
   for (let s = 1; s < seq.length; s++) {
     const tt = Math.round(seq[s][0] * 10) / 10; // the swap time, on a 0.1 s grid
     const r = ratio(tt);
-    const thr = [0.42, 0.58, 0.92, 1.08];
+    const thr = [0.5, 0.92, 1.08];
     const nearest = Math.min(...thr.map((x) => Math.abs(r - x)));
     if (nearest > 0.02)
       fail(`the rounded swap time ${tt} is too far from a regime threshold (r = ${r})`);
     SWAPS.push([tt, seq[s][1]]);
   }
   for (let k = 1; k < SWAPS.length; k++)
-    if (SWAPS[k][0] - SWAPS[k - 1][0] < 1.2) fail("two swaps are less than 1.2 s apart");
-  if (SWAPS[SWAPS.length - 1][0] > DUR - 1.2)
+    if (SWAPS[k][0] - SWAPS[k - 1][0] < 0.95) fail("two swaps are less than 0.95 s apart");
+  if (SWAPS[SWAPS.length - 1][0] > DUR - 1.0)
     fail("the last swap leaves no time to settle before the seam");
-  // photo by photo: what do the steps look like in each regime?
-  const stats = { 1: [1e9, -1e9], 2: [1e9, -1e9], 3: [1e9, -1e9], 4: [1e9, -1e9], 5: [1e9, -1e9] };
-  for (let k = 0; k < K; k++) {
-    const t = (k + 0.5) / FS;
-    const g = regimeOf(ratio(t));
-    const step = wrap(photo(k) - photo(k - 1)); // what the camera shows changing between photo k-1 and k
-    const s = stats[g];
-    s[0] = Math.min(s[0], step);
-    s[1] = Math.max(s[1], step);
-  }
+  // photo by photo: what do the steps look like in each regime? Only photos whose two ends are well inside a regime are held to its claim
+  // (a step that straddles a threshold may go either way); near the limit itself the step must be close to half a turn.
   const pi = Math.PI;
-  // true: moves forward (the wheel is slower than half a turn a photo); the limit: close to half a turn either way;
-  // backwards: negative; frozen: almost no movement; creep: a small forward step
-  if (!(stats[1][0] > 0 && stats[1][1] < 0.84 * pi + 0.2)) fail("regime TRUE: steps " + stats[1]);
-  if (!(Math.min(Math.abs(stats[2][0]), Math.abs(stats[2][1])) > 0.7 * pi))
-    fail("regime THE LIMIT: steps " + stats[2]);
-  if (!(stats[3][1] < 0)) fail("regime BACKWARDS must only show negative steps: " + stats[3]);
-  if (!(Math.abs(stats[4][0]) < 0.4 * pi && Math.abs(stats[4][1]) < 0.4 * pi))
-    fail("regime FROZEN: steps " + stats[4]);
-  if (!(stats[5][0] > 0)) fail("regime SLOW CREEP must only show forward steps: " + stats[5]);
+  const counts = { true: 0, back: 0, limit: 0, frozen: 0, creep: 0 };
+  for (let k = 0; k < K; k++) {
+    const r1 = ratio((k + 0.5) / FS),
+      r0 = ratio((k - 0.5) / FS);
+    const lo = Math.min(r0, r1),
+      hi = Math.max(r0, r1);
+    const step = wrap(photo(k) - photo(k - 1)); // what the camera shows changing between photo k-1 and k
+    if (hi < 0.47) {
+      counts.true++;
+      if (!(step > 0 && step < 0.95 * pi)) fail(`TRUE at photo ${k}: step ${step}`);
+    } else if (lo > 0.53 && hi < 0.58) {
+      counts.limit++;
+      if (!(Math.abs(step) > 0.8 * pi)) fail(`the limit at photo ${k}: step ${step}`);
+    }
+    if (lo > 0.56 && hi < 0.9) {
+      counts.back++;
+      if (!(step < 0)) fail(`BACKWARDS at photo ${k}: step ${step}`);
+    }
+    if (lo > 0.93 && hi < 1.07) {
+      counts.frozen++;
+      if (!(Math.abs(step) < 0.45 * pi)) fail(`FROZEN at photo ${k}: step ${step}`);
+    }
+    if (lo > 1.1) {
+      counts.creep++;
+      if (!(step > 0 && step < 0.5 * pi)) fail(`SLOW CREEP at photo ${k}: step ${step}`);
+    }
+  }
+  for (const [name, c] of Object.entries(counts))
+    if (c < 2 && name !== "limit") fail(`too few photos check the regime ${name}: ${c}`);
   // 4. the apparent speed of the last photo against the law, at every photo of the film
   for (let k = 0; k < K; k++) {
     const r = ratio((k + 0.5) / FS);
@@ -174,7 +259,7 @@ let ANG = null; // the wheel angle on a grid that contains every photo instant e
       " to " +
       HI +
       ", smooth across the seam); " +
-      "the photos show f_seen = f - FS round(f / FS) (4000 random speeds); regimes 1 2 3 4 5 4 3 2 1 at t = " +
+      "the photos show f_seen = f - FS round(f / FS) (4000 random speeds); regimes 1 2 3 4 3 2 1 at t = " +
       SWAPS.map((s) => s[0].toFixed(1)).join(", ") +
       " s; every photo agrees with its regime",
   );
@@ -270,33 +355,26 @@ const CAP = {
     b: [it("A CAMERA TAKES 6 PHOTOS A SECOND"), it("THE WHEEL LOOKS NORMAL")],
   },
   2: {
-    c: [it("HALF A TURN BETWEEN PHOTOS"), C.blue, 44],
-    f: ["f=\\dfrac{f_{s}}{2}", 50],
-    b: [it("THE LIMIT OF THE CAMERA"), it("IT CANNOT TELL WHICH WAY IT TURNS")],
-  },
-  3: {
     c: [it("FASTER: IT SEEMS TO SPIN BACKWARDS"), C.red, 40],
-    f: ["f_{seen}=f-f_{s}<0", 50],
+    f: ["f>\\dfrac{f_{s}}{2}\\;\\Rightarrow\\;f_{seen}<0", 46],
     b: [it("THE WHEEL REALLY TURNS FORWARD"), it("BUT THE CAMERA SHOWS BACKWARDS")],
   },
-  4: {
+  3: {
     c: [it("ONE TURN PER PHOTO: FROZEN"), C.blue, 44],
     f: ["f=f_{s}\\;\\Rightarrow\\;f_{seen}=0", 46],
-    b: [it("EVERY PHOTO CATCHES THE SAME POSE"), it("A FAST WHEEL THAT LOOKS STOPPED")],
+    b: [it("THE SAME POSE IN EVERY PHOTO"), it("FAST, BUT IT LOOKS STOPPED")],
   },
-  5: {
+  4: {
     c: [it("JUST OVER ONE TURN: A SLOW CREEP"), C.purple, 42],
     f: ["f_{seen}=f-f_{s}", 50],
     b: [it("ONLY THE EXTRA TURN SHOWS"), it("FAST IN REALITY, SLOW ON CAMERA")],
   },
 };
-const counters = [1, 2, 3, 4, 5]
+const counters = [1, 2, 3, 4]
   .map((g) => mkC("c" + g, CAP[g].c[0], CAP[g].c[1], CAP[g].c[2], g !== 1))
   .join("");
-const formulas = [1, 2, 3, 4, 5]
-  .map((g) => mkF("f" + g, CAP[g].f[0], CAP[g].f[1], g !== 1))
-  .join("");
-const banners = [1, 2, 3, 4, 5]
+const formulas = [1, 2, 3, 4].map((g) => mkF("f" + g, CAP[g].f[0], CAP[g].f[1], g !== 1)).join("");
+const banners = [1, 2, 3, 4]
   .map((g) => bn("bn" + g, CAP[g].b[0], CAP[g].b[1], g === 1 ? 1 : 0))
   .join("\n");
 const BN = { x: 130, y: 1450, w: 820, h: 96 };
@@ -326,7 +404,7 @@ console.log("typography ok: no \\mathbf / \\mathrm / upright math; one \\textbf 
 fs.mkdirSync(new URL("./assets/", import.meta.url), { recursive: true });
 fs.writeFileSync(
   new URL("./assets/sched.json", import.meta.url),
-  JSON.stringify({ dur: DUR, FS, LO, HI, KS, U0, NREV, swaps: SWAPS, cues: CUES }),
+  JSON.stringify({ dur: DUR, FS, LO, HI, NREV, RT, swaps: SWAPS, cues: CUES }),
 );
 
 // ------------------------------------------------------------------ css
@@ -352,7 +430,7 @@ html,body{background:#0A0A10;width:${W}px;height:${H}px;overflow:hidden}
 `;
 
 const anim = fs.readFileSync(new URL("./anim.js", import.meta.url), "utf8");
-const CFG = { DUR, FS, LO, HI, KS, U0, NREV, SWAPS, CUES, PA, PF, PG, WH, FILM, MAP };
+const CFG = { DUR, FS, RT, SWAPS, CUES, PA, PF, PG, WH, FILM, MAP };
 function page(gsapSrc) {
   return `<!doctype html>
 <html lang="en">

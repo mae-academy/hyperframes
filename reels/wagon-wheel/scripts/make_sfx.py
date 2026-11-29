@@ -21,7 +21,7 @@ SR = 48000
 root = pathlib.Path(__file__).resolve().parent.parent
 sched = json.loads((root / "assets" / "sched.json").read_text())
 DUR, FS = float(sched["dur"]), int(sched["FS"])
-LO, HI, KS, U0 = float(sched["LO"]), float(sched["HI"]), float(sched["KS"]), float(sched["U0"])
+RT = np.array(sched["RT"], dtype=float)   # f / FS on the grid of the build (720 points a second, every photo instant is a point)
 rng = np.random.default_rng(2026)
 n = int(round(SR * DUR))
 t = np.arange(n) / SR
@@ -41,12 +41,11 @@ def place(t0, sig, gain=1.0, pan=0.0, wet=0.2):
 
 # ------------------------------------------------------------------ the wheel angle at every photo (the same law as the page)
 TWO_PI = 2 * np.pi
-soft = lambda u: 0.5 - np.arcsin(KS * np.cos(TWO_PI * u)) / (2 * np.arcsin(KS))
-ratio = lambda tt: LO + (HI - LO) * soft((((tt / DUR + U0) % 1) + 1) % 1)
+
 STEP = 120 * FS
 N = int(round(DUR * STEP))
-grid = np.arange(N + 1) / STEP
-rg = ratio(grid)
+assert len(RT) == N + 1
+rg = RT
 ANG = np.concatenate([[0.0], np.cumsum(TWO_PI * FS * (rg[:-1] + rg[1:]) * 0.5 / STEP)])
 K = int(round(FS * DUR))
 photo = lambda k: ANG[((k * 120 + 60) % N + N) % N]   # photos at (k + 1/2) / FS: nothing sits on the loop point

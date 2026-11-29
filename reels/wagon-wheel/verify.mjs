@@ -13,10 +13,7 @@ const times = process.argv
   .filter((x) => !Number.isNaN(x));
 const T = times.length
   ? times
-  : [
-      0, 0.5, 1.2, 2.0, 3.0, 4.5, 6.0, 7.0, 8.5, 10.0, 12.0, 13.0, 14.5, 16.0, 17.5, 19.2, 20.0,
-      21.5, 23.0, 23.9,
-    ];
+  : [0, 0.2, 0.6, 1.2, 2.0, 2.6, 3.2, 4.0, 5.0, 6.0, 6.5, 7.2, 8.0, 9.0, 9.8, 10.5, 11.5, 11.9];
 const browser = await chromium.launch();
 const page = await browser.newPage({
   viewport: { width: 1080, height: 1920 },
@@ -60,11 +57,11 @@ console.log(
 // determinism: the same time must render the same pixels after a forward and a backward seek
 await seek(8.0);
 const a = await page.screenshot();
-await seek(14.5);
+await seek(11.0);
 await seek(8.0);
 const b = await page.screenshot();
 const same = Buffer.compare(a, b) === 0;
-console.log("seek determinism (8.0 s forward vs after 14.5 s):", same ? "identical" : "DIFFERENT");
+console.log("seek determinism (8.0 s forward vs after 11.0 s):", same ? "identical" : "DIFFERENT");
 // zones
 const geo = await page.evaluate(() => {
   const r = {};

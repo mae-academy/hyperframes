@@ -6,7 +6,7 @@
 It measures what made an earlier sound heavy and booming: low-frequency transients (kicks, sub drops), a 50 Hz hum that sits too high in the
 mix, a sudden swell or a sudden hit, hiss, and a click at the loop point. Every limit below is a hard failure.
 """
-import subprocess, sys, re, tempfile, os
+import subprocess, sys, re, tempfile, os, json
 import numpy as np
 
 path = sys.argv[1]
@@ -29,7 +29,8 @@ def must(ok, msg):
     if not ok:
         fails.append(msg)
 
-must(abs(dur - 24.0) < 0.06, f"duration {dur:.3f} s (24.0 expected)")
+DUR = float(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sched.json")))["dur"])
+must(abs(dur - DUR) < 0.06, f"duration {dur:.3f} s ({DUR} expected)")
 peak = float(np.max(np.abs(raw)))
 must(peak < (0.89 if final else 0.45), f"peak {peak:.3f} ({20*np.log10(peak):.1f} dBFS)")
 # ---- spectrum
