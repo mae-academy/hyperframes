@@ -28,27 +28,31 @@ print(f"      video {dv:.3f} s, audio {da:.3f} s")
 must(abs(dv - 24.0) < 0.02, "the picture is 24.00 s")
 must(abs(da - dv) < 0.12, "the audio is as long as the picture (within an AAC frame or two)")
 
-# ---- the picture at the seam: frames around the loop point and around the first photo instant, at a quarter of the width
-def frame(i):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"select=eq(n\\,{i}),scale=540:960", "-vsync", "0", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
-    return np.frombuffer(raw, dtype=np.uint8).reshape(960, 540, 3).astype(np.float64)
-# photo instants are (k + 1/2) / 6 s = frames 5, 15, 25 ...: the step 4 -> 5 is one; the loop point (1439 -> 0) is an ordinary step
-pairs = {"ordinary 2->3": (2, 3), "ordinary 12->13": (12, 13), "ordinary 52->53": (52, 53), "photo 4->5": (4, 5), "photo 14->15": (14, 15), "photo 24->25": (24, 25)}
-fr = {}
-def get(i):
-    if i not in fr:
-        fr[i] = frame(i)
-    return fr[i]
-res = {}
-for name, (i, j) in pairs.items():
-    res[name] = float(np.mean(np.abs(get(i) - get(j))))
-    print(f"      {name}: mean abs difference {res[name]:.3f}")
-loop = float(np.mean(np.abs(get(1439) - get(0))))
-print(f"      loop 1439->0: mean abs difference {loop:.3f}")
-photo_max = max(res[k] for k in res if k.startswith("photo"))
-ordinary_max = max(res[k] for k in res if k.startswith("ordinary"))
-must(loop < 1.25 * ordinary_max + 0.2, "the step that closes the loop is an ordinary step (no bigger than the ordinary steps elsewhere)")
-must(photo_max > ordinary_max * 0.9, "(sanity) the photo-instant pairs are the bigger steps, as designed")
+# ---- the picture at the seam: every pair of neighbouring frames in the first and the last 80 frames, at a quarter of the width.
+# Photo instants (k + 1/2) / 6 s are frames 5, 15, 25 ...; the loop point (1439 -> 0) is an ordinary step. The first frame of an H.264 stream is a
+# key frame, which is coded a little differently from its neighbour, so the pair that closes the loop may sit slightly above the ordinary ones.
+def dump(sel):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"select={sel},scale=540:960", "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.uint8).reshape(-1, 960, 540, 3).astype(np.float32)
+A, B = dump("lt(n\\,80)"), dump("gte(n\\,1360)")
+frames = list(A) + list(B)
+idx = list(range(80)) + list(range(1360, 1440))
+ordinary, photo = [], []
+for a in range(len(frames) - 1):
+    i, j = idx[a], idx[a + 1]
+    if j != i + 1:
+        continue
+    d = float(np.mean(np.abs(frames[a] - frames[a + 1])))
+    is_photo = np.floor(j / 60 * 6 - 0.5 + 1e-6) != np.floor(i / 60 * 6 - 0.5 + 1e-6)
+    (photo if is_photo else ordinary).append(d)
+loop = float(np.mean(np.abs(frames[idx.index(1439)] - frames[0])))
+ordinary.sort()
+print(f"      ordinary pairs ({len(ordinary)}): median {ordinary[len(ordinary)//2]:.3f}, 90th percentile {ordinary[int(len(ordinary)*0.9)]:.3f}, max {ordinary[-1]:.3f}")
+print(f"      photo-instant pairs ({len(photo)}): min {min(photo):.3f}, max {max(photo):.3f}")
+print(f"      loop 1439->0: {loop:.3f}")
+must(loop < 1.2 * ordinary[-1] + 0.1, "the step that closes the loop is an ordinary step (no bigger than the ordinary steps near it, allowing for the key frame)")
+must(loop < 0.6 * min(photo), "the loop step is far smaller than a photo-instant step (it is not a cut)")
+must(min(photo) > ordinary[-1], "(sanity) every photo-instant pair is a bigger step than every ordinary pair, as designed")
 
 # ---- the sound of the master
 r = subprocess.run([sys.executable, __file__.replace("check-final.py", "check-audio.py"), path, "--final"])
