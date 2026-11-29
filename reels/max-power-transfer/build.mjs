@@ -18,9 +18,9 @@ const W = 1080,
 // ------------------------------------------------------------------ timeline constants (shared with anim.js and the sound)
 const T = {
   rewind0: 1.6,
-  st: [2.4, 4.4, 6.6, 9.0, 11.2, 13.8, 16.2, 18.2], // banners
-  sw: [2.6, 4.6, 6.8, 9.2, 11.4, 14.0, 16.4, 18.4], // counters (the snap)
-  pops: [2.8, 11.6, 16.6], // the power-bar labels, the slope readout, the efficiency curve
+  st: [2.4, 4.6, 6.8, 8.8, 11.0, 13.2, 15.6, 17.8], // banners
+  sw: [2.6, 4.8, 7.0, 9.0, 11.2, 13.4, 15.8, 18.0], // counters (the snap)
+  pops: [2.8, 3.4, 11.2, 13.4, 15.8], // the battery box, the battery's line, the power gauge, half and half, the efficiency gauge
   lock: 19.8,
   banF: 20.6,
   card: 21.8,
@@ -33,20 +33,16 @@ const DK = [
   [0, 4],
   [1.6, 4],
   [2.4, 4],
-  [4.6, 4],
-  [5.6, 0.5],
-  [6.6, 0.5],
-  [6.8, 0.5],
-  [8.6, 18],
-  [9.2, 18],
-  [10.4, 4],
-  [11.4, 4],
-  [12.2, 2.5],
-  [13.0, 5.5],
-  [13.6, 4],
-  [16.4, 4],
-  [17.4, 12],
-  [18.2, 4],
+  [7.0, 4],
+  [8.0, 0.5],
+  [9.0, 0.5],
+  [10.6, 18],
+  [11.2, 18],
+  [12.8, 4],
+  [13.0, 4],
+  [15.6, 4],
+  [16.8, 10],
+  [17.8, 4],
   [40, 4],
 ];
 
@@ -97,7 +93,35 @@ const SLOPE = (rl) => (V * V * (RS - rl)) / Math.pow(RS + rl, 3);
   // 5. the curve is symmetric in the logarithm of RL about Rs: P(RL) = P(Rs^2 / RL)
   for (const rl of [0.5, 1, 2, 8, 16])
     near(P(rl), P((RS * RS) / rl), 1e-12, "P(RL) = P(Rs^2 / RL)");
-  // 6. every keyframe lies inside the plot (0 .. 20 ohms)
+  // 6. the picture of the rectangle: the battery's line is V_L = V - I Rs; the operating point of a load RL is where the ray V = RL I crosses it;
+  //    the rectangle under the point has area V_L I = the power, the rectangle above it (up to V) has area (V - V_L) I = the power wasted in Rs,
+  //    the heights are in the ratio of the efficiency, and the biggest rectangle that fits under the line has a corner at (V / (2 Rs), V / 2)
+  for (const rl of [0.5, 1, 2, 4, 6, 9, 18]) {
+    const I = V / (RS + rl),
+      VL = V - I * RS;
+    near(VL, rl * I, 1e-12, "the ray V = RL I crosses the line at the operating point");
+    near(VL * I, P(rl), 1e-12, "the blue rectangle V_L I is the power");
+    near(
+      (V - VL) * I,
+      I * I * RS,
+      1e-12,
+      "the red rectangle (V - V_L) I is the power wasted in Rs",
+    );
+    near(VL / V, ETA(rl), 1e-12, "V_L / V is the efficiency");
+  }
+  let bestA = 0,
+    bestI = 0;
+  for (let I = 0; I <= V / RS; I += 1e-4) {
+    const area = I * (V - I * RS);
+    if (area > bestA) {
+      bestA = area;
+      bestI = I;
+    }
+  }
+  near(bestI, V / (2 * RS), 1e-3, "the biggest rectangle has half the short-circuit current");
+  near(bestA, 9, 1e-6, "its area is 9 W");
+  near(V - bestI * RS, V / 2, 1e-3, "and half the voltage");
+  // 7. every keyframe lies inside the plot (0 .. 20 ohms)
   for (const k of DK) if (!(k[1] > 0 && k[1] <= 20)) throw new Error("a key leaves the plot: " + k);
   console.log(
     "maths ok: P = V^2 RL / (Rs + RL)^2 peaks at RL = Rs = 4 ohm with 9 W = V^2 / (4 Rs), the slope is +, 0, - around it, the power in equals the " +
@@ -139,12 +163,12 @@ const HANDLE = (s) =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" style="margin-right:14px;flex:none"><rect x="3" y="3" width="18" height="18" rx="5.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="#fff"/></svg>`;
 
 // ------------------------------------------------------------------ geometry (canvas pixels)
-const PC = [90, 340, 900, 290]; // the circuit
-const PG = [90, 645, 900, 430]; // power and efficiency against the load
-const PB = [90, 1090, 900, 160]; // where the power goes
-const CIR = { xl: 230, xr: 800, yt: 415, yb: 585, rs0: 380, rs1: 520, rl0: 440, rl1: 560 };
-const GRA = { x0: 150, x1: 950, y0: 1010, y1: 720, rmax: 20, pmax: 10 }; // RL 0..20 ohm, P 0..10 W
-const BAR = { x0: 130, x1: 950, y0: 1165, y1: 1200, pmax: 36 };
+const PC = [90, 340, 900, 240]; // the circuit with the battery's inside
+const PD = [90, 595, 900, 460]; // the voltage-current picture: the power rectangle
+const PM = [90, 1068, 900, 182]; // the power and efficiency gauges
+const CIR = { xl: 200, xr: 800, yt: 425, yb: 525, rs0: 290, rs1: 410, rl0: 445, rl1: 505 };
+const DIA = { ix0: 200, ix1: 920, vy0: 1010, vy1: 668, imax: 3, vmax: 12 }; // I 0..3 A, V 0..12 V
+const GAU = { x0: 340, x1: 850, yp: 1118, ye: 1192, pmax: 10 }; // gauges: power 0..10 W, efficiency 0..100 %
 
 // ------------------------------------------------------------------ header and labels
 const header = `
@@ -169,26 +193,24 @@ const lab = (id, cx, cy, w, size, tex, op = 1, color = C.white, bg = false) =>
   });
 const labels = [
   // the circuit
-  lab("lV", 140, 497, 110, 34, `${V}\\,\\textit{V}`, 1, C.white),
-  lab("lRs", 450, 365, 220, 36, `R_{s}=${RS}\\,\\Omega`, 1, C.red),
-  lab("lRL", 885, 470, 80, 36, "R_{L}", 1, C.blue),
-  lab("lI", 665, 365, 60, 34, "I=", 1, C.white),
-  // the graph
-  lab("lPG", 330, 672, 400, 24, it("POWER TO THE LOAD"), 1, C.blue),
-  lab("lPy", 210, 700, 160, 30, "P_{L}\\,(W)", 1, C.blue),
-  lab("lPx", 545, 1052, 200, 30, "R_{L}\\,(\\Omega)", 1, C.white),
-  lab("lPk", 540, 760, 230, 36, `P_{max}=9\\,\\textit{W}`, 0, C.blue, true),
-  lab("lSl", 760, 700, 130, 26, it("SLOPE"), 0, C.white),
-  lab("lEta", 830, 836, 220, 26, it("EFFICIENCY"), 0, C.purple, true),
-  // where the power goes
-  lab("lBw", 300, 1118, 380, 24, it("WASTED IN THE BATTERY"), 1, C.red).replace(
-    'style="',
-    'style="opacity:0;',
-  ),
-  lab("lBd", 740, 1118, 380, 24, it("DELIVERED TO THE LOAD"), 1, C.blue).replace(
-    'style="',
-    'style="opacity:0;',
-  ),
+  lab("lBat", 315, 372, 300, 24, it("INSIDE THE BATTERY"), 0, C.white),
+  lab("lV", 265, 500, 90, 34, `${V}\\,\\textit{V}`, 1, C.white),
+  lab("lRs", 385, 478, 180, 36, `R_{s}=${RS}\\,\\Omega`, 1, C.red),
+  lab("lRL", 885, 440, 80, 36, "R_{L}", 1, C.blue),
+  lab("lI", 595, 392, 50, 34, "I=", 1, C.white),
+  // the picture of the power rectangle
+  lab("lLine", 810, 872, 340, 24, it("THE BATTERY'S LINE"), 0, C.white),
+  lab("lVy", 215, 640, 120, 30, "V\\,(V)", 1, C.white),
+  lab("lIx", 560, 1040, 120, 30, "I\\,(A)", 1, C.white),
+  lab("lPow", 400, 900, 220, 26, it("POWER"), 0, C.white),
+  lab("lWst", 400, 700, 220, 26, it("WASTED"), 0, C.white),
+  lab("lRay", 600, 900, 80, 36, "R_{L}", 0, C.blue, true),
+  lab("lHV", 720, 742, 300, 26, it("HALF THE VOLTAGE"), 0, C.white),
+  lab("lHI", 720, 782, 300, 26, it("HALF THE CURRENT"), 0, C.white),
+  // the gauges
+  lab("lGP", 215, 1118, 180, 26, it("POWER"), 0, C.blue),
+  lab("lMx", 799, 1092, 120, 24, it("MAX"), 0, C.white),
+  lab("lGE", 220, 1192, 230, 26, it("EFFICIENCY"), 0, C.purple),
 ].join("");
 
 // ------------------------------------------------------------------ counters, formulas, banners
@@ -208,15 +230,15 @@ const mkC = (id, tex, color = C.blue, size = 50, hidden = true) =>
     style: hidden ? "opacity:0" : "",
   });
 const counters = [
-  mkC("c0", it("MOST POWER: LOAD = SOURCE"), C.blue, 48, false),
-  mkC("c1", it("EVERY BATTERY HAS RESISTANCE"), C.blue, 44),
-  mkC("c2", it("SMALL LOAD: BIG CURRENT, NO POWER"), C.red, 41),
-  mkC("c3", it("BIG LOAD: NO CURRENT, NO POWER"), C.purple, 42),
-  mkC("c4", it("IN BETWEEN: THE MOST POWER"), C.blue, 46),
-  mkC("c5", it("AT THE PEAK THE SLOPE IS ZERO"), C.blue, 44),
-  mkC("c6", it("BEST LOAD: EQUAL TO THE SOURCE"), C.blue, 44),
-  mkC("c7", it("BUT HALF THE POWER IS WASTED"), C.purple, 44),
-  mkC("c8", it("POWER OR EFFICIENCY: CHOOSE"), C.blue, 44),
+  mkC("c0", it("THE BEST LOAD MATCHES THE BATTERY"), C.blue, 40, false),
+  mkC("c1", it("A BATTERY LOSES VOLTAGE INSIDE"), C.blue, 44),
+  mkC("c2", it("POWER = VOLTAGE ") + "\\times" + it(" CURRENT"), C.blue, 46),
+  mkC("c3", it("TINY LOAD: THE VOLTAGE COLLAPSES"), C.red, 42),
+  mkC("c4", it("HUGE LOAD: THE CURRENT VANISHES"), C.purple, 42),
+  mkC("c5", it("SLIDE THE LOAD: THE AREA CHANGES"), C.blue, 42),
+  mkC("c6", it("BEST: HALF VOLTAGE, HALF CURRENT"), C.blue, 42),
+  mkC("c7", it("BUT HALF THE POWER IS WASTED"), C.red, 44),
+  mkC("c8", it("MATCH IT WHEN POWER MATTERS"), C.blue, 44),
   mkC("cfin", it("MATCH THE LOAD"), C.blue, 56),
 ].join("");
 const mkF = (id, tex, size = 46, hidden = true) =>
@@ -234,14 +256,14 @@ const mkF = (id, tex, size = 46, hidden = true) =>
   });
 const FORM = [
   ["fm0", "R_{L}=R_{s}", 50, false],
-  ["f1", "P_{L}=I^{2}R_{L}", 50],
-  ["f2", "R_{L}\\to0\\;\\Rightarrow\\;P_{L}\\to0", 46],
-  ["f3", "R_{L}\\to\\infty\\;\\Rightarrow\\;P_{L}\\to0", 46],
-  ["f4", "P_{L}=\\dfrac{V^{2}R_{L}}{(R_{s}+R_{L})^{2}}", 44],
-  ["f5", "\\dfrac{dP_{L}}{dR_{L}}=0", 46],
+  ["f1", "V_{L}=V-I\\,R_{s}", 50],
+  ["f2", "P=V_{L}\\,I", 54],
+  ["f3", "R_{L}\\to0\\;\\Rightarrow\\;V_{L}\\to0", 46],
+  ["f4", "R_{L}\\to\\infty\\;\\Rightarrow\\;I\\to0", 46],
+  ["f5", it("THE LOAD IS THE SLOPE OF THE RAY"), 38],
   ["f6", "R_{L}=R_{s}\\;\\Rightarrow\\;P_{max}=\\dfrac{V^{2}}{4R_{s}}", 42],
-  ["f7", "\\eta=\\dfrac{R_{L}}{R_{s}+R_{L}}=50\\%", 44],
-  ["f8", it("RADIOS WANT POWER, GRIDS WANT EFFICIENCY"), 32],
+  ["f7", "\\eta=\\dfrac{V_{L}}{V}=50\\%", 46],
+  ["f8", it("ANTENNAS AND AMPLIFIERS USE THIS TRICK"), 34],
   ["f9", "R_{L}=R_{s}", 54],
 ];
 const formulas = FORM.map(([id, t, s, hid]) => mkF(id, t, s, hid === undefined ? true : hid)).join(
@@ -252,15 +274,15 @@ const BN = { x: 130, y: 1450, w: 820, h: 96 };
 const bn = (id, l1, l2, op) =>
   `<div id="${id}" class="ba" style="opacity:${op}"><div class="l1">${tx(l1)}</div><div class="l2">${tx(l2)}</div></div>`;
 const banners = [
-  bn("bn0", it("HOW DO YOU GET THE MOST POWER OUT OF A SOURCE?"), it("MAXIMUM POWER TRANSFER"), 1),
-  bn("bn1", it("A REAL BATTERY"), it("IT HAS A RESISTANCE INSIDE"), 0),
-  bn("bn2", it("A TINY LOAD"), it("THE POWER IS WASTED INSIDE THE BATTERY"), 0),
-  bn("bn3", it("A HUGE LOAD"), it("NOTHING FLOWS, NOTHING IS DELIVERED"), 0),
-  bn("bn4", it("SOMEWHERE IN BETWEEN"), it("THE LOAD GETS THE MOST POWER"), 0),
-  bn("bn5", it("THE TOP OF THE HILL"), it("THE CURVE IS FLAT: THE SLOPE IS ZERO"), 0),
-  bn("bn6", it("THE RULE"), it("LOAD RESISTANCE = SOURCE RESISTANCE"), 0),
-  bn("bn7", it("THE PRICE"), it("HALF THE POWER STAYS INSIDE THE SOURCE"), 0),
-  bn("bn8", it("SO CHOOSE"), it("MOST POWER OR MOST EFFICIENCY"), 0),
+  bn("bn0", it("WHICH LOAD GETS THE MOST POWER FROM A BATTERY?"), it("MAXIMUM POWER TRANSFER"), 1),
+  bn("bn1", it("A BATTERY IS NOT PERFECT"), it("IT HAS A RESISTANCE INSIDE"), 0),
+  bn("bn2", it("THE RECTANGLE UNDER THE LINE"), it("ITS AREA IS THE POWER OF THE LOAD"), 0),
+  bn("bn3", it("A TINY LOAD"), it("A FLAT RECTANGLE: NO POWER"), 0),
+  bn("bn4", it("A HUGE LOAD"), it("A TALL THIN RECTANGLE: NO POWER"), 0),
+  bn("bn5", it("SLIDE THE LOAD"), it("WATCH THE AREA GROW, THEN SHRINK"), 0),
+  bn("bn6", it("THE FATTEST RECTANGLE"), it("HALF THE VOLTAGE, HALF THE CURRENT"), 0),
+  bn("bn7", it("THE PRICE"), it("THE RED HALF IS WASTED INSIDE"), 0),
+  bn("bn8", it("WHEN POWER MATTERS"), it("ANTENNAS, AUDIO, SENSORS"), 0),
   bn("bnF", it("MATCH THE LOAD"), "R_{L}=R_{s}", 0),
 ].join("\n");
 const banner = `<div id="banner">${banners}</div>`;
@@ -269,7 +291,7 @@ const CARD = { x: 90, y: 1430, w: 900, h: 230 };
 const card = `<div id="card" style="left:${CARD.x}px;top:${CARD.y}px;width:${CARD.w}px;height:${CARD.h}px;opacity:0">
   <div id="ctaglow" style="position:absolute;left:100px;top:80px;width:700px;height:110px;border-radius:55px;background:radial-gradient(ellipse at center,rgba(0,136,255,.45),transparent 70%);opacity:0"></div>
   <div id="ct1" class="t" style="left:0;top:12px;width:900px;height:60px;font-size:42px;color:${C.red};opacity:0">${tx(it("SAVE THIS"))}${BOOKMARK(34)}</div>
-  ${box({ id: "ct2", cx: 450, cy: 100, w: 880, h: 52, size: 35, color: C.blue, html: tx(it("WHAT LOAD DOES YOUR PHONE CHARGER SEE?")), style: "opacity:0" })}
+  ${box({ id: "ct2", cx: 450, cy: 100, w: 880, h: 52, size: 35, color: C.blue, html: tx(it("WHAT LOAD DOES YOUR PHONE SEE?")), style: "opacity:0" })}
   ${box({ id: "ct2b", cx: 450, cy: 150, w: 880, h: 44, size: 32, color: C.blue, html: tx(it("COMMENT BELOW ") + "\\downarrow"), style: "opacity:0" })}
   <div id="ct3" class="t" style="left:0;top:180px;width:900px;height:44px;font-size:30px;color:rgba(255,255,255,.7);opacity:0">${HANDLE(30)}${tx(it("@MAE.ACADEMY"))}</div>
 </div>`;
@@ -322,11 +344,11 @@ const anim = fs.readFileSync(new URL("./anim.js", import.meta.url), "utf8");
 const CFG = {
   T,
   PC,
-  PG,
-  PB,
+  PD,
+  PM,
   CIR,
-  GRA,
-  BAR,
+  DIA,
+  GAU,
   DK,
   V,
   RS,
@@ -349,8 +371,8 @@ function page(gsapSrc) {
 <div id="root" data-composition-id="main" data-start="0" data-duration="${DUR}" data-width="${W}" data-height="${H}" data-fps="60">
 ${header}
 <div class="panel" style="left:${PC[0]}px;top:${PC[1]}px;width:${PC[2]}px;height:${PC[3]}px"></div>
-<div class="panel" style="left:${PG[0]}px;top:${PG[1]}px;width:${PG[2]}px;height:${PG[3]}px"></div>
-<div class="panel" style="left:${PB[0]}px;top:${PB[1]}px;width:${PB[2]}px;height:${PB[3]}px"></div>
+<div class="panel" style="left:${PD[0]}px;top:${PD[1]}px;width:${PD[2]}px;height:${PD[3]}px"></div>
+<div class="panel" style="left:${PM[0]}px;top:${PM[1]}px;width:${PM[2]}px;height:${PM[3]}px"></div>
 <div id="glow" style="position:absolute;left:90px;top:340px;width:900px;height:910px;border-radius:40px;background:radial-gradient(ellipse at center,rgba(176,38,255,.35),transparent 70%);opacity:0"></div>
 <div id="rw" style="position:absolute;left:90px;top:340px;width:900px;height:910px;border-radius:40px;background:radial-gradient(ellipse at center,rgba(255,0,68,.30),transparent 75%);opacity:0"></div>
 <canvas id="cv" data-layout-allow-overflow data-layout-ignore></canvas>

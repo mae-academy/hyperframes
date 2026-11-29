@@ -250,7 +250,7 @@ place(LOCK, sub, 0.45, 0.0, 0.1)
 STAGE = [220.0, 277.18, 329.63, 369.99, 440.0, 554.37, 659.26, 880.0]   # one note per counter (A-major pentatonic)
 STARTS = [float(x) for x in sched["st"]]
 POPS = [float(x) for x in sched["pops"]]
-POP_NOTE = [329.63, 440.0, 554.37]
+POP_NOTE = [329.63, 369.99, 440.0, 493.88, 554.37]
 near = lambda x, ys: any(abs(x - y) < 1e-6 for y in ys)
 idx = lambda x, ys: [abs(x - y) < 1e-6 for y in ys].index(True)
 

@@ -3,7 +3,7 @@
 // GSAP. Everything is a pure function of timeline time: no callbacks, no clocks, no randomness.
 (function () {
   const CFG = window.__CFG;
-  const { T, CIR, GRA, BAR, DK, V, RS } = CFG;
+  const { T, CIR, DIA, GAU, DK, V, RS } = CFG;
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
     tl.fromTo(target, from, Object.assign({ immediateRender: false }, to), at);
@@ -12,25 +12,27 @@
   const CUES = [
     [0.0, "thump"], // opening impact on the finished picture
     [1.6, "snap"], // rewind
-    [2.4, "click"], // a real battery
-    [2.6, "snap"], // it has its own resistance
-    [2.8, "click"], // where the power goes
-    [4.4, "click"], // a tiny load
-    [4.6, "snap"],
-    [6.6, "click"], // a huge load
-    [6.8, "snap"],
-    [9.0, "click"], // somewhere in between
-    [9.2, "snap"],
-    [11.2, "click"], // the top of the hill
-    [11.4, "snap"],
-    [11.6, "click"], // the slope readout
-    [13.8, "click"], // the rule
-    [14.0, "snap"], // R_L = R_s
-    [16.2, "click"], // the price
-    [16.4, "snap"],
-    [16.6, "click"], // the efficiency curve
-    [18.2, "click"], // choose
-    [18.4, "snap"],
+    [2.4, "click"], // a battery is not perfect
+    [2.6, "snap"], // it loses voltage inside
+    [2.8, "click"], // the inside of the battery
+    [3.4, "click"], // the battery's line
+    [4.6, "click"], // the rectangle under the line
+    [4.8, "snap"], // power = voltage x current
+    [6.8, "click"], // a tiny load
+    [7.0, "snap"],
+    [8.8, "click"], // a huge load
+    [9.0, "snap"],
+    [11.0, "click"], // slide the load
+    [11.2, "snap"],
+    [11.2, "click"], // the power gauge
+    [13.2, "click"], // the fattest rectangle
+    [13.4, "snap"],
+    [13.4, "click"], // half the voltage, half the current
+    [15.6, "click"], // the price
+    [15.8, "snap"],
+    [15.8, "click"], // the efficiency gauge
+    [17.8, "click"], // when power matters
+    [18.0, "snap"],
     [19.8, "thump"], // lock
     [20.6, "click"], // match the load
     [21.8, "snap"], // CTA reveal
@@ -87,7 +89,7 @@
     ft(sel, { opacity: 1 }, { opacity: 0, duration: d || 0.25, ease: "power1.in" }, at);
 
   // ---------------------------------------------------------------- 0.0 - 2.4  the finished picture (the best load), then the rewind
-  gsap.set(["#lBw", "#lBd"], { opacity: 1 });
+  gsap.set(["#lGP", "#lGE", "#lMx", "#lLine", "#lBat"], { opacity: 1 });
   hit(0.0, "thump", "#flash0");
   ft("#flash0", { opacity: 0.6 }, { opacity: 0, duration: 0.7, ease: "power2.out" }, 0);
   hit(T.rewind0, "snap", "#rw");
@@ -100,7 +102,8 @@
   );
   fade("#c0", T.rewind0, 0.3);
   fade("#fm0", T.rewind0, 0.3);
-  ["#lBw", "#lBd"].forEach((s) => fade(s, T.rewind0, 0.3));
+  const HOOKED = ["#lGP", "#lGE", "#lMx", "#lLine", "#lBat"];
+  HOOKED.forEach((s) => fade(s, T.rewind0, 0.3));
   curCount = null;
   curForm = null;
 
@@ -114,11 +117,14 @@
     hit(T.st[k], "click", "#bn" + (k + 1));
     bnSwap("#bn" + (k + 1), T.st[k]);
   };
+  const popAt = (i, sels) => {
+    hit(T.pops[i], "click", sels[0]);
+    sels.forEach((s) => pop(s, T.pops[i], 8));
+  };
   bannerAt(0);
   beat(1, T.sw[0]);
-  hit(T.pops[0], "click", "#lBw");
-  pop("#lBw", T.pops[0], 8);
-  pop("#lBd", T.pops[0], 8);
+  popAt(0, ["#lBat"]);
+  popAt(1, ["#lLine"]);
   bannerAt(1);
   beat(2, T.sw[1]);
   bannerAt(2);
@@ -127,15 +133,15 @@
   beat(4, T.sw[3]);
   bannerAt(4);
   beat(5, T.sw[4]);
-  hit(T.pops[1], "click", "#lSl");
-  pop("#lSl", T.pops[1], 8);
-  fade("#lSl", T.st[5] - 0.1, 0.25);
+  popAt(2, ["#lGP", "#lMx"]);
   bannerAt(5);
   beat(6, T.sw[5]);
+  popAt(3, ["#lHV", "#lHI"]);
+  fade("#lHV", T.st[6] - 0.1, 0.25);
+  fade("#lHI", T.st[6] - 0.1, 0.25);
   bannerAt(6);
   beat(7, T.sw[6]);
-  hit(T.pops[2], "click", "#lEta");
-  pop("#lEta", T.pops[2], 8);
+  popAt(4, ["#lGE"]);
   bannerAt(7);
   beat(8, T.sw[7]);
 
@@ -305,30 +311,16 @@
     return out;
   }
   const rlAt = (t) => monoEval(DK, t)[0];
-  const Pw = (rl) => (V * V * rl) / ((RS + rl) * (RS + rl));
-  const slope = (rl) => (V * V * (RS - rl)) / Math.pow(RS + rl, 3);
 
-  // tables: the range of load values visited so far (the recorded curve) and the charge that has flowed (the position of the dots)
+  // the charge that has flowed (the position of the dots)
   const DT = 0.01,
     NT = Math.ceil(24.4 / DT) + 5;
-  const VMIN = new Float64Array(NT),
-    VMAX = new Float64Array(NT),
-    PH = new Float64Array(NT);
+  const PH = new Float64Array(NT);
   {
-    let lo = 1e9,
-      hi = -1e9,
-      ph = 0;
+    let ph = 0;
     for (let i = 0; i < NT; i++) {
-      const tt = i * DT,
-        rl = rlAt(tt);
-      if (tt >= T.st[0]) {
-        lo = Math.min(lo, rl);
-        hi = Math.max(hi, rl);
-      }
-      VMIN[i] = lo;
-      VMAX[i] = hi;
       PH[i] = ph;
-      ph += (V / (RS + rl)) * DT;
+      ph += (V / (RS + rlAt(i * DT))) * DT;
     }
   }
   const tab = (arr, t) => {
@@ -338,17 +330,22 @@
   };
 
   // ---------------------------------------------------------------- DOM labels that follow a point
-  const EL = {};
-  ["lPk"].forEach((id) => (EL[id] = document.getElementById(id)));
-  const VIEW0 = [540, 760];
+  const EL = {},
+    BASE = {};
+  ["lPow", "lWst", "lRay"].forEach((id) => {
+    EL[id] = document.getElementById(id);
+    BASE[id] = [
+      EL[id].offsetLeft + EL[id].offsetWidth / 2,
+      EL[id].offsetTop + EL[id].offsetHeight / 2,
+    ];
+  });
   function labelAt(id, p, a, dx, dy) {
-    if (!EL[id]) return;
     EL[id].style.opacity = String(Math.max(0, Math.min(1, 3.6 * a)));
     EL[id].style.transform =
-      `translate(${(p[0] - VIEW0[0] + (dx || 0)).toFixed(1)}px,${(p[1] - VIEW0[1] + (dy || 0)).toFixed(1)}px)`;
+      `translate(${(p[0] + (dx || 0) - BASE[id][0]).toFixed(1)}px,${(p[1] + (dy || 0) - BASE[id][1]).toFixed(1)}px)`;
   }
 
-  // ================================================================ the circuit
+  // ================================================================ the circuit, with the inside of the battery
   const loop = [
     [CIR.xl, CIR.yt],
     [CIR.xr, CIR.yt],
@@ -389,16 +386,38 @@
     pts.push([x1, y1]);
     return pts;
   }
+  function rrectPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
 
   function drawCircuit(t, rl) {
     const I = V / (RS + rl),
       pw = I * I * RS,
       pl = I * I * rl;
-    const a = 1;
-    // wires
-    const wire = (pts) => line(pts, WHITE, 4, 0.85 * a, 6);
+    // the inside of the battery: a dashed box round the cell and its own resistance
+    const aBox = t < 2.1 ? hookA(t) : stageA(t, T.pops[0], 0.3);
+    if (aBox > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = aBox;
+      rrectPath(150, 398, 330, 150, 22);
+      ctx.fillStyle = "rgba(255,255,255,0.05)";
+      ctx.fill();
+      ctx.setLineDash([12, 9]);
+      ctx.strokeStyle = WHITE;
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = 0.65 * aBox;
+      ctx.stroke();
+      ctx.restore();
+    }
+    const wire = (pts) => line(pts, WHITE, 4, 0.85, 6);
     wire([
-      [CIR.xl, 470],
+      [CIR.xl, 448],
       [CIR.xl, CIR.yt],
       [CIR.rs0, CIR.yt],
     ]);
@@ -411,14 +430,14 @@
       [CIR.xr, CIR.rl1],
       [CIR.xr, CIR.yb],
       [CIR.xl, CIR.yb],
-      [CIR.xl, 530],
+      [CIR.xl, 502],
     ]);
-    // the battery: two cells, the long plate is the positive terminal (top)
+    // the cell: two pairs of plates, the long plate is the positive terminal (top)
     for (const [y, half] of [
-      [478, 30],
-      [492, 17],
-      [508, 30],
-      [522, 17],
+      [458, 24],
+      [468, 13],
+      [482, 24],
+      [492, 13],
     ])
       line(
         [
@@ -426,96 +445,128 @@
           [CIR.xl + half, y],
         ],
         BLUE,
-        y === 478 || y === 508 ? 5 : 8,
+        half > 20 ? 5 : 8,
         1,
         8,
       );
-    line(
-      [
-        [CIR.xl, 492],
-        [CIR.xl, 508],
-      ],
-      WHITE,
-      4,
-      0.85,
-      0,
-    );
-    line(
-      [
-        [CIR.xl, 470],
-        [CIR.xl, 478],
-      ],
-      WHITE,
-      4,
-      0.85,
-      0,
-    );
-    line(
-      [
-        [CIR.xl, 522],
-        [CIR.xl, 530],
-      ],
-      WHITE,
-      4,
-      0.85,
-      0,
-    );
-    numText("+", "", CIR.xl + 52, 478, 30, WHITE, 0.9, "center");
-    numText("−", "", CIR.xl + 52, 522, 30, WHITE, 0.9, "center");
-    // the internal resistance Rs (red) and the load RL (blue): the glow is the heat, it grows with the power in each
+    for (const [y0, y1] of [
+      [448, 458],
+      [468, 482],
+      [492, 502],
+    ])
+      line(
+        [
+          [CIR.xl, y0],
+          [CIR.xl, y1],
+        ],
+        WHITE,
+        4,
+        0.85,
+        0,
+      );
+    numText("+", "", CIR.xl + 42, 458, 28, WHITE, 0.9, "center");
+    numText("−", "", CIR.xl + 42, 492, 28, WHITE, 0.9, "center");
+    // the internal resistance (red) and the load (blue); the glow is the heat: it grows with the power in each
     const heatS = clamp01(pw / 36),
       heatL = clamp01(pl / 9);
-    line(zigzag(CIR.rs0, CIR.yt, CIR.rs1, CIR.yt, 15, 7), RED, 5, 1, 6 + 34 * heatS);
-    line(zigzag(CIR.xr, CIR.rl0, CIR.xr, CIR.rl1, 15, 7), BLUE, 5, 1, 6 + 34 * heatL);
-    // the arrow through the load: it is a variable resistor
+    line(zigzag(CIR.rs0, CIR.yt, CIR.rs1, CIR.yt, 13, 7), RED, 5, 1, 6 + 36 * heatS);
+    line(zigzag(CIR.xr, CIR.rl0, CIR.xr, CIR.rl1, 13, 7), BLUE, 5, 1, 6 + 36 * heatL);
     line(
       [
-        [CIR.xr - 36, CIR.rl1 - 6],
-        [CIR.xr + 36, CIR.rl0 + 6],
+        [CIR.xr - 32, CIR.rl1 - 4],
+        [CIR.xr + 32, CIR.rl0 + 4],
       ],
       WHITE,
       3,
       0.8,
       0,
     );
-    arrowHead(CIR.xr + 36, CIR.rl0 + 6, Math.atan2(-(CIR.rl1 - CIR.rl0 - 12), 72), WHITE, 0.8, 11);
-    // the current: dots that travel round the loop, their speed is the current
+    arrowHead(CIR.xr + 32, CIR.rl0 + 4, Math.atan2(-(CIR.rl1 - CIR.rl0 - 8), 64), WHITE, 0.8, 10);
+    // the current: dots round the loop, their speed is the current
     const phase = tab(PH, t) * 110;
-    const gap = 37,
-      n = Math.round(PER / gap);
+    const n = Math.round(PER / 36);
     for (let j = 0; j < n; j++) {
       const p = onLoop(phase + (j * PER) / n);
-      // not inside the battery's plates (they would hide the plates): skip a short stretch there
-      if (Math.abs(p[0] - CIR.xl) < 2 && p[1] > 470 && p[1] < 530) continue;
-      dot(p[0], p[1], 4.6, WHITE, 0.95, 10);
+      if (Math.abs(p[0] - CIR.xl) < 2 && p[1] > 448 && p[1] < 502) continue;
+      dot(p[0], p[1], 4.4, WHITE, 0.95, 10);
     }
-    // numbers
-    numText(I.toFixed(2), "A", 700, 365, 30, WHITE, 1, "left");
-    numText(rl.toFixed(1), "Ω", 885, 512, 30, BLUE, 1);
+    numText(I.toFixed(2), "A", 612, 392, 30, WHITE, 1, "left");
+    numText(rl.toFixed(1), "Ω", 885, 482, 30, BLUE, 1);
   }
 
-  // ================================================================ the power curve
-  const GX = (rl) => GRA.x0 + (rl / GRA.rmax) * (GRA.x1 - GRA.x0);
-  const GY = (p) => GRA.y0 - (p / GRA.pmax) * (GRA.y0 - GRA.y1);
-  function drawGraph(t, rl) {
-    // axes, grid, ticks
-    for (const p of [3, 6, 9]) {
+  // ================================================================ the picture of the power rectangle
+  const IX = (i) => DIA.ix0 + (i / DIA.imax) * (DIA.ix1 - DIA.ix0);
+  const VY = (v) => DIA.vy0 - (v / DIA.vmax) * (DIA.vy0 - DIA.vy1);
+  /** a row of numbers with units and operators, centred on cx, on a dark pill so it stays readable over the rectangles */
+  function rowText(parts, cx, y, size, a) {
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.textBaseline = "middle";
+    const gap = 16;
+    const wid = parts.map((p) => {
+      ctx.font = `${size}px KaTeX_Main`;
+      const wn = ctx.measureText(p.s).width;
+      let wu = 0;
+      if (p.u) {
+        ctx.font = `italic ${size}px KaTeX_Math`;
+        wu = ctx.measureText(p.u).width + size * 0.15;
+      }
+      return [wn, wu];
+    });
+    const total = wid.reduce((s, w) => s + w[0] + w[1], 0) + gap * (parts.length - 1);
+    ctx.globalAlpha = a;
+    rrectPath(cx - total / 2 - 22, y - size * 0.85, total + 44, size * 1.7, 16);
+    ctx.fillStyle = "rgba(10,12,28,0.92)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.25)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    let x = cx - total / 2;
+    parts.forEach((p, i) => {
+      ctx.fillStyle = p.c || WHITE;
+      ctx.font = `${size}px KaTeX_Main`;
+      ctx.textAlign = "left";
+      ctx.fillText(p.s, x, y);
+      if (p.u) {
+        ctx.font = `italic ${size}px KaTeX_Math`;
+        ctx.fillText(p.u, x + wid[i][0] + size * 0.15, y);
+      }
+      x += wid[i][0] + wid[i][1] + gap;
+    });
+    ctx.restore();
+  }
+
+  function drawDiagram(t, rl) {
+    const hook = t < 2.1;
+    const I = V / (RS + rl),
+      VL = rl * I;
+    // axes, ticks and a faint grid
+    for (const v of [4, 8, 12])
       line(
         [
-          [GRA.x0, GY(p)],
-          [GRA.x1, GY(p)],
+          [DIA.ix0, VY(v)],
+          [DIA.ix1, VY(v)],
         ],
-        "rgba(255,255,255,0.10)",
+        "rgba(255,255,255,0.09)",
         2,
         1,
         0,
       );
-      numText(String(p), "", GRA.x0 - 22, GY(p), 22, "rgba(255,255,255,0.8)", 1, "center");
-    }
+    for (const i of [1, 2, 3])
+      line(
+        [
+          [IX(i), DIA.vy0],
+          [IX(i), DIA.vy1],
+        ],
+        "rgba(255,255,255,0.09)",
+        2,
+        1,
+        0,
+      );
     line(
       [
-        [GRA.x0, GY(0)],
-        [GRA.x1 + 6, GY(0)],
+        [DIA.ix0, DIA.vy0],
+        [DIA.ix1 + 8, DIA.vy0],
       ],
       WHITE,
       3,
@@ -524,177 +575,251 @@
     );
     line(
       [
-        [GRA.x0, GY(0)],
-        [GRA.x0, GY(10) - 6],
+        [DIA.ix0, DIA.vy0],
+        [DIA.ix0, DIA.vy1 - 8],
       ],
       WHITE,
       3,
       0.7,
       0,
     );
-    for (const r of [0, 4, 8, 12, 16, 20])
-      numText(String(r), "", GX(r), GRA.y0 + 22, 22, "rgba(255,255,255,0.8)", 1, "center");
+    for (const v of [0, 4, 8, 12])
+      numText(String(v), "", DIA.ix0 - 24, VY(v), 22, "rgba(255,255,255,0.8)", 1, "center");
+    for (const i of [0, 1, 2, 3])
+      numText(String(i), "", IX(i), DIA.vy0 + 22, 22, "rgba(255,255,255,0.8)", 1, "center");
 
-    // the recorded curve: only the load values the dot has visited so far, then the whole curve once the picture is complete
-    const hook = t < 2.1;
-    const full = hook ? hookA(t) : smooth((t - T.st[3]) / 0.4);
-    const lo = hook ? 0.02 : tab(VMIN, t),
-      hi = hook ? 20 : tab(VMAX, t);
-    const curve = (a, b, step) => {
-      const pts = [];
-      for (let r = a; r <= b + 1e-9; r += step) pts.push([GX(r), GY(Pw(r))]);
-      return pts;
-    };
-    const aVis = hook ? hookA(t) : stageA(t, T.st[0] + 0.1, 0.3);
-    line(curve(Math.max(0.02, lo), Math.min(20, hi), 0.1), BLUE, 5, aVis, 14);
-    if (!hook && full > 0.01) {
-      line(curve(0.02, 20, 0.1), BLUE, 5, full * 0.9, 14);
+    // the battery's line: the voltage left for the load falls as more current is drawn, V_L = V - I Rs
+    const pLine = hook ? 1 : clamp01((t - T.pops[1]) / 0.9);
+    const aLine = hook ? hookA(t) : 1;
+    if (pLine > 0.001) {
+      const e = easeOut(pLine);
+      line(
+        [
+          [IX(0), VY(V)],
+          [IX(0) + (IX(V / RS) - IX(0)) * e, VY(V) + (VY(0) - VY(V)) * e],
+        ],
+        WHITE,
+        5,
+        aLine,
+        12,
+      );
     }
 
-    // the peak: a star at R_L = R_s with dashed guides, and its label
-    const aPk = hook ? hookA(t) : smooth((t - (T.sw[3] + 1.2)) / 0.35);
-    if (aPk > 0.01) {
-      const px = GX(RS),
-        py = GY(Pw(RS));
+    // the rectangles under and over the operating point: blue = power to the load, red = power wasted inside the battery
+    const aRect = hook ? hookA(t) : stageA(t, T.st[1] + 0.1, 0.4);
+    const px = IX(I),
+      py = VY(VL);
+    if (aRect > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = aRect;
+      ctx.fillStyle = "rgba(0,136,255,0.38)";
+      ctx.fillRect(IX(0), py, px - IX(0), DIA.vy0 - py);
+      ctx.fillStyle = "rgba(255,0,68,0.34)";
+      ctx.fillRect(IX(0), VY(V), px - IX(0), py - VY(V));
+      ctx.restore();
       line(
         [
+          [IX(0), DIA.vy0],
+          [px, DIA.vy0],
           [px, py],
-          [px, GY(0)],
+          [IX(0), py],
         ],
-        WHITE,
-        2,
-        0.45 * aPk,
-        0,
-        [7, 7],
+        BLUE,
+        3,
+        aRect,
+        10,
       );
       line(
         [
-          [GRA.x0, py],
+          [IX(0), py],
           [px, py],
+          [px, VY(V)],
+          [IX(0), VY(V)],
         ],
-        WHITE,
-        2,
-        0.45 * aPk,
-        0,
-        [7, 7],
+        RED,
+        3,
+        aRect,
+        10,
       );
-      const flare = box(t, T.sw[3] + 1.2, T.sw[3] + 2.0, 0.1, 0.6);
-      dot(px, py, 9 + 12 * flare, WHITE, aPk, 16);
-      dot(px, py, 5, BLUE, aPk, 0);
-      labelAt("lPk", [px, py], aPk, 150, -44);
-    } else labelAt("lPk", [GX(RS), GY(9)], 0, 150, -44);
+    }
+    // the words inside the rectangles, shown only when there is room for them
+    const wR = px - IX(0),
+      hB = DIA.vy0 - py,
+      hR = py - VY(V);
+    labelAt(
+      "lPow",
+      [Math.max(IX(0) + 90, px - 74), DIA.vy0 - 26],
+      aRect * clamp01(Math.min(wR / 190, hB / 40) - 0.2),
+      0,
+      0,
+    );
+    labelAt(
+      "lWst",
+      [Math.max(IX(0) + 90, px - 74), VY(V) + 26],
+      aRect * clamp01(Math.min(wR / 190, hR / 40) - 0.2),
+      0,
+      0,
+    );
 
-    // the efficiency curve (from the price stage): 0 .. 100 % over the same height
-    const aEta = stageA(t, T.pops[2], 0.35);
-    if (aEta > 0.01) {
-      const pts = [];
-      for (let r = 0.02; r <= 20; r += 0.1) pts.push([GX(r), GY((r / (RS + r)) * GRA.pmax)]);
-      line(pts, PURPLE, 5, aEta, 12);
+    // the ray from the origin: its slope is the load resistance, and it meets the battery's line at the operating point
+    const aRay = hook ? hookA(t) : stageA(t, T.st[2], 0.3);
+    if (aRay > 0.01) {
+      const ex = IX(DIA.imax * 0.99);
+      const k = (py - DIA.vy0) / (px - IX(0));
       line(
         [
-          [GRA.x0, GY(5)],
-          [GRA.x1, GY(5)],
+          [IX(0), DIA.vy0],
+          [px, py],
         ],
-        PURPLE,
+        WHITE,
+        3,
+        0.85 * aRay,
+        8,
+      );
+      line(
+        [
+          [px, py],
+          [Math.min(ex, px + 220), Math.max(VY(V), py + k * Math.min(ex - px, 220))],
+        ],
+        WHITE,
         2,
-        0.4 * aEta,
+        0.4 * aRay,
         0,
         [8, 8],
       );
-      const eta = rl / (RS + rl);
-      dot(GX(rl), GY(eta * GRA.pmax), 8, WHITE, aEta, 12);
-      dot(GX(rl), GY(eta * GRA.pmax), 4, PURPLE, aEta, 0);
-      numText(String(Math.round(eta * 100)), "%", 930, 800, 34, PURPLE, aEta, "right");
-    }
+      labelAt(
+        "lRay",
+        [IX(0) + (px - IX(0)) * 0.42, DIA.vy0 + (py - DIA.vy0) * 0.42],
+        aRay,
+        -46,
+        -8,
+      );
+    } else labelAt("lRay", [0, 0], 0, 0, 0);
+    // the operating point
+    const aDot = hook ? hookA(t) : stageA(t, T.st[1], 0.3);
+    dot(px, py, 11, WHITE, aDot, 14);
+    dot(px, py, 5.5, BLUE, aDot, 0);
 
-    // the dot on the power curve: the load now
-    const p = Pw(rl);
-    const aDot = hook ? hookA(t) : stageA(t, T.st[0], 0.3);
-    line(
-      [
-        [GX(rl), GY(p)],
-        [GX(rl), GY(0)],
-      ],
-      WHITE,
-      2,
-      0.5 * aDot,
-      0,
-      [6, 6],
-    );
-    // the tangent (slope) while the top of the hill is examined
-    const aTan = box(t, T.st[4], T.st[5], 0.3, 0.3);
-    if (aTan > 0.01) {
-      const m = slope(rl),
-        k = (-m * ((GRA.y0 - GRA.y1) / GRA.pmax)) / ((GRA.x1 - GRA.x0) / GRA.rmax);
-      const L = 120;
-      const col = Math.abs(m) < 0.03 ? WHITE : m > 0 ? BLUE : RED;
+    // half the voltage and half the current: guides to the axes at the best load
+    const aHalf = box(t, T.pops[3], T.st[6], 0.3, 0.3);
+    if (aHalf > 0.01) {
       line(
         [
-          [GX(rl) - L, GY(p) - k * L],
-          [GX(rl) + L, GY(p) + k * L],
+          [IX(0), py],
+          [px, py],
         ],
-        col,
-        5,
-        0.95 * aTan,
-        12,
+        WHITE,
+        2,
+        0.8 * aHalf,
+        0,
+        [7, 7],
       );
-      numText(
-        (m >= 0.005 ? "+" : m <= -0.005 ? "−" : "") + Math.abs(m).toFixed(2),
-        "",
-        880,
-        700,
-        30,
-        col,
-        aTan,
-        "center",
+      line(
+        [
+          [px, py],
+          [px, DIA.vy0],
+        ],
+        WHITE,
+        2,
+        0.8 * aHalf,
+        0,
+        [7, 7],
       );
     }
-    dot(GX(rl), GY(p), 11, WHITE, aDot, 14);
-    dot(GX(rl), GY(p), 5.5, BLUE, aDot, 0);
-    numText(p.toFixed(1), "W", 930, 760, 34, BLUE, aDot, "right");
+
+    // the sum: V_L x I = P, written with the live numbers
+    const aEq = hook ? hookA(t) : stageA(t, T.st[1] + 0.2, 0.3);
+    rowText(
+      [
+        { s: VL.toFixed(1), u: "V", c: BLUE },
+        { s: "×" },
+        { s: I.toFixed(2), u: "A", c: WHITE },
+        { s: "=" },
+        { s: (VL * I).toFixed(1), u: "W", c: BLUE },
+      ],
+      700,
+      626,
+      30,
+      aEq,
+    );
   }
 
-  // ================================================================ where the power goes
-  function drawBar(t, rl) {
-    const I = V / (RS + rl),
-      pw = I * I * RS,
-      pl = I * I * rl;
-    const a = t < 2.1 ? hookA(t) : stageA(t, T.pops[0], 0.3);
-    if (a <= 0.01) return;
-    const k = (BAR.x1 - BAR.x0) / BAR.pmax;
-    line(
-      [
-        [BAR.x0, (BAR.y0 + BAR.y1) / 2],
-        [BAR.x1, (BAR.y0 + BAR.y1) / 2],
-      ],
-      "rgba(255,255,255,0.14)",
-      BAR.y1 - BAR.y0 + 8,
-      a,
-      0,
-    );
-    const yc = (BAR.y0 + BAR.y1) / 2;
-    line(
-      [
-        [BAR.x0, yc],
-        [BAR.x0 + pw * k, yc],
-      ],
-      RED,
-      BAR.y1 - BAR.y0,
-      a,
-      12,
-    );
-    line(
-      [
-        [BAR.x0 + pw * k, yc],
-        [BAR.x0 + (pw + pl) * k, yc],
-      ],
-      BLUE,
-      BAR.y1 - BAR.y0,
-      a,
-      12,
-    );
-    numText(pw.toFixed(1), "W", 300, 1232, 32, RED, a);
-    numText(pl.toFixed(1), "W", 740, 1232, 32, BLUE, a);
+  // ================================================================ the gauges: power to the load, and efficiency
+  function drawGauges(t, rl) {
+    const hook = t < 2.1;
+    const p = (V * V * rl) / ((RS + rl) * (RS + rl)),
+      eta = rl / (RS + rl);
+    const gx = (u) => GAU.x0 + u * (GAU.x1 - GAU.x0);
+    const aP = hook ? hookA(t) : stageA(t, T.pops[2], 0.3);
+    if (aP > 0.01) {
+      line(
+        [
+          [GAU.x0, GAU.yp],
+          [GAU.x1, GAU.yp],
+        ],
+        "rgba(255,255,255,0.16)",
+        24,
+        aP,
+        0,
+      );
+      line(
+        [
+          [GAU.x0, GAU.yp],
+          [gx(p / GAU.pmax), GAU.yp],
+        ],
+        BLUE,
+        24,
+        aP,
+        12,
+      );
+      line(
+        [
+          [gx(0.9), GAU.yp - 24],
+          [gx(0.9), GAU.yp + 24],
+        ],
+        WHITE,
+        4,
+        aP,
+        8,
+      );
+      const near = clamp01(1 - Math.abs(p - 9) / 0.4);
+      if (near > 0.01) dot(gx(0.9), GAU.yp, 14 + 10 * near, WHITE, 0.6 * near * aP, 18);
+      numText(p.toFixed(1), "W", 965, GAU.yp, 34, BLUE, aP, "right");
+    }
+    const aE = hook ? hookA(t) : stageA(t, T.pops[4], 0.3);
+    if (aE > 0.01) {
+      line(
+        [
+          [GAU.x0, GAU.ye],
+          [GAU.x1, GAU.ye],
+        ],
+        "rgba(255,255,255,0.16)",
+        24,
+        aE,
+        0,
+      );
+      line(
+        [
+          [GAU.x0, GAU.ye],
+          [gx(eta), GAU.ye],
+        ],
+        PURPLE,
+        24,
+        aE,
+        12,
+      );
+      line(
+        [
+          [gx(0.5), GAU.ye - 24],
+          [gx(0.5), GAU.ye + 24],
+        ],
+        WHITE,
+        4,
+        aE,
+        8,
+      );
+      numText(String(Math.round(eta * 100)), "%", 965, GAU.ye, 34, PURPLE, aE, "right");
+    }
   }
 
   function drawLock(t) {
@@ -786,8 +911,8 @@
     ctx.clearRect(0, 0, 1080, 1920);
     const rl = rlAt(t);
     drawCircuit(t, rl);
-    drawGraph(t, rl);
-    drawBar(t, rl);
+    drawDiagram(t, rl);
+    drawGauges(t, rl);
     drawLock(t);
   }
 
