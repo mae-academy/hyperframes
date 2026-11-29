@@ -49,7 +49,7 @@ grid = np.arange(N + 1) / STEP
 rg = ratio(grid)
 ANG = np.concatenate([[0.0], np.cumsum(TWO_PI * FS * (rg[:-1] + rg[1:]) * 0.5 / STEP)])
 K = int(round(FS * DUR))
-photo = lambda k: ANG[((k * 120) % N + N) % N]
+photo = lambda k: ANG[((k * 120 + 60) % N + N) % N]   # photos at (k + 1/2) / FS: nothing sits on the loop point
 
 # ------------------------------------------------------------------ the music-box note
 SCALE = [220.0, 261.63, 293.66, 329.63, 392.0, 440.0]   # A3 C4 D4 E4 G4 A4
@@ -74,7 +74,7 @@ NOTE_GAIN = 0.11
 for k in range(K):
     ang = photo(k) % TWO_PI
     idx = int(ang / TWO_PI * 6) % 6
-    place(k / FS, music_box(SCALE[idx]), NOTE_GAIN, pan=0.25 * np.sin(k * 0.9), wet=0.28)
+    place((k + 0.5) / FS, music_box(SCALE[idx]), NOTE_GAIN, pan=0.25 * np.sin(k * 0.9), wet=0.28)
 
 # ------------------------------------------------------------------ a soft bell at every change of caption
 for tc, kind, _sel in sched["cues"]:

@@ -157,8 +157,8 @@
       i = Math.min(N - 1, Math.floor(f));
     return ANG[i] + (ANG[i + 1] - ANG[i]) * (f - i);
   }
-  /** the wheel angle at the instant of photo k (the loop is a whole number of turns, so the angle is periodic modulo a turn) */
-  const photoAng = (k) => ANG[(((k * 120) % N) + N) % N];
+  /** the wheel angle at the instant of photo k, (k + 1/2) / FS (the loop is a whole number of turns, so the angle is periodic modulo a turn) */
+  const photoAng = (k) => ANG[(((k * 120 + 60) % N) + N) % N];
   const wrap = (a) => a - TWO_PI * Math.round(a / TWO_PI);
 
   // ---------------------------------------------------------------- the wheel: line art, six spokes, one red mark
@@ -498,8 +498,8 @@
   function draw(t) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, 1080, 1920);
-    const k = Math.floor(t * FS + 1e-6);
-    const flash = clamp01(1 - (t - k / FS) / 0.14);
+    const k = Math.floor(t * FS - 0.5 + 1e-6); // the last photo: photos are taken at (k + 1/2) / FS
+    const flash = clamp01(1 - (t - (k + 0.5) / FS) / 0.14);
     drawArena(t, k, flash);
     drawFilm(k, flash);
     drawMap(t);

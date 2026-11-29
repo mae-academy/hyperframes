@@ -171,10 +171,11 @@ const rows = await page.evaluate(
   ({ DUR, FS }) => {
     const out = [];
     const FR = 60;
-    for (let i = 2; i <= 1440; i += 2) {
+    for (let i = 1; i <= 1440; i += i < 1439 ? 2 : 1) {
       const a = window.__grab((i - 1) / FR),
         b = window.__grab(i === 1440 ? DUR : i / FR);
-      const photoStep = Math.floor((i / FR) * FS + 1e-6) !== Math.floor(((i - 1) / FR) * FS + 1e-6);
+      const photoStep =
+        Math.floor((i / FR) * FS - 0.5 + 1e-6) !== Math.floor(((i - 1) / FR) * FS - 0.5 + 1e-6);
       out.push([i, window.__diff(a, b)[0], photoStep]);
     }
     return out;
@@ -200,9 +201,15 @@ must(
   "an ordinary frame pair changes far more than the others (a hidden cut)",
 );
 const seamRow = rows[rows.length - 1];
+const others = rows
+  .slice(0, -1)
+  .filter((r) => !r[2])
+  .map((r) => r[1]);
+const othersMax = Math.max(...others);
+must(!seamRow[2], "the loop point is not a photo instant (no note and no flash sit on it)");
 must(
-  seamRow[1] < 1.3 * sMax + 0.05,
-  `the pair that closes the loop (${seamRow[1].toFixed(3)}) changes more than any photo-instant pair (${sMax.toFixed(3)})`,
+  seamRow[1] < 1.15 * othersMax + 0.05,
+  `the pair that closes the loop (${seamRow[1].toFixed(3)}) changes more than the ordinary pairs elsewhere (max ${othersMax.toFixed(3)})`,
 );
 
 // ---- 5. layout: every text box fits in 860 px (build) and the canvas drawings stay in the panels (the arena, the strip, the map)

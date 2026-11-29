@@ -32,8 +32,8 @@ must(abs(da - dv) < 0.12, "the audio is as long as the picture (within an AAC fr
 def frame(i):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"select=eq(n\\,{i}),scale=540:960", "-vsync", "0", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.uint8).reshape(960, 540, 3).astype(np.float64)
-# photo instants are every 10th frame (60 fps / 6 photos a second): the step 9 -> 10 is one, the step 1439 -> 0 (the loop) is one
-pairs = {"ordinary 3->4": (3, 4), "ordinary 14->15": (14, 15), "ordinary 52->53": (52, 53), "photo 9->10": (9, 10), "photo 19->20": (19, 20), "photo 29->30": (29, 30)}
+# photo instants are (k + 1/2) / 6 s = frames 5, 15, 25 ...: the step 4 -> 5 is one; the loop point (1439 -> 0) is an ordinary step
+pairs = {"ordinary 2->3": (2, 3), "ordinary 12->13": (12, 13), "ordinary 52->53": (52, 53), "photo 4->5": (4, 5), "photo 14->15": (14, 15), "photo 24->25": (24, 25)}
 fr = {}
 def get(i):
     if i not in fr:
@@ -46,8 +46,8 @@ for name, (i, j) in pairs.items():
 loop = float(np.mean(np.abs(get(1439) - get(0))))
 print(f"      loop 1439->0: mean abs difference {loop:.3f}")
 photo_max = max(res[k] for k in res if k.startswith("photo"))
-must(loop < 1.4 * photo_max + 0.3, "the step that closes the loop is no bigger than the other photo-instant steps")
 ordinary_max = max(res[k] for k in res if k.startswith("ordinary"))
+must(loop < 1.25 * ordinary_max + 0.2, "the step that closes the loop is an ordinary step (no bigger than the ordinary steps elsewhere)")
 must(photo_max > ordinary_max * 0.9, "(sanity) the photo-instant pairs are the bigger steps, as designed")
 
 # ---- the sound of the master

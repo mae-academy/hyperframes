@@ -98,7 +98,7 @@ let ANG = null; // the wheel angle on a grid that contains every photo instant e
   near(wrap((TWO_PI * FS) / FS), 0, 1e-9, "at f = FS the wheel looks frozen");
   // 3. the regimes of the film: the photos of the film itself show what the captions say, at every photo
   const K = Math.round(FS * DUR);
-  const photo = (k) => ANG[(((k * 120) % N) + N) % N]; // wheel angle at the instant of photo k (periodic: whole turns)
+  const photo = (k) => ANG[(((k * 120 + 60) % N) + N) % N]; // wheel angle at the instant of photo k, (k + 1/2) / FS: half a photo interval after the loop point, so that no photo (no note) sits on the seam
   const seq = [];
   let prev = null;
   for (let i = 0; i <= N; i += 1) {
@@ -128,7 +128,7 @@ let ANG = null; // the wheel angle on a grid that contains every photo instant e
   // photo by photo: what do the steps look like in each regime?
   const stats = { 1: [1e9, -1e9], 2: [1e9, -1e9], 3: [1e9, -1e9], 4: [1e9, -1e9], 5: [1e9, -1e9] };
   for (let k = 0; k < K; k++) {
-    const t = k / FS;
+    const t = (k + 0.5) / FS;
     const g = regimeOf(ratio(t));
     const step = wrap(photo(k) - photo(k - 1)); // what the camera shows changing between photo k-1 and k
     const s = stats[g];
@@ -147,10 +147,10 @@ let ANG = null; // the wheel angle on a grid that contains every photo instant e
   if (!(stats[5][0] > 0)) fail("regime SLOW CREEP must only show forward steps: " + stats[5]);
   // 4. the apparent speed of the last photo against the law, at every photo of the film
   for (let k = 0; k < K; k++) {
-    const r = ratio(k / FS);
+    const r = ratio((k + 0.5) / FS);
     const step = wrap(photo(k) - photo(k - 1));
     // the speed changes a little between two photos, so the step matches the law within the change of f over one photo
-    const f1 = ratio((k - 1) / FS) * FS,
+    const f1 = ratio((k - 0.5) / FS) * FS,
       f2 = r * FS;
     const lawLo = Math.min(f1, f2),
       lawHi = Math.max(f1, f2);
