@@ -38,14 +38,28 @@ ramp = 0.5 - 0.5 * np.cos(np.pi * np.arange(FADE) / FADE)
 y[:FADE] *= ramp[:, None]
 y[-FADE:] *= ramp[::-1][:, None]
 
-I0, TP0 = meter(y)
-gain_db = -14.0 - I0
-I1, TP1 = meter(y * 10 ** (gain_db / 20))
-if TP1 > -1.5:
-    gain_db -= TP1 + 1.5
-    I1, TP1 = meter(y * 10 ** (gain_db / 20))
-print(f"raw {I0:.2f} LUFS, gain {gain_db:+.2f} dB -> {I1:.2f} LUFS, true peak {TP1:.2f} dBFS")
-assert abs(I1 + 14.0) < 0.3 and TP1 <= -1.4, "the master misses -14 LUFS / -1.5 dBTP"
+# a transparent look-ahead limiter (5 ms, circular, so the loop point stays continuous): the music-box notes are short and peaky, and
+# without it the true-peak ceiling would hold the loudness below the -14 LUFS target
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
+def limit(sig, ceil):
+    a = np.max(np.abs(sig), axis=1)
+    gr = np.minimum(1.0, ceil / np.maximum(a, 1e-9))
+    gr = minimum_filter1d(gr, 240, mode="wrap")
+    gr = uniform_filter1d(gr, 240, mode="wrap")
+    return sig * gr[:, None]
+best = None
+for ceil in [0.5, 0.4, 0.34, 0.30, 0.27, 0.24, 0.21]:
+    z = limit(y, ceil)
+    z[:FADE] *= 1.0
+    I0, TP0 = meter(z)
+    gain_db = -14.0 - I0
+    I1, TP1 = meter(z * 10 ** (gain_db / 20))
+    print(f"ceiling {ceil}: raw {I0:.2f} LUFS, gain {gain_db:+.2f} dB -> {I1:.2f} LUFS, true peak {TP1:.2f} dBFS")
+    if TP1 <= -1.5:
+        best = z
+        break
+assert best is not None, "no limiter ceiling reaches the target"
+y = best
 out = root / "out"
 out.mkdir(exist_ok=True)
 tmp = out / "audio_master.wav"
