@@ -1,0 +1,36 @@
+PASS S1 extract a
+PASS S1 extract alpha
+PASS S1 extract d
+PASS S1 extract theta
+PASS S1 X_{i-1} perpendicular to Z_{i-1}
+PASS S1 X_{i-1} perpendicular to Z_i
+PASS S1 a>=0 (X points Z_{i-1}->Z_i)
+PASS S1 dhT == physical pose
+PASS S1 alpha sign (RHR about X_{i-1})
+PASS S1 theta sign (RHR about Z_i)
+PASS S1 d sign (along +Z_i from X_{i-1} line)
+PASS SCARA Z0,Z1,Z2 up
+PASS SCARA Z3 points DOWN
+PASS SCARA Z4 points DOWN
+PASS SCARA origin of {2}
+PASS SCARA origin of {3} xy
+PASS SCARA prismatic: moving down d3 (Z3 down) lowers origin  z=-0.400
+PASS SCARA tool origin z = -(d3+d4)
+PASS SCARA flip (alpha2=180 about X2): Z3=-Z2, Y3=-Y2 (X unchanged at theta3=0)
+PASS SCARA row 1 extract
+PASS SCARA row 2 extract
+PASS SCARA row 3 extract
+PASS SCARA row 4 extract
+PASS SCARA each X_{i-1} perp to Z_{i-1} and Z_i
+PASS SCARA a_{i-1}>=0
+PASS 4bar loop is solvable (|B-A|=L2, |B-O2|=L3)
+PASS 4bar origins: {2}=A
+PASS 4bar origins: {3}=B
+PASS 4bar origins: {4}=O2
+PASS 4bar closure with ground transform: product = I
+PASS 4bar WITHOUT ground link is not identity (prompt formula flawed)
+PASS 4bar all alpha=0 and d=0 (extract)
+PASS 4bar theta sum = 2*pi k (turn closes)
+thetas(deg) 70.00, -43.01, -121.62, -85.38, 180.00
+
+ALL CHECKS PASSED
