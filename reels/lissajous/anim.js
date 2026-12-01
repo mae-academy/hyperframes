@@ -220,48 +220,63 @@
     }
   }
 
-  function drawFigure(t, k, w) {
-    if (w <= 0.002) return;
-    const [a, b] = STG[k];
-    const col = COLS[k],
-      d = delta(t);
-    // the curve
+  // the morph between neighbouring figures: the curve is the weighted sum of the two figures, point by point (the weights add up to one, so
+  // the curve is always closed, always inside the box, and changes smoothly from one figure to the next)
+  const mixRgb = (cols, ws) => {
+    const c = [0, 0, 0];
+    cols.forEach((col, i) => {
+      const h = [1, 3, 5].map((q) => parseInt(col.slice(q, q + 2), 16));
+      for (let q = 0; q < 3; q++) c[q] += h[q] * ws[i];
+    });
+    return `rgb(${c.map(Math.round).join(",")})`;
+  };
+  function pos(t, th) {
+    let x = 0,
+      y = 0;
+    const d = delta(t);
+    for (let k = 0; k < NG; k++) {
+      const w = weight(t, k);
+      if (w <= 0) continue;
+      x += w * Math.sin(STG[k][0] * th);
+      y += w * Math.sin(STG[k][1] * th + d);
+    }
+    return [x, y];
+  }
+  function drawCurve(t) {
+    const ws = [];
+    for (let k = 0; k < NG; k++) ws.push(weight(t, k));
+    const col = mixRgb(COLS, ws);
     const pts = [];
     const NP = 720;
     for (let i = 0; i <= NP; i++) {
-      const th = (TWO_PI * i) / NP;
-      pts.push([X(Math.sin(a * th)), Y(Math.sin(b * th + d))]);
+      const [x, y] = pos(t, (TWO_PI * i) / NP);
+      pts.push([X(x), Y(y)]);
     }
-    line(pts, col, 14, 0.12 * w, 0);
-    line(pts, col, 5, w, 14);
-    // the edge touches: a on the right edge, b on the top edge
-    for (let m = 0; m < a; m++) {
-      const th = (Math.PI / 2 + TWO_PI * m) / a;
-      const yy = Math.sin(b * th + d);
-      dot(X(1), Y(yy), 9, WHITE, 0.95 * w, 10);
-    }
-    for (let m = 0; m < b; m++) {
-      const th = (Math.PI / 2 - d + TWO_PI * m) / b;
-      const xx = Math.sin(a * th);
-      dot(X(xx), Y(1), 9, WHITE, 0.95 * w, 10);
+    line(pts, col, 14, 0.12, 0);
+    line(pts, col, 5, 1, 14);
+    // the edge touches of each figure fade in and out with its weight
+    for (let k = 0; k < NG; k++) {
+      const w = ws[k];
+      if (w <= 0.002) continue;
+      const [a, b] = STG[k],
+        d = delta(t);
+      for (let m = 0; m < a; m++) {
+        const th = (Math.PI / 2 + TWO_PI * m) / a;
+        dot(X(1), Y(Math.sin(b * th + d)), 9, WHITE, 0.95 * w, 10);
+      }
+      for (let m = 0; m < b; m++) {
+        const th = (Math.PI / 2 - d + TWO_PI * m) / b;
+        dot(X(Math.sin(a * th)), Y(1), 9, WHITE, 0.95 * w, 10);
+      }
     }
     // the beam, with a short trail; and its shadows on the two tracks
     const th0 = theta(t);
     for (let m = 12; m >= 1; m--) {
       const tt = t - m * 0.014;
-      const th = theta(tt),
-        dd = delta(tt);
-      dot(
-        X(Math.sin(a * th)),
-        Y(Math.sin(b * th + dd)),
-        11 * (1 - m / 14),
-        col,
-        0.5 * w * (1 - m / 13),
-        0,
-      );
+      const [x, y] = pos(tt, theta(tt));
+      dot(X(x), Y(y), 11 * (1 - m / 14), col, 0.5 * (1 - m / 13), 0);
     }
-    const bx = Math.sin(a * th0),
-      by = Math.sin(b * th0 + d);
+    const [bx, by] = pos(t, th0);
     line(
       [
         [X(bx), Y(by)],
@@ -269,7 +284,7 @@
       ],
       WHITE,
       2,
-      0.22 * w,
+      0.22,
       0,
       [6, 8],
     );
@@ -280,14 +295,14 @@
       ],
       WHITE,
       2,
-      0.22 * w,
+      0.22,
       0,
       [6, 8],
     );
-    dot(X(bx), SC.by, 11, RED, w, 12);
-    dot(SC.ly, Y(by), 11, PURPLE, w, 12);
-    dot(X(bx), Y(by), 15, WHITE, w, 18);
-    dot(X(bx), Y(by), 8, col, w, 0);
+    dot(X(bx), SC.by, 11, RED, 1, 12);
+    dot(SC.ly, Y(by), 11, PURPLE, 1, 12);
+    dot(X(bx), Y(by), 15, WHITE, 1, 18);
+    dot(X(bx), Y(by), 8, col, 1, 0);
   }
 
   /** a ring on the edge at the instant the beam touches it (a note sounds with it) */
@@ -338,7 +353,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, 1080, 1920);
     drawFrame();
-    for (let k = 0; k < NG; k++) drawFigure(t, k, weight(t, k));
+    drawCurve(t);
     drawRings(t);
     drawNumbers(t);
   }

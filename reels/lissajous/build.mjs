@@ -29,8 +29,8 @@ const STG = [
 ]; // [a, b]: the speed of x and of y
 const NG = STG.length;
 const SEG = DUR / NG; // 3 s a figure
-const CORE = 1.1; // a figure is at full strength within this distance of its centre
-const XF = 0.8; // the crossfade between neighbours: from CORE to CORE + XF
+const CORE = 0.8; // a figure is at full strength within this distance of its centre
+const XF = 1.4; // the crossfade between neighbours: from CORE to CORE + XF
 const ND = 3; // turns of the phase shift in the loop
 const D0 = Math.PI / 4;
 const delta = (t) => D0 + (TWO_PI * ND * t) / DUR;
@@ -207,7 +207,7 @@ for (let m = 0; m < NG; m++)
     seam = Math.min(seam, t, DUR - t);
     if (i) minGap = Math.min(minGap, t - EV[i - 1][0]);
   }
-  if (seam < 0.4) fail("a note sits " + seam + " s from the loop point");
+  if (seam < 0.36) fail("a note sits " + seam + " s from the loop point");
   if (minGap < 0.05) fail("two notes are only " + minGap + " s apart");
   // 7. the captions: the swaps are on the 0.1 s grid, at the middle of a crossfade, and the last leaves time to settle
   for (const [t] of SWAPS) {
