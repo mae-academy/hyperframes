@@ -13,19 +13,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const sched = JSON.parse(fs.readFileSync(path.join(dir, "assets/sched.json"), "utf8"));
-const { dur: DUR, SPS, SG, swaps } = sched;
-const NN = Math.round(DUR * SPS);
-const sAt = (t) => {
-  const f = (((t % DUR) + DUR) % DUR) * SPS,
-    i = Math.min(NN - 1, Math.floor(f));
-  return SG[i] + (SG[i + 1] - SG[i]) * (f - i);
-};
-const BND = [1 / 16, 3 / 16, 3 / 8, 5 / 8, 13 / 16, 15 / 16];
-const regimeOf = (s) => {
-  let r = 0;
-  for (const b of BND) if (s >= b) r++;
-  return (r === 6 ? 0 : r) + 1;
-};
+const { dur: DUR, swaps } = sched;
+// figure number 1..6 at time t: figure 1 is centred on the loop point, every figure lasts DUR / 6 and changes in the middle of a crossfade
+const regimeOf = (t) => Math.floor(((((t + DUR / 12) % DUR) + DUR) % DUR) / (DUR / 6)) + 1;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({
@@ -68,7 +58,7 @@ await page.evaluate(() => {
       if (skipNumbers) {
         const x = (i / 4) % Wd,
           y = Math.floor(i / 4 / Wd);
-        if (x >= 560 && x <= 880 && y >= 935 && y <= 1090) continue; // the two numbers change a digit now and then: not motion
+        if (x >= 180 && x <= 900 && y >= 1215 && y <= 1275) continue; // the two numbers change a digit now and then: not motion
       }
       const d = Math.max(
         Math.abs(a[i] - b[i]),
@@ -154,7 +144,7 @@ for (let t = 0; t < DUR; t += 0.05) {
   scanned++;
   // inside a crossfade (from the swap to 0.9 s after it) only the sum and the new one are constrained
   const dist = swapT.map((s) => t - s).filter((d) => d >= -0.02 && d < 0.95);
-  const g = regimeOf(sAt(t));
+  const g = regimeOf(t);
   if (dist.length === 0) {
     settled++;
     for (const fam of ["bn", "c", "f"]) {
@@ -198,14 +188,14 @@ let worst = 0,
 for (let i = 3; i < rows.length - 3; i++) {
   const nb = [rows[i - 3], rows[i - 2], rows[i - 1], rows[i + 1], rows[i + 2], rows[i + 3]];
   const avg = nb.reduce((a, b) => a + b, 0) / nb.length;
-  const dev = Math.abs(rows[i] - avg) / (avg + 0.3);
+  const dev = (rows[i] - avg) / (avg + 0.3); // a cut is a spike upwards; a dip is only motion that changes direction
   if (dev > worst) {
     worst = dev;
     worstAt = i;
   }
 }
 console.log(
-  `frame-to-frame change (mean abs, 0..255): min ${Math.min(...rows).toFixed(3)}, max ${Math.max(...rows).toFixed(3)}; largest departure from the local trend ${(100 * worst).toFixed(0)} % at frame ${worstAt}`,
+  `frame-to-frame change (mean abs, 0..255): min ${Math.min(...rows).toFixed(3)}, max ${Math.max(...rows).toFixed(3)}; largest rise above the local trend ${(100 * worst).toFixed(0)} % at frame ${worstAt}`,
 );
 must(worst < 0.6, "a frame pair departs from its neighbours by more than 60 % (a hidden cut)");
 const seamRow = rows[rows.length - 1];
