@@ -65,6 +65,6 @@ out.mkdir(exist_ok=True)
 tmp = out / "audio_master.wav"
 wavfile.write(tmp, sr, (y * 10 ** (gain_db / 20)).astype(np.float32))
 dst = out / "audio_master.mp4"
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", "mp4", str(dst)], check=True)
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-c:a", "aac", "-b:a", "190k", "-ar", "48000", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", "mp4", str(dst)], check=True)
 tmp.unlink()
 print("wrote", dst)
