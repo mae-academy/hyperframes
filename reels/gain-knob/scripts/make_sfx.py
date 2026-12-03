@@ -61,22 +61,23 @@ def bell(f0, length=1.4):
 
 SCALE = [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33]   # A3 C4 D4 E4 G4 A4 C5 D5: one note a pendulum
 # the continuous voice: the pitch follows the output y of the step response as the cursor runs along it (the same formulas as the page)
-SG = np.array(sched["SG"]); SPS = sched["SPS"]; P = sched["P"]; T0 = sched["T0"]; TAU = 8.0
-LK0, LK1 = np.log(sched["KMIN"]), np.log(sched["KMAX"])
+SG = np.array(sched["SG"]); SPS = sched["SPS"]; P = sched["P"]; T0 = sched["T0"]; TAU = sched["TAU"]
+WN = sched["WN"]; ZMAX = sched["ZMAX"]
 f_ = t * SPS
 i_ = np.minimum(len(SG) - 2, np.floor(f_).astype(int))
 q = SG[i_] + (SG[i_ + 1] - SG[i_]) * (f_ - i_)
-K = np.exp(LK0 + (LK1 - LK0) * (1 - np.cos(2 * np.pi * q)) / 2)
+Z = ZMAX * (1 - np.cos(2 * np.pi * q)) / 2
 u = (((t - T0) / P) % 1) * TAU
-def step_resp(K, u):
-    r = np.sqrt(np.abs(1 - K))
-    crit = 1 - (1 + u) * np.exp(-u)
-    over = 1 + (-(1 + r) * np.exp((-1 + r) * u) - (-1 + r) * np.exp((-1 - r) * u)) / (2 * np.maximum(r, 1e-9))
-    wd = np.sqrt(np.maximum(K - 1, 1e-12))
-    under = 1 - np.exp(-u) * (np.cos(wd * u) + np.sin(wd * u) / wd)
-    return np.where(np.abs(K - 1) < 1e-6, crit, np.where(K < 1, over, under))
-y = step_resp(K, u)
-F0, OCT = 587.33 / 2 ** 1.4, 1.4                  # y = 1 sounds D5; the pitch moves 1.4 octaves per unit of output
+def step_resp(z, u):
+    """unit-step response of wn^2 / (s^2 + 2 z wn s + wn^2), the same formulas as the page"""
+    s_ = np.sqrt(np.clip(1 - z * z, 1e-12, None))
+    under = 1 - np.exp(-z * WN * u) * (np.cos(WN * s_ * u) + z / s_ * np.sin(WN * s_ * u))
+    r = np.sqrt(np.clip(z * z - 1, 1e-12, None))
+    p1, p2 = WN * (-z + r), WN * (-z - r)
+    over = 1 + (p2 * np.exp(p1 * u) - p1 * np.exp(p2 * u)) / (p1 - p2)
+    return np.where(z < 1 - 1e-9, under, np.where(z > 1 + 1e-9, over, 1 - (1 + WN * u) * np.exp(-WN * u)))
+y = step_resp(Z, u)
+F0, OCT = 587.33 / 2 ** 0.9, 0.9                  # y = 1 sounds D5; the pitch moves 0.9 octave per unit of output (y runs 0..2)
 freq = F0 * 2 ** (OCT * y)
 ph = 2 * np.pi * np.cumsum(freq) / SR
 ph -= np.roll(ph, 1)[0] * 0                           # (phase at sample 0 is the first step)

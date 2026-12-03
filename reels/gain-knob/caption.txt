@@ -1,16 +1,16 @@
-The Gain Knob: Turn It Up, and the System Starts to Ring 🎛️
+The Damping Knob: From a Pure Oscillation to a Perfectly Smooth Response 🎛️
 
-Ever wonder why turning up the gain on a feedback loop makes it faster, but also makes it overshoot and ring?
+Ever wonder what a single number, the damping ratio, does to how a system rings?
 
 Here is how it unfolds step by step:
 
-1. Low gain (K below 1): the two closed-loop poles sit on the real axis. The output creeps up slowly and never passes the target.
-2. K = 1: the poles meet and the damping ratio is exactly 1. This is the fastest response with no overshoot at all.
-3. More gain: the poles turn complex and run up a vertical line. The damping ratio is 1 divided by the square root of K, so at K = 2 it is 0.71 and the overshoot is about 4 percent.
-4. Too much gain: at K = 12 the damping ratio drops to 0.29 and the overshoot grows to about 39 percent, with a long ringing tail. Turn the knob back down and the poles slide home.
+1. Zero damping (zeta = 0): the two poles sit on the imaginary axis. After a step the output oscillates forever, overshooting by 100 percent.
+2. A little damping: the poles slide along a circle into the left half-plane. At zeta = 0.5 the overshoot is about 16 percent, at 0.71 only about 4 percent, and the ringing dies out faster every time.
+3. Critical damping (zeta = 1): the poles meet on the real axis. This is the fastest response with no overshoot at all.
+4. Overdamped (zeta above 1): the poles split along the real axis and the slow one sets the pace. Then the knob turns back down, the overshoot returns, and the system ends up oscillating forever again.
 
-The plant is G(s) = 1 / (s(s + 2)) in unity feedback. Every number on screen follows from the closed-loop poles of s squared + 2s + K.
+The system is T(s) = wn squared / (s squared + 2 zeta wn s + wn squared) with wn = 2 rad/s, and every number on screen follows from the pole positions.
 
-Pop quiz: at what value of K does this loop reach a damping ratio of exactly 0.5? 👇
+Pop quiz: what is the overshoot at zeta = 0.5? 👇
 
-#controlsystems #controltheory #engineering #mechatronics #feedback
+#controlsystems #controltheory #engineering #mechatronics #dampingratio

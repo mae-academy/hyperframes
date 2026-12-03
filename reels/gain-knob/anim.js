@@ -1,9 +1,9 @@
-// Timeline for "THE GAIN KNOB: MORE GAIN, FASTER, BUT IT STARTS TO RING" (18.0 s, a seamless loop).
-// Unity feedback around G(s) = 1 / (s (s + 2)): T(s) = K / (s^2 + 2 s + K). K(t) comes from the clock table SG (the same one the build asserts);
-// the s-plane, the knob, the readouts and the step response are drawn on a canvas from the time alone (hf-seek protocol); captions are GSAP.
+// Timeline for "THE DAMPING KNOB: FROM NO DAMPING TO CRITICAL AND BACK TO ZERO" (18.0 s, a seamless loop).
+// T(s) = wn^2 / (s^2 + 2 zeta wn s + wn^2), wn = 2. zeta(t) comes from the clock table SG (the same one the build asserts); the s-plane, the
+// knob, the readouts and the step response are drawn on a canvas from the time alone (hf-seek protocol); the captions are GSAP.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, SPS, P, T0, SG, EV, SWAPS, SP, PL, TAU, LK0, LK1 } = CFG;
+  const { DUR, SPS, P, T0, SG, EV, SWAPS, SP, PL, TAU, WN, ZMAX } = CFG;
   const NN = Math.round(DUR * SPS);
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
@@ -164,41 +164,44 @@
       i = Math.min(NN - 1, Math.floor(f));
     return SG[i] + (SG[i + 1] - SG[i]) * (f - i);
   };
-  const lnKq = (q) => LK0 + ((LK1 - LK0) * (1 - Math.cos(TWO_PI * q))) / 2;
-  const Kt = (t) => Math.exp(lnKq(qAt(t)));
+  const Zt = (t) => (ZMAX * (1 - Math.cos(TWO_PI * qAt(t)))) / 2;
   const lapU = (t) => (((((t - T0) / P) % 1) + 1) % 1) * TAU;
-  function step(K, t) {
-    if (Math.abs(K - 1) < 1e-6) return 1 - (1 + t) * Math.exp(-t);
-    if (K < 1) {
-      const r = Math.sqrt(1 - K),
-        p1 = -1 + r,
-        p2 = -1 - r;
+  function step(z, t) {
+    if (Math.abs(z - 1) < 1e-9) return 1 - (1 + WN * t) * Math.exp(-WN * t);
+    if (z > 1) {
+      const r = Math.sqrt(z * z - 1),
+        p1 = WN * (-z + r),
+        p2 = WN * (-z - r);
       return 1 + (p2 * Math.exp(p1 * t) - p1 * Math.exp(p2 * t)) / (p1 - p2);
     }
-    const wd = Math.sqrt(K - 1);
-    return 1 - Math.exp(-t) * (Math.cos(wd * t) + Math.sin(wd * t) / wd);
+    const sq = Math.sqrt(1 - z * z),
+      wd = WN * sq;
+    return 1 - Math.exp(-z * WN * t) * (Math.cos(wd * t) + (z / sq) * Math.sin(wd * t));
   }
-  const poles = (K) =>
-    K >= 1
-      ? [
-          [-1, Math.sqrt(K - 1)],
-          [-1, -Math.sqrt(K - 1)],
-        ]
-      : [
-          [-1 + Math.sqrt(1 - K), 0],
-          [-1 - Math.sqrt(1 - K), 0],
-        ];
+  const poles = (z) => {
+    if (z < 1) {
+      const im = WN * Math.sqrt(1 - z * z);
+      return [
+        [-z * WN, im],
+        [-z * WN, -im],
+      ];
+    }
+    const r = Math.sqrt(z * z - 1);
+    return [
+      [WN * (-z + r), 0],
+      [WN * (-z - r), 0],
+    ];
+  };
   const SX = (re) => SP.ox + SP.s * re,
     SY = (im) => SP.oy - SP.s * im;
   const PX = (u) => PL.x0 + ((PL.x1 - PL.x0) * u) / TAU,
     PY = (y) => PL.y0 - PL.ys * y;
 
   function drawPlane(t) {
-    const K = Kt(t);
-    // axes and the root locus (faint): the real axis from 0 to -2, then the vertical line Re = -1
+    const z = Zt(t);
     line(
       [
-        [SX(-2.4), SY(0)],
+        [SX(-4.5), SY(0)],
         [SX(1.0), SY(0)],
       ],
       WHITE,
@@ -208,40 +211,38 @@
     );
     line(
       [
-        [SX(0), SY(-3.6)],
-        [SX(0), SY(3.6)],
+        [SX(0), SY(-2.7)],
+        [SX(0), SY(2.7)],
       ],
       WHITE,
       3,
       0.45,
       0,
     );
+    // the root locus: the circle |s| = wn in the left half-plane for zeta < 1, then the real axis
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = PURPLE;
+    ctx.lineWidth = 6;
+    ctx.setLineDash([14, 10]);
+    ctx.beginPath();
+    ctx.arc(SX(0), SY(0), WN * SP.s, Math.PI / 2, (3 * Math.PI) / 2);
+    ctx.stroke();
+    ctx.restore();
     line(
       [
-        [SX(-2), SY(0)],
-        [SX(0), SY(0)],
+        [SX(-4.3), SY(0)],
+        [SX(-WN), SY(0)],
       ],
       PURPLE,
       6,
       0.3,
       0,
-    );
-    line(
-      [
-        [SX(-1), SY(-3.5)],
-        [SX(-1), SY(3.5)],
-      ],
-      PURPLE,
-      6,
-      0.3,
-      0,
-      [14, 10],
     );
     glyph("σ", SX(1.0) - 4, SY(0) - 22, 26, WHITE, 0.8);
-    glyph("jω", SX(0) + 34, SY(3.6) - 2, 26, WHITE, 0.8);
-    // damping angle: from the origin to the upper pole, fades in as K passes 1
-    const [p1, p2] = poles(K);
-    const af = clamp01((K - 1) / 0.25);
+    glyph("jω", SX(0) + 34, SY(2.7) - 2, 26, WHITE, 0.8);
+    const [p1, p2] = poles(z);
+    const af = clamp01((1 - z) / 0.12);
     if (af > 0) {
       line(
         [
@@ -264,10 +265,9 @@
       ctx.stroke();
       ctx.restore();
     }
-    // a short trail of the poles along the locus, then the poles
     for (let m = 14; m >= 1; m--) {
       const tt = t - m * 0.03,
-        [a, b] = poles(Kt(tt));
+        [a, b] = poles(Zt(tt));
       dot(SX(a[0]), SY(a[1]), 7 * (1 - m / 16), RED, 0.35 * (1 - m / 15), 0);
       dot(SX(b[0]), SY(b[1]), 7 * (1 - m / 16), BLUE, 0.35 * (1 - m / 15), 0);
     }
@@ -276,11 +276,11 @@
   }
 
   function drawKnob(t) {
-    const K = Kt(t),
+    const z = Zt(t),
       cx = 880,
       cy = 546,
       R = 62;
-    const f = (k) => (Math.log(k) - LK0) / (LK1 - LK0);
+    const f = (zz) => zz / ZMAX;
     const aOf = (fr) => ((-225 + 270 * fr) * Math.PI) / 180;
     ctx.save();
     ctx.strokeStyle = "rgba(255,255,255,.35)";
@@ -290,8 +290,8 @@
     ctx.stroke();
     ctx.restore();
     for (const [k, col] of [
-      [1, PURPLE],
-      [2, BLUE],
+      [Math.SQRT1_2, PURPLE],
+      [1, BLUE],
     ]) {
       const a = aOf(f(k));
       line(
@@ -314,7 +314,7 @@
     ctx.arc(cx, cy, R, 0, TWO_PI);
     ctx.stroke();
     ctx.restore();
-    const a = aOf(f(K));
+    const a = aOf(f(z));
     line(
       [
         [cx + 12 * Math.cos(a), cy + 12 * Math.sin(a)],
@@ -328,7 +328,7 @@
   }
 
   function drawStep(t) {
-    const K = Kt(t);
+    const z = Zt(t);
     line(
       [
         [PX(0), PY(0)],
@@ -342,7 +342,7 @@
     line(
       [
         [PX(0), PY(-0.05)],
-        [PX(0), PY(1.5)],
+        [PX(0), PY(2.15)],
       ],
       WHITE,
       3,
@@ -363,7 +363,7 @@
     glyph("1", PL.x0 - 28, PY(1), 28, WHITE, 0.85);
     // ghosts: the responses of the last moments (smaller and smaller alpha) show the curve being reshaped by the knob
     for (let g = 4; g >= 1; g--) {
-      const Kg = Kt(t - g * 0.35),
+      const Kg = Zt(t - g * 0.35),
         gp = [];
       for (let i = 0; i <= 160; i++) {
         const u = (TAU * i) / 160;
@@ -374,7 +374,7 @@
     const pts = [];
     for (let i = 0; i <= 320; i++) {
       const u = (TAU * i) / 320;
-      pts.push([PX(u), PY(step(K, u))]);
+      pts.push([PX(u), PY(step(z, u))]);
     }
     // the overshoot, filled: the area above the target is the ringing
     ctx.save();
@@ -383,7 +383,7 @@
     ctx.beginPath();
     let open = false;
     for (let i = 0; i <= 320; i++) {
-      const yy = step(K, (TAU * i) / 320);
+      const yy = step(z, (TAU * i) / 320);
       const py = Math.min(pts[i][1], PY(1));
       if (yy > 1) {
         if (!open) {
@@ -405,11 +405,11 @@
     ctx.restore();
     line(pts, BLUE, 12, 0.14, 0);
     line(pts, BLUE, 5, 1, 12);
-    const pf = clamp01((K - 1) / 0.4);
+    const pf = clamp01((1 - z) / 0.15);
     if (pf > 0) {
-      const tp = Math.PI / Math.sqrt(K - 1);
+      const tp = Math.PI / (WN * Math.sqrt(Math.max(1e-9, 1 - z * z)));
       if (tp < TAU) {
-        const yp = step(K, tp);
+        const yp = step(z, tp);
         line(
           [
             [PX(tp), PY(0)],
@@ -425,7 +425,7 @@
       }
     }
     const u = lapU(t),
-      y = step(K, u);
+      y = step(z, u);
     const fade = Math.min(1, u / 0.25, (TAU - u) / 0.25);
     line(
       [
@@ -442,14 +442,14 @@
       const tt = t - m * 0.012,
         uu = lapU(tt);
       if (uu > u) continue;
-      dot(PX(uu), PY(step(Kt(tt), uu)), 11 * (1 - m / 14), WHITE, 0.45 * (1 - m / 13) * fade, 0);
+      dot(PX(uu), PY(step(Zt(tt), uu)), 11 * (1 - m / 14), WHITE, 0.45 * (1 - m / 13) * fade, 0);
     }
     // the output meter: a ball that rides the same height (this is what the ear follows too)
     const gx = 925;
     line(
       [
         [gx, PY(0)],
-        [gx, PY(1.5)],
+        [gx, PY(2.15)],
       ],
       WHITE,
       4,
@@ -506,12 +506,12 @@
   }
 
   function drawNumbers(t) {
-    const K = Kt(t),
-      z = 1 / Math.sqrt(K);
-    const mp = K > 1 ? Math.exp((-Math.PI * z) / Math.sqrt(1 - z * z)) : 0;
-    numText(K.toFixed(2), "", 650, 452, 46, WHITE, 1);
-    numText(z.toFixed(2), "", 650, 572, 46, PURPLE, 1);
-    numText(Math.round(mp * 100) + " %", "", 650, 692, 46, RED, 1);
+    const z = Zt(t);
+    const mp = z < 1 ? Math.exp((-Math.PI * z) / Math.sqrt(1 - z * z)) : 0;
+    const wd = z < 1 ? WN * Math.sqrt(1 - z * z) : 0;
+    numText(z.toFixed(2), "", 650, 452, 46, WHITE, 1);
+    numText(Math.round(mp * 100) + " %", "", 650, 572, 46, RED, 1);
+    numText(wd.toFixed(2), "", 650, 692, 46, PURPLE, 1);
   }
 
   function draw(t) {
