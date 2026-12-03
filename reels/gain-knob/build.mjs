@@ -1,10 +1,10 @@
-// THE DAMPING KNOB: FROM NO DAMPING TO CRITICAL AND BACK TO ZERO (18.0 s, a seamless loop).
+// THE DAMPING KNOB: ZERO, UNDERDAMPED (TWO VALUES), CRITICAL, OVERDAMPED, AND BACK (12.0 s, a seamless loop).
 //   node build.mjs  ->  index.html (GSAP from cdnjs) + dist/index.html (GSAP vendored, for offline render)
-// The second-order system T(s) = wn^2 / (s^2 + 2 zeta wn s + wn^2) with wn = 2 rad/s. The damping knob zeta starts at 0 (the poles sit on the
-// imaginary axis: a pure oscillation), goes up through 0.707 and 1 (critical) to 1.25 and comes back the same way to 0, once per loop. The page
-// draws, from zeta(t) alone, the two poles, the readouts and the unit-step response with a cursor that runs along it. The build asserts the
-// physics: the step formula against a numerical integration of y'' + 2 zeta wn y' + wn^2 y = wn^2, the overshoot law
-// exp(-pi zeta / sqrt(1 - zeta^2)), the peak time, the poles, the closure of the loop, the regime of every caption and the dwells.
+// The second-order system T(s) = wn^2 / (s^2 + 2 zeta wn s + wn^2), wn = 2 rad/s. The damping ratio holds at five values, one per stage
+// (0, 0.2, 0.5, 1, 1.5), moves between them in 0.4 s eases and returns fast from 1.5 to 0 (through the underdamped values), where the loop closes.
+// The page draws, from zeta(t) alone, the two poles, the readouts and the unit-step response with a cursor that runs along it. The build asserts
+// the physics: the step formula against a numerical integration of y'' + 2 zeta wn y' + wn^2 y = wn^2, the overshoot law, the peak time, the
+// poles, the closure of the loop, the stage of every caption and the length of every hold.
 import fs from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -14,58 +14,44 @@ const katex = katexMod.renderToString ? katexMod : katexMod.default;
 const C = { red: "#FF0044", blue: "#0088FF", purple: "#B026FF", white: "#FFFFFF" };
 const W = 1080,
   H = 1920,
-  DUR = 18.0;
-const TWO_PI = 2 * Math.PI;
+  DUR = 12.0;
 const SPS = 720;
 const NN = Math.round(DUR * SPS);
 const WN = 2; // natural frequency, rad/s
-const ZMAX = 1.25;
+const ZMAX = 1.5;
 const TAU = 8; // seconds of the step response on the plot
-const P = 2.0; // seconds the cursor takes to run along the response
-const Zof = (q) => (ZMAX * (1 - Math.cos(TWO_PI * q))) / 2; // q in [0, 1]: the knob phase, zeta is 0 at 0 and highest at 1/2
-const qUp = (z) => Math.acos(1 - (2 * z) / ZMAX) / TWO_PI;
-const slope = (q) => ZMAX * Math.PI * Math.sin(TWO_PI * q); // d zeta / dq
+const P = 1.5; // seconds the cursor takes to run along the response
 
-// ------------------------------------------------------------------ the clock q(t): slow at zeta = 0.707 and zeta = 1, on the way up and down
-const LOCK = 0.03;
-const ZT = [Math.SQRT1_2, 1];
-const TG = [];
-for (const z of ZT) {
-  const q = qUp(z);
-  TG.push({ c: q, w: LOCK / slope(q), z });
-  TG.push({ c: 1 - q, w: LOCK / slope(q), z });
-}
-// the undamped state at the loop point holds too (slow clock around q = 0 and q = 1)
-const TGR = [...TG, { c: 0, w: 0.025 }, { c: 1, w: 0.025 }];
-const DW0 = 0.16,
-  RAMP = 0.03;
-const sm3 = (e) => e * e * (3 - 2 * e);
-const rho = (q) => {
-  let d = 9;
-  for (const g of TGR) d = Math.min(d, Math.abs(q - g.c) - g.w);
-  return DW0 + (1 - DW0) * sm3(Math.min(1, Math.max(0, d / RAMP)));
+// ------------------------------------------------------------------ zeta(t): holds at 0 (around the loop point), 0.2, 0.5, 1, 1.5, then a fast return to 0
+const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2; // C1 ease 0..1
+const HOLDS = [
+  [0.2, 1.3, 3.1],
+  [0.5, 3.5, 5.3],
+  [1.0, 5.7, 7.5],
+  [1.5, 7.9, 9.7],
+]; // [zeta, start, end] of each hold; 0 holds from 11.1 s through the loop point to 0.9 s
+const MOVES = [
+  [0, 0.2, 0.9, 1.3],
+  [0.2, 0.5, 3.1, 3.5],
+  [0.5, 1.0, 5.3, 5.7],
+  [1.0, 1.5, 7.5, 7.9],
+  [1.5, 0, 9.7, 11.1], // the fast return
+]; // [from, to, t0, t1]
+const zeta = (t) => {
+  const x = ((t % DUR) + DUR) % DUR;
+  for (const [a, b, t0, t1] of MOVES)
+    if (x >= t0 && x < t1) return a + (b - a) * ez((x - t0) / (t1 - t0));
+  for (const [v, t0, t1] of HOLDS) if (x >= t0 && x <= t1) return v;
+  return 0;
 };
-const SG = new Array(NN + 1);
-{
-  const M = 400000;
-  const cum = new Float64Array(M + 1);
-  for (let i = 1; i <= M; i++) cum[i] = cum[i - 1] + 1 / rho((i - 0.5) / M) / M;
-  const tot = cum[M];
-  let j = 0;
-  SG[0] = 0;
-  for (let i = 1; i < NN; i++) {
-    const target = (i / NN) * tot;
-    while (cum[j + 1] < target) j++;
-    SG[i] = Math.round(((j + (target - cum[j]) / (cum[j + 1] - cum[j])) / M) * 1e12) / 1e12;
-  }
-  SG[NN] = 1;
-}
-const qAt = (t) => {
+const ZT = new Array(NN + 1);
+for (let i = 0; i <= NN; i++) ZT[i] = Math.round(zeta(i / SPS) * 1e12) / 1e12;
+ZT[NN] = ZT[0];
+const Zt = (t) => {
   const f = (((t % DUR) + DUR) % DUR) * SPS,
     i = Math.min(NN - 1, Math.floor(f));
-  return SG[i] + (SG[i + 1] - SG[i]) * (f - i);
+  return ZT[i] + (ZT[i + 1] - ZT[i]) * (f - i);
 };
-const Zt = (t) => Zof(qAt(t));
 
 // ------------------------------------------------------------------ the physics: the unit-step response of T(s)
 function step(z, t) {
@@ -82,14 +68,20 @@ function step(z, t) {
 }
 const overshoot = (z) => (z >= 1 ? 0 : Math.exp((-Math.PI * z) / Math.sqrt(1 - z * z)));
 
-// ------------------------------------------------------------------ the regimes of the captions (by zeta and by the leg of the knob)
-const ZB = [0.1, 0.85, 1.12];
-const regimeOf = (q) => {
-  const z = Zof(q);
-  const L = ZB.filter((b) => z >= b).length; // 0..3
-  return q < 0.5 ? L : [0, 5, 4, 3][L];
+// ------------------------------------------------------------------ the stages of the captions (by time) and the cursor
+const SWAPS = [
+  [1.1, 2],
+  [3.3, 3],
+  [5.5, 4],
+  [7.7, 5],
+  [9.8, 6],
+  [10.9, 1],
+]; // [time, caption id]: the middle of each move; the return starts at 9.7 s and its caption follows 0.1 s later
+const stageOf = (t) => {
+  let g = 1;
+  for (const [ts, id] of SWAPS) if (t >= ts) g = id;
+  return g;
 };
-const SWAPS = [];
 const EV = [];
 let T0 = 0;
 const lapU = (t) => {
@@ -105,8 +97,7 @@ const evOf = (t0) => {
   for (let i = 0; i <= NN; i++) {
     const t = i / SPS,
       u = lapU(t),
-      z = Zt(t),
-      y = step(z, u) - 1;
+      y = step(Zt(t), u) - 1;
     if (
       prevY !== null &&
       u > prevU &&
@@ -116,7 +107,7 @@ const evOf = (t0) => {
       Math.abs(y - prevY) < 0.5
     ) {
       const f = prevY / (prevY - y);
-      ev.push([(i - 1 + f) / SPS, regimeOf(qAt(t))]);
+      ev.push([(i - 1 + f) / SPS, stageOf(t)]);
     }
     prevY = y;
     prevU = u;
@@ -150,21 +141,32 @@ const evOf = (t0) => {
   const near = (x, y, tol, what) => {
     if (!(Math.abs(x - y) <= tol * Math.max(1, Math.abs(y)))) fail(`${what}: ${x} vs ${y}`);
   };
-  // 1. the clock and the loop
-  if (SG[0] !== 0 || SG[NN] !== 1) fail("the clock must run from 0 to 1");
-  for (let i = 0; i < NN; i++)
-    if (!(SG[i + 1] > SG[i])) fail("the clock must be strictly increasing at " + i);
-  let mir = 0;
-  for (let i = 0; i <= NN; i++) mir = Math.max(mir, Math.abs(SG[NN - i] - (1 - SG[i])));
-  if (mir > 1e-6) fail("the clock is not mirror symmetric: " + mir);
+  // 1. the profile and the loop
   near(DUR / P, Math.round(DUR / P), 1e-12, "a whole number of cursor laps in the loop");
-  near(Zt(0), 0, 1e-9, "zeta is 0 at the loop point (undamped)");
-  near(Zt(DUR / 2), ZMAX, 1e-9, "zeta is highest in the middle");
-  near(Zt(0), Zt(DUR), 1e-12, "zeta is continuous across the seam");
-  const r0 = (SG[1] - SG[0]) * SPS,
-    r1 = (SG[NN] - SG[NN - 1]) * SPS;
-  near(r0, r1, 2e-3, "the clock rate is the same at both ends");
-  // 2. the step formula against RK4 on y'' + 2 zeta wn y' + wn^2 y = wn^2 at random damping ratios (and zeta = 0 and zeta = 1)
+  near(Zt(0), 0, 1e-12, "zeta is 0 at the loop point (undamped)");
+  near(Zt(DUR), Zt(0), 1e-12, "zeta is continuous across the seam");
+  let slopeMax = 0;
+  for (let i = 1; i <= NN; i++) slopeMax = Math.max(slopeMax, Math.abs(ZT[i] - ZT[i - 1]) * SPS);
+  if (slopeMax > 4) fail("zeta changes too fast: " + slopeMax);
+  const sl0 = Math.abs(ZT[1] - ZT[0]) * SPS,
+    sl1 = Math.abs(ZT[NN] - ZT[NN - 1]) * SPS;
+  if (sl0 > 1e-9 || sl1 > 1e-9) fail("zeta must be flat at the loop point");
+  // 2. the holds are exactly flat and long enough; the moves are monotonic (C1 at both ends)
+  for (const [v, t0, t1] of HOLDS) {
+    if (t1 - t0 < 1.5) fail(`the hold at zeta = ${v} lasts only ${(t1 - t0).toFixed(2)} s`);
+    for (let i = Math.round(t0 * SPS); i <= Math.round(t1 * SPS); i++)
+      if (Math.abs(ZT[i] - v) > 1e-12) fail(`zeta is not flat at ${v} (t = ${i / SPS})`);
+  }
+  if (11.1 > DUR - 0.8) fail("the undamped hold is too short");
+  for (const [a, b, t0, t1] of MOVES) {
+    let prev = a;
+    for (let i = Math.round(t0 * SPS); i <= Math.round(t1 * SPS); i++) {
+      const d = (ZT[i] - prev) * Math.sign(b - a);
+      if (d < -1e-12) fail("a move is not monotonic at t = " + i / SPS);
+      prev = ZT[i];
+    }
+  }
+  // 3. the step formula against RK4 on y'' + 2 zeta wn y' + wn^2 y = wn^2 at random damping ratios and at the five holds
   let seed = 3;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   const rk4 = (z, tEnd) => {
@@ -184,7 +186,7 @@ const evOf = (t0) => {
     }
     return out;
   };
-  const zs = [0, 1, ...Array.from({ length: 58 }, () => rnd() * ZMAX)];
+  const zs = [0, 0.2, 0.5, 1, 1.5, ...Array.from({ length: 55 }, () => rnd() * ZMAX)];
   for (const z of zs) {
     const num = rk4(z, TAU);
     for (let i = 0; i < num.length; i += 250)
@@ -201,9 +203,9 @@ const evOf = (t0) => {
       );
   for (let i = 0; i <= 400; i++)
     near(step(0, i * 0.02), 1 - Math.cos(WN * i * 0.02), 1e-12, "undamped: 1 - cos(wn t)");
-  // 3. the overshoot law and the peak time (zeta < 1)
+  // 4. the overshoot law and the peak time (zeta < 1), including the two underdamped holds
   for (let q = 0; q < 80; q++) {
-    const z = q === 0 ? 0 : rnd() * 0.98;
+    const z = q === 0 ? 0 : q === 1 ? 0.2 : q === 2 ? 0.5 : rnd() * 0.98;
     const wd = WN * Math.sqrt(1 - z * z);
     let mx = 0,
       at = 0;
@@ -218,12 +220,14 @@ const evOf = (t0) => {
     near(mx - 1, overshoot(z), 2e-4, `overshoot at zeta = ${z}`);
     near(at, Math.PI / wd, 2e-3, `peak time at zeta = ${z}`);
   }
+  near(overshoot(0.2), 0.5266, 1e-3, "Mp(0.2) = 53 %");
+  near(overshoot(0.5), 0.163, 1e-3, "Mp(0.5) = 16 %");
   for (let q = 0; q < 40; q++) {
     const z = 1 + rnd() * (ZMAX - 1);
     for (let i = 0; i <= 2000; i++)
       if (step(z, i * 0.01) > 1 + 1e-9) fail(`overshoot at zeta = ${z} >= 1`);
   }
-  // 4. the poles: roots of s^2 + 2 zeta wn s + wn^2; on the circle of radius wn for zeta < 1
+  // 5. the poles: roots of s^2 + 2 zeta wn s + wn^2; on the circle of radius wn for zeta < 1
   for (let q = 0; q < 200; q++) {
     const z = rnd() * ZMAX;
     if (z < 1) {
@@ -245,48 +249,23 @@ const evOf = (t0) => {
       }
     }
   }
-  // 5. the regimes: in order 0 1 2 3 4 5 0, swaps on the 0.1 s grid near a regime boundary, dwells that hold long enough
-  const seq = [];
-  let prev = null;
-  for (let i = 0; i <= NN; i++) {
-    const g = regimeOf(SG[i]);
-    if (g !== prev) {
-      seq.push([i / SPS, g]);
-      prev = g;
-    }
-  }
-  const order = seq.map((x) => x[1]).join("");
-  if (order !== "0123450") fail("the regimes must go 0 1 2 3 4 5 0, got " + order);
-  for (let s = 1; s < seq.length; s++) {
-    const tt = Math.round(seq[s][0] * 10) / 10;
-    const z = Zt(tt);
-    const nearest = Math.min(...ZB.map((b) => Math.abs(z - b)));
-    if (nearest > 0.03) fail(`the rounded swap time ${tt} is off its boundary (zeta = ${z})`);
-    SWAPS.push([tt, seq[s][1] + 1]);
-  }
+  // 6. the captions: every swap falls inside its move, on the 0.1 s grid, with room before the seam
+  const inMove = (t, k) => t >= MOVES[k][2] && t <= MOVES[k][3];
+  [0, 1, 2, 3].forEach((k) => {
+    const sw = SWAPS[k][0];
+    if (!inMove(sw, k)) fail(`swap ${sw} is outside move ${k}`);
+    if (Math.abs(sw * 10 - Math.round(sw * 10)) > 1e-9) fail("swap off the 0.1 s grid: " + sw);
+  });
+  if (!(Zt(SWAPS[4][0]) < 1.5 && Zt(SWAPS[4][0]) > 1.3))
+    fail("the return caption must come as zeta leaves 1.5: zeta = " + Zt(SWAPS[4][0]));
+  if (!(Zt(SWAPS[5][0]) < 0.1))
+    fail("the last caption must come as zeta reaches 0: zeta = " + Zt(SWAPS[5][0]));
   for (let s = 1; s < SWAPS.length; s++)
-    if (SWAPS[s][0] - SWAPS[s - 1][0] < 1.2) fail("two swaps are less than 1.2 s apart");
+    if (SWAPS[s][0] - SWAPS[s - 1][0] < 1.0) fail("two swaps are less than 1.0 s apart");
   if (SWAPS[0][0] < 0.7) fail("the first swap comes too early");
   if (SWAPS[SWAPS.length - 1][0] > DUR - 0.8)
     fail("the last swap leaves no time to settle before the seam");
-  const holds = TG.map((g) => {
-    let acc = 0;
-    for (let i = 0; i < NN; i++) {
-      const q = (SG[i] + SG[i + 1]) / 2;
-      if (Math.abs(Zof(q) - g.z) <= LOCK && g.c < 0.5 === q < 0.5) acc += 1 / SPS;
-    }
-    return acc;
-  });
-  holds.forEach((h, i) => {
-    if (h < 0.4)
-      fail(
-        `the dwell at zeta = ${TG[i].z} (${TG[i].c < 0.5 ? "up" : "down"}) holds only ${h.toFixed(2)} s`,
-      );
-  });
-  let undamped = 0;
-  for (let i = 0; i < NN; i++) if (Zof((SG[i] + SG[i + 1]) / 2) < 0.1) undamped += 1 / SPS;
-  if (undamped < 2) fail("the undamped start holds only " + undamped.toFixed(2) + " s");
-  // 6. the cursor crossings (rings): none near the loop point, none on top of another
+  // 7. the cursor crossings (rings): none on top of another, and each one sits on the final value
   let seam = 9,
     gap = 9;
   EV.forEach((e, i) => {
@@ -295,20 +274,14 @@ const evOf = (t0) => {
   });
   if (EV.length < 12) fail("too few crossings: " + EV.length);
   if (seam < 0.02) fail("a crossing sits " + seam + " s from the loop point");
-  if (gap < 0.08) fail("two crossings are only " + gap + " s apart");
+  if (gap < 0.03) fail("two crossings are only " + gap + " s apart");
   for (const [t] of EV)
     near(step(Zt(t), lapU(t)), 1, 2e-4, "the cursor is on the final value at a crossing");
   console.log(
-    "maths ok: the loop closes (zeta 0 -> " +
-      ZMAX +
-      " -> 0, 9 cursor laps, same rate at both ends); step response = integration of y'' + 2 zeta wn y' + wn^2 y = wn^2 (60 ratios incl. 0 and 1; undamped = 1 - cos wn t); " +
-      "overshoot exp(-pi z / sqrt(1 - z^2)) and peak time pi / wd (80 ratios); poles on |s| = wn; regimes at t = " +
+    "maths ok: the loop closes (zeta 0, holds 0.2 / 0.5 / 1 / 1.5, fast return to 0; 8 cursor laps; flat at the seam); step response = integration of y'' + 2 zeta wn y' + wn^2 y = wn^2 (60 ratios incl. the five holds; undamped = 1 - cos wn t); overshoot exp(-pi z / sqrt(1 - z^2)) and peak time pi / wd (80 ratios; Mp 53 % and 16 %); poles on |s| = wn; swaps at " +
       SWAPS.map((x) => x[0].toFixed(1)).join(", ") +
-      " s; " +
-      "dwells held " +
-      holds.map((h) => h.toFixed(2)).join(" / ") +
-      " s; undamped start " +
-      undamped.toFixed(1) +
+      " s; holds " +
+      HOLDS.map((h) => (h[2] - h[1]).toFixed(1)).join(" / ") +
       " s; " +
       EV.length +
       " crossings (closest to the seam " +
@@ -342,7 +315,7 @@ function box({ id, cx, cy, w, h, size, color, html, cls = "", m = false, style =
 // ------------------------------------------------------------------ geometry (canvas pixels)
 const PA = [90, 330, 900, 520]; // the s-plane and the readouts
 const PB = [90, 872, 900, 388]; // the step response
-const SP = { ox: 345, oy: 610, s: 56 }; // the s-plane: origin and pixels a unit
+const SP = { ox: 350, oy: 610, s: 48 }; // the s-plane: origin and pixels a unit
 const PL = { x0: 190, x1: 860, y0: 1215, ys: 110, tmax: TAU }; // the plot: time 0 at x0, y = 0 at y0
 
 // ------------------------------------------------------------------ header and labels
@@ -408,29 +381,29 @@ const CAP = {
     b: [it("THE POLES SIT ON THE IMAGINARY AXIS"), it("A PURE OSCILLATION, FOREVER")],
   },
   2: {
-    c: [it("A LITTLE DAMPING: THE RINGING DIES OUT"), C.blue, 38],
-    f: ["M_{p}=e^{-\\pi\\zeta/\\sqrt{1-\\zeta^{2}}}", 46],
-    b: [it("THE POLES SLIDE ALONG A CIRCLE"), it("INTO THE LEFT HALF-PLANE")],
+    c: [it("UNDERDAMPED: ZETA = 0.2, LONG RINGING"), C.blue, 36],
+    f: ["\\zeta=0.2\\;\\Rightarrow\\;M_{p}=53\\%", 50],
+    b: [it("THE POLES ARE CLOSE TO THE IMAGINARY AXIS"), it("THE RINGING DIES OUT SLOWLY")],
   },
   3: {
-    c: [it("ZETA = 1: CRITICAL, NO OVERSHOOT"), C.purple, 40],
+    c: [it("UNDERDAMPED: ZETA = 0.5, SHORT RINGING"), C.purple, 36],
+    f: ["\\zeta=0.5\\;\\Rightarrow\\;M_{p}=16\\%", 50],
+    b: [it("THE POLES MOVE AWAY FROM THE AXIS"), it("THE RINGING DIES OUT QUICKLY")],
+  },
+  4: {
+    c: [it("ZETA = 1: CRITICAL, NO OVERSHOOT"), C.red, 40],
     f: ["\\zeta=1\\;\\Rightarrow\\;M_{p}=0", 50],
     b: [it("THE POLES MEET ON THE REAL AXIS"), it("FASTEST RISE, NO OVERSHOOT")],
   },
-  4: {
-    c: [it("OVERDAMPED: SLOW AND SMOOTH"), C.red, 42],
+  5: {
+    c: [it("OVERDAMPED: SLOW AND SMOOTH"), C.blue, 42],
     f: ["\\zeta>1\\;\\Rightarrow\\;M_{p}=0", 50],
     b: [it("THE POLES SPLIT ALONG THE REAL AXIS"), it("THE SLOW ONE SETS THE PACE")],
   },
-  5: {
-    c: [it("LESS DAMPING: CRITICAL AGAIN"), C.purple, 42],
-    f: ["\\zeta\\downarrow\\;\\Rightarrow\\;\\zeta\\to1", 50],
-    b: [it("THE POLES MEET AGAIN AND LEAVE THE AXIS"), it("THE OVERSHOOT COMES BACK")],
-  },
   6: {
-    c: [it("LESS DAMPING: THE RINGING GROWS"), C.blue, 40],
+    c: [it("BACK TO UNDERDAMPED, FAST"), C.purple, 42],
     f: ["\\zeta\\downarrow\\;\\Rightarrow\\;M_{p}\\uparrow", 50],
-    b: [it("THE POLES CLIMB BACK UP THE CIRCLE"), it("BACK TO ZERO DAMPING, AND AGAIN")],
+    b: [it("THE POLES RUSH BACK TO THE CIRCLE"), it("AND THE LOOP STARTS AGAIN")],
   },
 };
 const GS = [1, 2, 3, 4, 5, 6];
@@ -466,7 +439,7 @@ console.log("typography ok: no \\mathbf / \\mathrm / upright math; one \\textbf 
 fs.mkdirSync(new URL("./assets/", import.meta.url), { recursive: true });
 fs.writeFileSync(
   new URL("./assets/sched.json", import.meta.url),
-  JSON.stringify({ dur: DUR, SPS, P, T0, WN, ZMAX, TAU, SG, EV, swaps: SWAPS, cues: CUES }),
+  JSON.stringify({ dur: DUR, SPS, P, T0, WN, ZMAX, TAU, ZT, EV, swaps: SWAPS, cues: CUES }),
 );
 
 // ------------------------------------------------------------------ css
@@ -499,7 +472,7 @@ const CFG = {
   T0,
   WN,
   ZMAX,
-  SG,
+  ZT,
   EV,
   SWAPS,
   CUES,
@@ -508,7 +481,6 @@ const CFG = {
   SP,
   PL,
   TAU,
-  LOCK,
 };
 function page(gsapSrc) {
   return `<!doctype html>

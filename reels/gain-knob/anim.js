@@ -1,9 +1,9 @@
 // Timeline for "THE DAMPING KNOB: FROM NO DAMPING TO CRITICAL AND BACK TO ZERO" (18.0 s, a seamless loop).
-// T(s) = wn^2 / (s^2 + 2 zeta wn s + wn^2), wn = 2. zeta(t) comes from the clock table SG (the same one the build asserts); the s-plane, the
+// T(s) = wn^2 / (s^2 + 2 zeta wn s + wn^2), wn = 2. zeta(t) comes from the table ZT (the same one the build asserts); the s-plane, the
 // knob, the readouts and the step response are drawn on a canvas from the time alone (hf-seek protocol); the captions are GSAP.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, SPS, P, T0, SG, EV, SWAPS, SP, PL, TAU, WN, ZMAX } = CFG;
+  const { DUR, SPS, P, T0, ZT, EV, SWAPS, SP, PL, TAU, WN } = CFG;
   const NN = Math.round(DUR * SPS);
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
@@ -159,12 +159,11 @@
   }
 
   // ---------------------------------------------------------------- the maths (the same as the build)
-  const qAt = (t) => {
+  const Zt = (t) => {
     const f = (((t % DUR) + DUR) % DUR) * SPS,
       i = Math.min(NN - 1, Math.floor(f));
-    return SG[i] + (SG[i + 1] - SG[i]) * (f - i);
+    return ZT[i] + (ZT[i + 1] - ZT[i]) * (f - i);
   };
-  const Zt = (t) => (ZMAX * (1 - Math.cos(TWO_PI * qAt(t)))) / 2;
   const lapU = (t) => (((((t - T0) / P) % 1) + 1) % 1) * TAU;
   function step(z, t) {
     if (Math.abs(z - 1) < 1e-9) return 1 - (1 + WN * t) * Math.exp(-WN * t);
@@ -201,7 +200,7 @@
     const z = Zt(t);
     line(
       [
-        [SX(-4.5), SY(0)],
+        [SX(-5.4), SY(0)],
         [SX(1.0), SY(0)],
       ],
       WHITE,
@@ -231,7 +230,7 @@
     ctx.restore();
     line(
       [
-        [SX(-4.3), SY(0)],
+        [SX(-5.2), SY(0)],
         [SX(-WN), SY(0)],
       ],
       PURPLE,
@@ -280,7 +279,7 @@
       cx = 880,
       cy = 546,
       R = 62;
-    const f = (zz) => zz / ZMAX;
+    const f = (zz) => zz / 1.5;
     const aOf = (fr) => ((-225 + 270 * fr) * Math.PI) / 180;
     ctx.save();
     ctx.strokeStyle = "rgba(255,255,255,.35)";
@@ -290,7 +289,7 @@
     ctx.stroke();
     ctx.restore();
     for (const [k, col] of [
-      [Math.SQRT1_2, PURPLE],
+      [0.5, PURPLE],
       [1, BLUE],
     ]) {
       const a = aOf(f(k));
@@ -426,7 +425,8 @@
     }
     const u = lapU(t),
       y = step(z, u);
-    const fade = Math.min(1, u / 0.25, (TAU - u) / 0.25);
+    const fr = Math.min(1, u / 1.4, (TAU - u) / 1.4),
+      fade = fr * fr * (3 - 2 * fr);
     line(
       [
         [PX(u), PY(0)],

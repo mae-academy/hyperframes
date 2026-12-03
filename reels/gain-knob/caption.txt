@@ -1,16 +1,17 @@
-The Damping Knob: From a Pure Oscillation to a Perfectly Smooth Response 🎛️
+The Damping Knob: Five Damping Ratios in 12 Seconds 🎛️
 
-Ever wonder what a single number, the damping ratio, does to how a system rings?
+Ever wonder how the damping ratio decides whether a system rings forever, rings a little, or never rings at all?
 
 Here is how it unfolds step by step:
 
-1. Zero damping (zeta = 0): the two poles sit on the imaginary axis. After a step the output oscillates forever, overshooting by 100 percent.
-2. A little damping: the poles slide along a circle into the left half-plane. At zeta = 0.5 the overshoot is about 16 percent, at 0.71 only about 4 percent, and the ringing dies out faster every time.
-3. Critical damping (zeta = 1): the poles meet on the real axis. This is the fastest response with no overshoot at all.
-4. Overdamped (zeta above 1): the poles split along the real axis and the slow one sets the pace. Then the knob turns back down, the overshoot returns, and the system ends up oscillating forever again.
+1. Zeta = 0 (undamped): the poles sit on the imaginary axis and the step response oscillates forever, overshooting by 100 percent.
+2. Zeta = 0.2 (underdamped): a long ringing that dies out slowly, with about 53 percent overshoot.
+3. Zeta = 0.5 (underdamped): a short ringing that dies out quickly, with about 16 percent overshoot.
+4. Zeta = 1 (critical): the poles meet on the real axis, the fastest rise with no overshoot.
+5. Zeta = 1.5 (overdamped): the poles split along the real axis and the slow one sets the pace. Then the damping drops fast back through the underdamped values to zero, and the loop starts again.
 
-The system is T(s) = wn squared / (s squared + 2 zeta wn s + wn squared) with wn = 2 rad/s, and every number on screen follows from the pole positions.
+The system is T(s) = wn squared / (s squared + 2 zeta wn s + wn squared) with wn = 2 rad/s.
 
-Pop quiz: what is the overshoot at zeta = 0.5? 👇
+Pop quiz: which damping ratio gives the fastest rise with no overshoot? 👇
 
 #controlsystems #controltheory #engineering #mechatronics #dampingratio

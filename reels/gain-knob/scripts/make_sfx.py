@@ -61,12 +61,11 @@ def bell(f0, length=1.4):
 
 SCALE = [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33]   # A3 C4 D4 E4 G4 A4 C5 D5: one note a pendulum
 # the continuous voice: the pitch follows the output y of the step response as the cursor runs along it (the same formulas as the page)
-SG = np.array(sched["SG"]); SPS = sched["SPS"]; P = sched["P"]; T0 = sched["T0"]; TAU = sched["TAU"]
-WN = sched["WN"]; ZMAX = sched["ZMAX"]
+ZT = np.array(sched["ZT"]); SPS = sched["SPS"]; P = sched["P"]; T0 = sched["T0"]; TAU = sched["TAU"]
+WN = sched["WN"]
 f_ = t * SPS
-i_ = np.minimum(len(SG) - 2, np.floor(f_).astype(int))
-q = SG[i_] + (SG[i_ + 1] - SG[i_]) * (f_ - i_)
-Z = ZMAX * (1 - np.cos(2 * np.pi * q)) / 2
+i_ = np.minimum(len(ZT) - 2, np.floor(f_).astype(int))
+Z = ZT[i_] + (ZT[i_ + 1] - ZT[i_]) * (f_ - i_)
 u = (((t - T0) / P) % 1) * TAU
 def step_resp(z, u):
     """unit-step response of wn^2 / (s^2 + 2 z wn s + wn^2), the same formulas as the page"""
