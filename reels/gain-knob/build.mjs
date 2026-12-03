@@ -24,7 +24,7 @@ const KMIN = 0.2,
 const LK0 = Math.log(KMIN),
   LK1 = Math.log(KMAX);
 const TAU = 8; // seconds of the step response on the plot
-const P = 3.0; // seconds the cursor takes to run along the response
+const P = 2.0; // seconds the cursor takes to run along the response
 const lnK = (q) => LK0 + ((LK1 - LK0) * (1 - Math.cos(TWO_PI * q))) / 2; // q in [0, 1]: the knob phase, K is lowest at 0 and highest at 1/2
 const Kof = (q) => Math.exp(lnK(q));
 /** the knob phase at which K reaches k on the way up */
@@ -303,7 +303,7 @@ const evOf = (t0) => {
       KMIN +
       " to " +
       KMAX +
-      " and back, 6 cursor laps, same rate at both ends); " +
+      " and back, 9 cursor laps, same rate at both ends); " +
       "step response = integration of y'' + 2y' + Ky = K (60 gains); overshoot exp(-pi z / sqrt(1 - z^2)) and peak time pi / wd (80 gains); " +
       "poles on the locus; regimes at t = " +
       SWAPS.map((x) => x[0].toFixed(1)).join(", ") +
@@ -343,7 +343,7 @@ function box({ id, cx, cy, w, h, size, color, html, cls = "", m = false, style =
 const PA = [90, 330, 900, 520]; // the s-plane and the readouts
 const PB = [90, 872, 900, 388]; // the step response
 const SP = { ox: 290, oy: 610, s: 60 }; // the s-plane: origin and pixels a unit
-const PL = { x0: 190, x1: 950, y0: 1215, ys: 150, tmax: TAU }; // the plot: time 0 at x0, y = 0 at y0
+const PL = { x0: 190, x1: 860, y0: 1215, ys: 150, tmax: TAU }; // the plot: time 0 at x0, y = 0 at y0
 
 // ------------------------------------------------------------------ header and labels
 const header = `

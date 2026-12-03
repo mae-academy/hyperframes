@@ -65,6 +65,9 @@
     WHITE = "#FFFFFF";
   const TWO_PI = 2 * Math.PI;
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  // blue (0) to red (1), smoothly: the meter ball changes colour without a jump when the output crosses the target
+  const mixCol = (w) =>
+    `rgb(${Math.round(0 + 255 * w)},${Math.round(136 * (1 - w) + 0 * w)},${Math.round(255 * (1 - w) + 68 * w)})`;
 
   function line(pts, color, width, alpha, blur, dash) {
     if (pts.length < 2 || alpha <= 0.001) return;
@@ -326,7 +329,6 @@
 
   function drawStep(t) {
     const K = Kt(t);
-    // axes: time along the bottom, the final value 1 dashed
     line(
       [
         [PX(0), PY(0)],
@@ -359,18 +361,53 @@
       [12, 10],
     );
     glyph("1", PL.x0 - 28, PY(1), 28, WHITE, 0.85);
+    // ghosts: the responses of the last moments (smaller and smaller alpha) show the curve being reshaped by the knob
+    for (let g = 4; g >= 1; g--) {
+      const Kg = Kt(t - g * 0.35),
+        gp = [];
+      for (let i = 0; i <= 160; i++) {
+        const u = (TAU * i) / 160;
+        gp.push([PX(u), PY(step(Kg, u))]);
+      }
+      line(gp, g % 2 ? PURPLE : BLUE, 4, 0.22 * (1 - g / 5), 0);
+    }
     const pts = [];
     for (let i = 0; i <= 320; i++) {
       const u = (TAU * i) / 320;
       pts.push([PX(u), PY(step(K, u))]);
     }
+    // the overshoot, filled: the area above the target is the ringing
+    ctx.save();
+    ctx.fillStyle = RED;
+    ctx.globalAlpha = 0.3;
+    ctx.beginPath();
+    let open = false;
+    for (let i = 0; i <= 320; i++) {
+      const yy = step(K, (TAU * i) / 320);
+      const py = Math.min(pts[i][1], PY(1));
+      if (yy > 1) {
+        if (!open) {
+          ctx.moveTo(pts[i][0], PY(1));
+          open = true;
+        }
+        ctx.lineTo(pts[i][0], py);
+      } else if (open) {
+        ctx.lineTo(pts[i][0], PY(1));
+        ctx.closePath();
+        open = false;
+      }
+    }
+    if (open) {
+      ctx.lineTo(pts[320][0], PY(1));
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.restore();
     line(pts, BLUE, 12, 0.14, 0);
     line(pts, BLUE, 5, 1, 12);
-    // the peak: marked once K is clearly above 1
     const pf = clamp01((K - 1) / 0.4);
     if (pf > 0) {
-      const wd = Math.sqrt(K - 1),
-        tp = Math.PI / wd;
+      const tp = Math.PI / Math.sqrt(K - 1);
       if (tp < TAU) {
         const yp = step(K, tp);
         line(
@@ -387,7 +424,6 @@
         dot(PX(tp), PY(yp), 9, RED, pf, 12);
       }
     }
-    // the cursor runs along the response; it sounds a note when it crosses the final value
     const u = lapU(t),
       y = step(K, u);
     const fade = Math.min(1, u / 0.25, (TAU - u) / 0.25);
@@ -402,12 +438,47 @@
       0,
       [6, 8],
     );
-    for (let m = 10; m >= 1; m--) {
-      const tt = t - m * 0.014,
+    for (let m = 12; m >= 1; m--) {
+      const tt = t - m * 0.012,
         uu = lapU(tt);
       if (uu > u) continue;
-      dot(PX(uu), PY(step(Kt(tt), uu)), 10 * (1 - m / 12), WHITE, 0.4 * (1 - m / 11) * fade, 0);
+      dot(PX(uu), PY(step(Kt(tt), uu)), 11 * (1 - m / 14), WHITE, 0.45 * (1 - m / 13) * fade, 0);
     }
+    // the output meter: a ball that rides the same height (this is what the ear follows too)
+    const gx = 925;
+    line(
+      [
+        [gx, PY(0)],
+        [gx, PY(1.5)],
+      ],
+      WHITE,
+      4,
+      0.45,
+      0,
+    );
+    line(
+      [
+        [gx - 16, PY(1)],
+        [gx + 16, PY(1)],
+      ],
+      WHITE,
+      3,
+      0.7,
+      0,
+    );
+    line(
+      [
+        [PX(u), PY(y)],
+        [gx, PY(y)],
+      ],
+      WHITE,
+      2,
+      0.25 * fade,
+      0,
+      [4, 8],
+    );
+    dot(gx, PY(y), 17 + 6 * Math.max(0, y - 1), mixCol(clamp01((y - 0.9) / 0.4)), fade, 22);
+    dot(gx, PY(y), 7, WHITE, fade, 0);
     dot(PX(u), PY(y), 14, WHITE, fade, 16);
     dot(PX(u), PY(y), 7, RED, fade, 0);
   }

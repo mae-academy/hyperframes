@@ -60,11 +60,34 @@ def bell(f0, length=1.4):
     return s * np.minimum(1, tt / 0.003)
 
 SCALE = [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33]   # A3 C4 D4 E4 G4 A4 C5 D5: one note a pendulum
-G = 0.085
-NE = len(EV)
-for i, (t0, _g) in enumerate(EV):
-    idx = int(round(7 * np.sin(np.pi * (i + 0.5) / NE)))   # the notes climb while the gain rises and fall when it falls
-    place(t0, music_box(SCALE[idx]), G, pan=-0.3 if i % 2 == 0 else 0.3, wet=0.3)
+# the continuous voice: the pitch follows the output y of the step response as the cursor runs along it (the same formulas as the page)
+SG = np.array(sched["SG"]); SPS = sched["SPS"]; P = sched["P"]; T0 = sched["T0"]; TAU = 8.0
+LK0, LK1 = np.log(sched["KMIN"]), np.log(sched["KMAX"])
+f_ = t * SPS
+i_ = np.minimum(len(SG) - 2, np.floor(f_).astype(int))
+q = SG[i_] + (SG[i_ + 1] - SG[i_]) * (f_ - i_)
+K = np.exp(LK0 + (LK1 - LK0) * (1 - np.cos(2 * np.pi * q)) / 2)
+u = (((t - T0) / P) % 1) * TAU
+def step_resp(K, u):
+    r = np.sqrt(np.abs(1 - K))
+    crit = 1 - (1 + u) * np.exp(-u)
+    over = 1 + (-(1 + r) * np.exp((-1 + r) * u) - (-1 + r) * np.exp((-1 - r) * u)) / (2 * np.maximum(r, 1e-9))
+    wd = np.sqrt(np.maximum(K - 1, 1e-12))
+    under = 1 - np.exp(-u) * (np.cos(wd * u) + np.sin(wd * u) / wd)
+    return np.where(np.abs(K - 1) < 1e-6, crit, np.where(K < 1, over, under))
+y = step_resp(K, u)
+F0, OCT = 587.33 / 2 ** 1.4, 1.4                  # y = 1 sounds D5; the pitch moves 1.4 octaves per unit of output
+freq = F0 * 2 ** (OCT * y)
+ph = 2 * np.pi * np.cumsum(freq) / SR
+ph -= np.roll(ph, 1)[0] * 0                           # (phase at sample 0 is the first step)
+miss = ph[-1] - 2 * np.pi * np.round(ph[-1] / (2 * np.pi))
+ph -= miss * t / DUR                                  # whole cycles in the loop: the voice closes on itself
+fade = np.minimum(1, np.minimum(u / 0.12, (TAU - u) / 0.12))
+fade = fade * fade * (3 - 2 * fade)
+voice = (np.sin(ph) + 0.22 * np.sin(2 * ph + 0.7) * np.exp(-0.0 * t) + 0.06 * np.sin(3 * ph + 1.9)) * fade * 0.13
+dry[0] += voice * 0.97
+dry[1] += voice * 1.03
+send += voice * 0.35
 
 # ------------------------------------------------------------------ a soft bell at every change of caption
 for tc, kind, _sel in sched["cues"]:
@@ -73,7 +96,7 @@ for tc, kind, _sel in sched["cues"]:
 
 # ------------------------------------------------------------------ the pad: an open fifth, whole cycles in the loop
 pad = np.zeros(n)
-for f0, amp in [(165.0, 0.040), (220.0, 0.046), (330.0, 0.032)]:
+for f0, amp in [(165.0, 0.016), (220.0, 0.018), (330.0, 0.012)]:
     assert abs(f0 * DUR - round(f0 * DUR)) < 1e-9
     v = np.sin(2 * np.pi * f0 * t)
     pad += amp * v
@@ -132,6 +155,6 @@ fr = np.fft.rfftfreq(n, 1 / SR)
 low = F[(fr > 20) & (fr < 150) & (np.abs(fr - 50) > 3)].sum() / F.sum()
 hi = F[fr > 5000].sum() / F.sum()
 print(
-    f"{out.name}: {len(EV)} edge notes, peak {peak:.3f}, rms {20*np.log10(rms):.1f} dBFS, {DUR:.1f} s; "
+    f"{out.name}: {len(EV)} crossings (silent), pitch {freq.min():.0f}-{freq.max():.0f} Hz, peak {peak:.3f}, rms {20*np.log10(rms):.1f} dBFS, {DUR:.1f} s; "
     f"below 150 Hz (hum excluded) {100*low:.3f} % of the energy, above 5 kHz {100*hi:.3f} %, seam step {step_seam:.5f}"
 )
