@@ -173,7 +173,9 @@ else {
         quietest.toFixed(1) +
         " dBFS): sound must be continuous",
     );
-  if (humMin < 0.03)
+  // a project may switch the 50 Hz hum off on purpose (the user found it annoying): an empty file no-hum.flag in the project folder
+  const humOff = fs.existsSync(path.join(dir, "no-hum.flag"));
+  if (humMin < 0.03 && !humOff)
     fail(
       "50 Hz hum is not unbroken (weakest second amplitude " +
         humMin.toFixed(3) +

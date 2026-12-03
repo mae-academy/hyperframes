@@ -24,6 +24,7 @@ x = raw.mean(axis=1)
 n = len(x)
 dur = n / SR
 fails = []
+HUM_OFF = os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "no-hum.flag"))
 def must(ok, msg):
     print(("ok    " if ok else "FAIL  ") + msg)
     if not ok:
@@ -49,7 +50,7 @@ hum = share(46, 54)
 print(f"      energy shares: 20-100 Hz without the hum {100*sub:.3f} %, 100-150 Hz {100*mid_low:.2f} %, 46-54 Hz (the hum) {100*hum:.2f} %, above 8 kHz {100*hi:.4f} %")
 must(sub < 0.005, "nothing between 20 and 100 Hz except the hum (no kick, no sub drop)")
 must(mid_low < 0.08, "100-150 Hz stays a minor part of the energy")
-must(hum < 0.20, "the 50 Hz hum is not a large part of the energy")
+must(hum < (0.01 if HUM_OFF else 0.20), "the 50 Hz hum is not a large part of the energy")
 must(hi < 0.005, "no hiss above 8 kHz")
 # ---- the hum amplitude per second (house rule: unbroken, at least 0.03 in the raw mix)
 w50 = 2 * np.pi * 50 / SR
@@ -60,8 +61,12 @@ for s in range(0, n - SR + 1, SR):
     amps.append(2 * abs(np.sum(seg * np.exp(-1j * w50 * i))) / SR)
 amps = np.array(amps)
 print(f"      hum amplitude per second: min {amps.min():.3f}, max {amps.max():.3f}")
-must(amps.min() >= (0.0 if final else 0.03), "the hum is unbroken at the house minimum")
-must(amps.max() <= (0.11 if final else 0.06), "the hum is not loud after mastering" if final else "the raw hum is at the minimum")
+if HUM_OFF:
+    must(amps.max() <= 0.006, "the 50 Hz hum is switched off (nothing above 0.006 at 50 Hz)")
+else:
+    must(amps.min() >= (0.0 if final else 0.03), "the hum is unbroken at the house minimum")
+if not HUM_OFF:
+    must(amps.max() <= (0.11 if final else 0.06), "the hum is not loud after mastering" if final else "the raw hum is at the minimum")
 # ---- transients: a short-term level may not jump above the typical level
 win = int(SR * 0.050)
 hop = int(SR * 0.010)

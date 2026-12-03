@@ -74,9 +74,9 @@ for tc, kind, _sel in sched["cues"]:
 
 # ------------------------------------------------------------------ the pad: an open fifth, whole cycles in the loop
 pad = np.zeros(n)
-for f0, amp in [(165.0, 0.030), (220.0, 0.034), (330.0, 0.026), (440.0, 0.016)]:
+for f0, amp in [(165.0, 0.026), (220.0, 0.030), (330.0, 0.021)]:
     assert abs(f0 * DUR - round(f0 * DUR)) < 1e-9
-    v = np.sin(2 * np.pi * f0 * t) + 0.22 * np.sin(2 * np.pi * 2 * f0 * t)
+    v = np.sin(2 * np.pi * f0 * t)
     pad += amp * v
 trem = 1 + 0.18 * np.sin(2 * np.pi * (3 / DUR) * t)      # three slow swells in the loop
 pad *= trem
@@ -107,7 +107,7 @@ L = dry[0] + 0.5 * wetL
 R = dry[1] + 0.5 * wetR
 
 # ------------------------------------------------------------------ the hum (house rule): 50 Hz, unbroken, at the minimum allowed
-hum = 0.034 * np.sin(2 * np.pi * 50.0 * t)
+hum = 0.0 * np.sin(2 * np.pi * 50.0 * t)   # switched off on purpose: the 50 Hz hum was heard as an annoying buzz
 L = L + hum
 R = R + hum
 
