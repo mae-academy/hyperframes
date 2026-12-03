@@ -1,0 +1,16 @@
+The Gain Knob: Turn It Up, and the System Starts to Ring 🎛️
+
+Ever wonder why turning up the gain on a feedback loop makes it faster, but also makes it overshoot and ring?
+
+Here is how it unfolds step by step:
+
+1. Low gain (K below 1): the two closed-loop poles sit on the real axis. The output creeps up slowly and never passes the target.
+2. K = 1: the poles meet and the damping ratio is exactly 1. This is the fastest response with no overshoot at all.
+3. More gain: the poles turn complex and run up a vertical line. The damping ratio is 1 divided by the square root of K, so at K = 2 it is 0.71 and the overshoot is about 4 percent.
+4. Too much gain: at K = 12 the damping ratio drops to 0.29 and the overshoot grows to about 39 percent, with a long ringing tail. Turn the knob back down and the poles slide home.
+
+The plant is G(s) = 1 / (s(s + 2)) in unity feedback. Every number on screen follows from the closed-loop poles of s squared + 2s + K.
+
+Pop quiz: at what value of K does this loop reach a damping ratio of exactly 0.5? 👇
+
+#controlsystems #controltheory #engineering #mechatronics #feedback
