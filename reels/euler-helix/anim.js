@@ -134,15 +134,31 @@
   // ---------------------------------------------------------------- the maths of the picture (the same formulas as the build)
   const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
   const theta = (t) => TH0 + (TWO_PI * TURNS * t) / DUR;
-  const cam = (t) => {
+  const ezE = (x) => {
+    const g = (u) => (u < 0.5 ? Math.pow(2, 12 * u - 6) / 2 : 1 - Math.pow(2, -12 * u + 6) / 2);
+    const u = Math.min(1, Math.max(0, x));
+    return (g(u) - g(0)) / (g(1) - g(0));
+  };
+  const EASE = { ez, ezE };
+  const baseCam = (t) => {
     const x = ((t % DUR) + DUR) % DUR;
-    for (const [a, b, t0, t1] of MOVES)
+    for (const [a, b, t0, t1, f] of MOVES)
       if (x >= t0 && x < t1) {
-        const e = ez((x - t0) / (t1 - t0));
+        const e = EASE[f]((x - t0) / (t1 - t0));
         return POSES[a].map((v, i) => v + (POSES[b][i] - v) * e);
       }
     for (const [p, t0, t1] of HOLDS) if (x >= t0 && x <= t1) return POSES[p].slice();
-    return POSES.p1;
+    return POSES.p4;
+  };
+  // the camera never stands still: a slow periodic drift on top of the eased moves
+  const cam = (t) => {
+    const b = baseCam(t);
+    const w = (TWO_PI * t) / DUR;
+    return [
+      b[0] + 6 * Math.sin(2 * w + 0.6),
+      b[1] + 2.6 * Math.sin(3 * w + 1.9),
+      b[2] * (1 + 0.035 * Math.sin(2 * w + 2.6)),
+    ];
   };
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

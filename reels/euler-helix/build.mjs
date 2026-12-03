@@ -18,42 +18,61 @@ const W = 1080,
   DUR = 18.0;
 const SPS = 720;
 const TURNS = 6; // turns of the point in the loop: one every 3 s
-const TH0 = 0; // theta at t = 0
+const TH0 = Math.PI; // theta at t = 0: the film starts with the point on -1 (e^(i pi)), seen down the axis
 const A = 0.55; // world units per radian along the theta axis
 const theta = (t) => TH0 + (2 * Math.PI * TURNS * t) / DUR;
 const helix = (th, t) => [A * (th - theta(t)), Math.sin(th), Math.cos(th)]; // (X, Y, Z) = (theta axis, Im, Re)
 
-// ------------------------------------------------------------------ the camera: four poses, 1 s moves, one orbit on the way back
+// ------------------------------------------------------------------ the camera: starts down the axis (the hook), three 1 s moves, one orbit back; never still
 const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2; // C1 ease 0..1
+const ezE = (x) => {
+  // exponential in-out (renormalised so that it runs exactly 0..1)
+  const g = (u) => (u < 0.5 ? Math.pow(2, 12 * u - 6) / 2 : 1 - Math.pow(2, -12 * u + 6) / 2);
+  const u = Math.min(1, Math.max(0, x));
+  return (g(u) - g(0)) / (g(1) - g(0));
+};
+const EASE = { ez, ezE };
 const POSES = {
-  p1: [35, 28, 13], // [azimuth (deg, 0 = on the +Z axis, 90 = on the +X axis), elevation (deg), distance]: a 3/4 view
+  p4: [90, 2, 7.5], // [azimuth (deg, 0 = on the +Z axis, 90 = on the +X axis), elevation (deg), distance]: along the theta axis: the unit circle, the hook
+  p1: [35, 28, 13], // a 3/4 view
   p2: [0, 82, 12.5], // from above: the floor shows the cosine
   p3: [0, 2, 12.5], // from the front: the wall shows the sine
-  p4: [90, 2, 7.5], // along the theta axis: the unit circle
-  p1r: [35 + 360, 28, 13], // the 3/4 view again, one full orbit later
+  p4r: [90 + 360, 2, 7.5], // the axis view again, one full orbit later
 };
 const HOLDS = [
-  ["p1", 0, 1.8],
-  ["p2", 2.8, 5.8],
-  ["p3", 6.8, 9.8],
-  ["p4", 10.8, 14.0],
-  ["p1r", 16.2, 18.0],
+  ["p4", 0, 2.4],
+  ["p1", 3.6, 6.6],
+  ["p2", 7.6, 10.4],
+  ["p3", 11.4, 14.0],
+  ["p4r", 16.2, 18.0],
 ];
 const MOVES = [
-  ["p1", "p2", 1.8, 2.8],
-  ["p2", "p3", 5.8, 6.8],
-  ["p3", "p4", 9.8, 10.8],
-  ["p4", "p1r", 14.0, 16.2], // the orbit
+  ["p4", "p1", 2.4, 3.6, "ezE"],
+  ["p1", "p2", 6.6, 7.6, "ez"],
+  ["p2", "p3", 10.4, 11.4, "ezE"],
+  ["p3", "p4r", 14.0, 16.2, "ez"], // the orbit
 ];
-const cam = (t) => {
+const baseCam = (t) => {
   const x = ((t % DUR) + DUR) % DUR;
-  for (const [a, b, t0, t1] of MOVES)
+  for (const [a, b, t0, t1, f] of MOVES)
     if (x >= t0 && x < t1) {
-      const e = ez((x - t0) / (t1 - t0));
+      const e = EASE[f]((x - t0) / (t1 - t0));
       return POSES[a].map((v, i) => v + (POSES[b][i] - v) * e);
     }
   for (const [p, t0, t1] of HOLDS) if (x >= t0 && x <= t1) return POSES[p].slice();
   throw new Error("no camera state at " + x);
+};
+// the camera never stands still: a slow periodic drift on top of the eased moves (whole cycles per loop)
+const TAU2 = 2 * Math.PI;
+const drift = (t) => [
+  6 * Math.sin((TAU2 * 2 * t) / DUR + 0.6),
+  2.6 * Math.sin((TAU2 * 3 * t) / DUR + 1.9),
+  1 + 0.036 * Math.sin((TAU2 * 2 * t) / DUR + 2.6), // a breathing factor on the distance
+];
+const cam = (t) => {
+  const b = baseCam(t),
+    d = drift(t);
+  return [b[0] + d[0], b[1] + d[1], b[2] * d[2]];
 };
 const camPos = ([phi, eps, D]) => {
   const p = (phi * Math.PI) / 180,
@@ -63,14 +82,14 @@ const camPos = ([phi, eps, D]) => {
 
 // ------------------------------------------------------------------ the stages of the captions and the events (the point at theta = pi, mod 2 pi)
 const SWAPS = [
-  [2.3, 2],
-  [6.3, 3],
-  [10.3, 4],
+  [3.0, 2],
+  [7.1, 3],
+  [10.9, 4],
   [14.2, 5],
   [15.8, 1],
 ]; // [time, caption id]: the middle of each move; the orbit starts at 14.0 s and its caption 0.2 s later
 const EV = [];
-for (let k = 0; k < TURNS; k++)
+for (let k = 1; k < TURNS; k++)
   EV.push(((Math.PI - TH0 + 2 * Math.PI * k) * DUR) / (2 * Math.PI * TURNS)); // theta(t) = pi + 2 pi k
 
 (function assertMath() {
@@ -117,6 +136,8 @@ for (let k = 0; k < TURNS; k++)
     near(p[1], 0, 1e-12, "at the event the point is on Im = 0");
     if (Math.min(te, DUR - te) < 1.0) fail("an event sits too close to the seam: " + te);
   }
+  near(Math.cos(theta(0)), -1, 1e-12, "the first frame is the point on -1");
+  near(Math.cos(theta(DUR)), -1, 1e-12, "the last frame is the point on -1");
   // 3. the loop: whole turns, the camera is periodic, flat in the holds, and its speed is modest
   near(theta(DUR) - theta(0), 2 * Math.PI * TURNS, 1e-12, "a whole number of turns in the loop");
   const c0 = cam(0),
@@ -132,10 +153,19 @@ for (let k = 0; k < TURNS; k++)
   for (const [p, t0, t1] of HOLDS) {
     if (t1 - t0 < 1.7) fail(`the hold at ${p} lasts only ${(t1 - t0).toFixed(2)} s`);
     for (let t = t0; t <= t1 - 1e-9; t += 0.05)
-      cam(t).forEach((v, i) =>
-        near(v, POSES[p][i], 1e-12, `the camera is flat in the hold at ${p}`),
+      baseCam(t).forEach((v, i) =>
+        near(v, POSES[p][i], 1e-12, `the base camera is flat in the hold at ${p}`),
       );
   }
+  // the drift is periodic, so the closure is exact, and the camera is never still: a speed floor over the whole loop
+  let vmin = 1e9;
+  for (let i = 0; i < DUR * 60; i++) {
+    const a = cam(i / 60),
+      b = cam((i + 1) / 60);
+    const dp = ((((b[0] - a[0] + 180) % 360) + 360) % 360) - 180;
+    vmin = Math.min(vmin, Math.hypot(dp, b[1] - a[1], (b[2] - a[2]) * 5));
+  }
+  if (vmin < 0.015) fail("the camera is nearly still somewhere: " + vmin + " deg per frame");
   let vmax = 0;
   for (let i = 1; i <= DUR * 60; i++) {
     const a = cam((i - 1) / 60),
@@ -147,7 +177,7 @@ for (let k = 0; k < TURNS; k++)
       Math.abs(b[2] - a[2]) * 5,
     );
   }
-  if (vmax > 6) fail("the camera moves too fast: " + vmax + " deg per frame");
+  if (vmax > 8) fail("the camera moves too fast: " + vmax + " deg per frame");
   // 4. the poses look where they should: p2 from above, p3 from the front (+Z), p4 down the theta axis (+X)
   const dir = (p) => {
     const q = camPos(p),
@@ -165,6 +195,7 @@ for (let k = 0; k < TURNS; k++)
     const sw = SWAPS[k][0];
     if (!(sw >= MOVES[k][2] && sw <= MOVES[k][3])) fail(`swap ${sw} is outside move ${k}`);
   });
+  if (SWAPS[4][1] !== 1) fail("the last swap must return to the first caption (the hook)");
   if (!(SWAPS[3][0] > MOVES[3][2] && SWAPS[3][0] < MOVES[3][2] + 0.5))
     fail("the orbit caption must come as the orbit starts");
   if (!(SWAPS[4][0] > MOVES[3][3] - 1.0 && SWAPS[4][0] < MOVES[3][3]))
@@ -177,9 +208,11 @@ for (let k = 0; k < TURNS; k++)
   if (SWAPS[SWAPS.length - 1][0] > DUR - 0.8)
     fail("the last swap leaves no time to settle before the seam");
   console.log(
-    "maths ok: e^(i pi) + 1 = 0 to 1e-15; the series of e^(i theta) = cos + i sin (60 angles); d/dtheta e^(i theta) = i e^(i theta); |e^(i theta)| = 1; the helix at the now plane is (0, sin, cos), at the 6 events it is on Re = -1; 6 turns in the loop; the camera closes (azimuth mod 360, max " +
+    "maths ok: e^(i pi) + 1 = 0 to 1e-15; the series of e^(i theta) = cos + i sin (60 angles); d/dtheta e^(i theta) = i e^(i theta); |e^(i theta)| = 1; the helix at the now plane is (0, sin, cos), at the 5 events it is on Re = -1; 6 turns in the loop; the camera closes (azimuth mod 360, max " +
       vmax.toFixed(2) +
-      " deg per frame), is flat in the 5 holds, and the poses look from above / from the front / down the axis; swaps at " +
+      " deg per frame), has a flat base in the 5 holds, never stands still (min " +
+      vmin.toFixed(3) +
+      " deg per frame), and the poses look from above / from the front / down the axis; swaps at " +
       SWAPS.map((x) => x[0].toFixed(1)).join(", ") +
       " s; events at " +
       EV.map((x) => x.toFixed(1)).join(", ") +
@@ -266,24 +299,24 @@ const bn = (id, l1, l2, op) =>
   `<div id="${id}" class="ba" style="opacity:${op}"><div class="l1">${tx(l1)}</div><div class="l2">${tx(l2)}</div></div>`;
 const CAP = {
   1: {
+    c: [it("DOWN THE AXIS: HALF A TURN IS ") + "-1", C.blue, 40],
+    f: ["e^{i\\pi}=-1", 54],
+    b: [it("HALF A TURN LANDS ON ") + "-1", it("SO ") + "e^{i\\pi}+1=0"],
+  },
+  2: {
     c: [it("THE CIRCLE UNROLLED INTO A HELIX"), C.blue, 36],
     f: ["e^{i\\theta}=\\cos\\theta+i\\sin\\theta", 50],
     b: [it("THE HELIX IS THE UNIT CIRCLE AGAINST TIME"), it("THREE AXES: RE, IM AND THE ANGLE")],
   },
-  2: {
+  3: {
     c: [it("FROM ABOVE: THE SHADOW IS A COSINE"), C.purple, 38],
     f: ["\\cos\\theta=\\mathit{Re}", 50],
     b: [it("THE HELIX CASTS A COSINE ON THE FLOOR"), it("THAT IS THE REAL PART")],
   },
-  3: {
+  4: {
     c: [it("FROM THE FRONT: THE SHADOW IS A SINE"), C.red, 38],
     f: ["\\sin\\theta=\\mathit{Im}", 50],
     b: [it("THE HELIX CASTS A SINE ON THE WALL"), it("THAT IS THE IMAGINARY PART")],
-  },
-  4: {
-    c: [it("DOWN THE AXIS: HALF A TURN IS ") + "-1", C.blue, 40],
-    f: ["e^{i\\pi}=-1", 54],
-    b: [it("HALF A TURN LANDS ON ") + "-1", it("SO ") + "e^{i\\pi}+1=0"],
   },
   5: {
     c: [it("ONE HELIX, THREE VIEWS"), C.purple, 42],
