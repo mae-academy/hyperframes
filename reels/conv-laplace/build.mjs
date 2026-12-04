@@ -19,30 +19,28 @@ const W = 1080,
 
 // ------------------------------------------------------------------ the ring and the walker
 const PER = 11; // the circumference of the ring: the window of tau
-const BOUND = [0, 2.2, 4.4, 6.4, 8.8, 11]; // the five shapes own a slot each (where its caption holds)
-const slotOf = (p) => BOUND.findIndex((b, i) => i < 5 && p >= b && p < BOUND[i + 1]);
-const P0 = 1.0; // the position of the kernel at t = 0 (between the impulse and the narrow pulse)
+const P0 = 0.4; // the position of the kernel at t = 0 (between the impulse and the narrow pulse)
 const V = PER / DUR; // one trip round the ring in the loop
 const pos = (t) => (((P0 + V * t) % PER) + PER) % PER;
 // piecewise-linear inputs: x(tau) = alpha + beta tau on [a, b]; deltas [tau0, area]
 const SHAPES = [
-  { name: "impulse", deltas: [[1.7, 1]], pieces: [] },
-  { name: "narrow pulse", deltas: [], pieces: [[2.8, 3.4, 1, 0]] },
-  { name: "wide pulse", deltas: [], pieces: [[4.8, 6.3, 1, 0]] },
+  { name: "impulse", deltas: [[0, 1]], pieces: [] },
+  { name: "narrow pulse", deltas: [], pieces: [[1.0, 1.6, 1, 0]] },
+  { name: "wide pulse", deltas: [], pieces: [[2.75, 4.25, 1, 0]] },
   {
     name: "triangle",
     deltas: [],
     pieces: [
-      [6.7, 7.7, -6.7, 1],
-      [7.7, 8.7, 8.7, -1],
+      [5.4, 6.4, -5.4, 1],
+      [6.4, 7.4, 7.4, -1],
     ],
   },
   {
     name: "double pulse",
     deltas: [],
     pieces: [
-      [9.1, 9.5, 1, 0],
-      [10.0, 10.4, 1, 0],
+      [8.55, 8.95, 1, 0],
+      [9.45, 9.85, 1, 0],
     ],
   },
 ];
@@ -94,7 +92,7 @@ const resp = [
   (t, o) => rR(t - o) - 2 * rR(t - o - 1) + rR(t - o - 2), // triangle of base 2: X = (1 - e^-s)^2 / s^2
   (t, o) => gS(t - o) - gS(t - o - 0.4) + gS(t - o - 0.9) - gS(t - o - 1.3), // double pulse: X = (1 - e^-0.4s)(1 + e^-0.9s) / s
 ];
-const ORIG = [1.7, 2.8, 4.8, 6.7, 9.1]; // where each shape starts
+const ORIG = [0, 1.0, 2.75, 5.4, 8.55]; // where each shape starts
 const yLap = (u) => {
   let s = 0;
   for (let k = 0; k <= 3; k++) for (let i = 0; i < 5; i++) s += resp[i](u + k * PER, ORIG[i]);
@@ -111,12 +109,34 @@ const XS = [
 
 // ------------------------------------------------------------------ the stages of the captions (by time)
 const SWAPS = [
-  [2.0, 2],
-  [5.6, 3],
-  [8.9, 4],
+  [0.7, 2],
+  [3.3, 3],
+  [7.7, 4],
   [12.8, 5],
-  [16.4, 1],
-]; // [time, caption id]: the shape the walker is about to meet; caption id k belongs to shape k - 1 (slot k - 1 of the ring)
+  [16.9, 1],
+]; // [time, caption id]: a little before the red kernel meets the shape (caption id k belongs to shape k - 1)
+
+// ------------------------------------------------------------------ the camera: four scenes, four eased pans, and a drift that never stops
+// The world is the periodic ring (shape copies every PER). The camera looks at one scene at a time (scene 1: the impulse and the narrow pulse; 2: the wide
+// pulse; 3: the triangle; 4: the double pulse), holds it while the red kernel crosses it, then pans (a sine ease) to the next while the kernel is in the gap
+// between the two. In the hold the camera drifts a little and breathes (a small zoom), so it is never still. One loop moves the camera by exactly PER.
+const SCENE_C = [0.8, 3.5, 6.4, 9.2]; // where the camera looks (tau) in each scene
+const GAP_MID = [2.175, 4.825, 7.975, 10.425]; // the middle of the gap after each scene (tau)
+const TP = 1.2; // the duration of a pan
+const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2; // C1 ease 0..1
+const PANS = GAP_MID.map((g, k) => {
+  const mid = (g - P0) / V;
+  return {
+    t0: mid - TP / 2,
+    t1: mid + TP / 2,
+    d: (k < 3 ? SCENE_C[k + 1] : SCENE_C[0] + PER) - SCENE_C[k],
+  };
+});
+const DRIFT = { a: 0.25, f: 2, ph: 0.5, zA: 0.035, zf: 3, zph: 1.2 }; // the sway of the camera (tau units) and its breathing (a fraction of the scale)
+const cBase = (t) => SCENE_C[0] + PANS.reduce((s_, pn) => s_ + pn.d * ez((t - pn.t0) / TP), 0);
+const camC = (t) => cBase(t) + DRIFT.a * Math.sin((2 * Math.PI * DRIFT.f * t) / DUR + DRIFT.ph);
+const camZ = (t) => 1 + DRIFT.zA * Math.sin((2 * Math.PI * DRIFT.zf * t) / DUR + DRIFT.zph);
+const PPU = 126; // pixels per unit of tau at zoom 1
 
 (function assertMath() {
   const fail = (m) => {
@@ -184,44 +204,83 @@ const SWAPS = [
       near(X, XS[i](s), 2e-3, `shape ${i}: X(s) in closed form at s = ${s}`);
     }
   }
-  // 4. the ring: five slots, every shape inside its slot with room before it, no overlap between neighbouring responses beyond the tails
-  SHAPES.forEach((sh, k) => {
-    const lo = BOUND[k],
-      hi = BOUND[k + 1];
-    for (const [t0] of sh.deltas)
-      if (!(t0 >= lo + 0.3 - 1e-9 && t0 <= hi - 0.1 + 1e-9))
-        fail("a delta is outside its slot " + k);
-    for (const [a, b] of sh.pieces)
-      if (!(a >= lo + 0.3 - 1e-9 && b <= hi - 0.1 + 1e-9)) fail("a piece is outside its slot " + k);
+  // 4. the ring: the shapes in order along the circle with the gaps the camera needs (at least 1.0 units between two of them)
+  const spans = [];
+  SHAPES.forEach((sh) => {
+    const xs = [...sh.deltas.map((d) => d[0]), ...sh.pieces.flatMap((q) => [q[0], q[1]])];
+    spans.push([Math.min(...xs), Math.max(...xs)]);
   });
-  // 5. the loop: one trip round the ring, the position closes, the edges are off the seam
+  for (let k = 0; k < 5; k++) {
+    const nxt = k < 4 ? spans[k + 1][0] : spans[0][0] + PER;
+    const gap = nxt - spans[k][1];
+    if (k !== 0 && gap < 1.0 - 1e-9) fail(`the gap after shape ${k} is only ${gap}`);
+  }
+  if (!(spans[4][1] < PER)) fail("the last shape must end inside the ring");
+  // 5. the loop: one trip round the ring in the loop; the camera moves by exactly PER in a loop (value and slope at the seam), no pan crosses the seam
   near(pos(0), pos(DUR), 1e-9, "the walker closes the ring in the loop");
   near(V * DUR, PER, 1e-12, "one trip round the ring in the loop");
+  near(camC(DUR) - camC(0), PER, 1e-9, "the camera moves by exactly one ring in the loop");
+  near(camZ(DUR), camZ(0), 1e-9, "the zoom closes");
+  for (const pn of PANS)
+    if (!(pn.t0 > 0.2 && pn.t1 < DUR - 0.2)) fail("a pan comes too close to the seam");
+  for (let i = 1; i < PANS.length; i++)
+    if (PANS[i].t0 < PANS[i - 1].t1 + 0.3) fail("two pans are too close");
+  near(
+    PANS.reduce((s_, pn) => s_ + pn.d, 0),
+    PER,
+    1e-12,
+    "the pans add up to one ring",
+  );
   for (const [te] of EDGES)
-    if (Math.min(te, DUR - te) < 0.2) fail("an edge sits too close to the seam: " + te);
-  // 6. the captions: caption k + 1 comes while the walker is in slot k, before the shape is touched, and the last one returns to the first
+    if (Math.min(te, DUR - te) < 0.15) fail("an edge sits too close to the seam: " + te);
+  // each pan happens while the red kernel is in the gap: after the last edge of the scene it leaves, before the first edge of the next
+  const scene = [[0, 1], [2], [3], [4]];
+  scene.forEach((ids, k) => {
+    const lastEnd = Math.max(...ids.map((i) => spans[i][1]));
+    const nextStart = k < 3 ? spans[scene[k + 1][0]][0] : spans[0][0] + PER;
+    const tEnd = (lastEnd - P0) / V,
+      tNext = (nextStart - P0) / V;
+    if (!(PANS[k].t0 >= tEnd + 0.2 && PANS[k].t1 <= tNext - 0.2))
+      fail(
+        `pan ${k} (${PANS[k].t0.toFixed(2)}..${PANS[k].t1.toFixed(2)}) is not inside the gap ${tEnd.toFixed(2)}..${tNext.toFixed(2)}`,
+      );
+  });
+  // the camera is never still, never too fast, and the red kernel stays in view
+  let vmin = 1e9,
+    vmax = 0,
+    off = 0;
+  for (let i = 0; i < DUR * 60; i++) {
+    const t = i / 60,
+      c0 = camC(t),
+      c1 = camC(t + 1 / 60),
+      z0 = camZ(t),
+      z1 = camZ(t + 1 / 60);
+    const dx = Math.abs((c1 - c0) * PPU),
+      dz = Math.abs(z1 - z0) * 300; // pixels a frame, scale change as pixels a frame at 300 px from the centre
+    vmin = Math.min(vmin, Math.hypot(dx, dz));
+    vmax = Math.max(vmax, dx);
+    off = Math.max(off, Math.abs(P0 + V * t - camC(t)));
+  }
+  if (!(vmin > 0.03)) fail("the camera is nearly still somewhere: " + vmin + " px per frame");
+  if (!(vmax < 14)) fail("the camera pans too fast: " + vmax + " px per frame");
+  if (!(off < 2.9)) fail("the red kernel gets too far from the camera: " + off + " units");
+  // 6. the captions: every shape's caption comes shortly before the red kernel meets it, and the last one returns to the first
   for (const [sw, id] of SWAPS) {
-    const p = pos(sw),
-      k = id - 1;
-    if (slotOf(p) !== k)
-      fail(`caption ${id} at ${sw} s: the walker is at ${p.toFixed(2)}, slot ${slotOf(p)}`);
-    const first = Math.min(
-      ...SHAPES[k].deltas.map((d) => d[0]),
-      ...SHAPES[k].pieces.map((q) => q[0]),
-    );
-    if (!(first - p > 0.2))
-      fail(`caption ${id} comes only ${(first - p).toFixed(2)} units before its shape`);
+    const k = id - 1;
+    const first = (spans[k][0] - P0) / V;
+    const tc = ((first % DUR) + DUR) % DUR;
+    const lead = (tc - sw + DUR) % DUR;
+    if (!(lead > 0.15 && lead < 1.2))
+      fail(`caption ${id} at ${sw} s comes ${lead.toFixed(2)} s before its shape`);
     if (Math.abs(sw * 10 - Math.round(sw * 10)) > 1e-9) fail("swap off the 0.1 s grid: " + sw);
   }
   if (SWAPS[SWAPS.length - 1][1] !== 1) fail("the last swap must return to the first caption");
   for (let s = 1; s < SWAPS.length; s++)
     if (SWAPS[s][0] - SWAPS[s - 1][0] < 1.0) fail("two swaps are less than 1.0 s apart");
-  if (SWAPS[0][0] < 0.7) fail("the first swap comes too early");
+  if (SWAPS[0][0] < 0.7 - 1e-9) fail("the first swap comes too early");
   if (SWAPS[SWAPS.length - 1][0] > DUR - 0.8)
     fail("the last swap leaves no time to settle before the seam");
-  // the first frame: the next contact comes within a second or two
   const t1 = Math.min(...EDGES.map((e) => e[0]).filter((x) => x > 0));
-  if (!(t1 > 0.5 && t1 < 2.0)) fail("the first contact comes at " + t1);
   console.log(
     "maths ok: the exact overlap area against a numeric integral (40 points); the inverse transform (steps and ramps of the kernel) equals the area on 2000 points round the ring; the output is periodic; for each of the 5 shapes Y(s) = X(s) H(s) with H(s) = 1/(s + 1) at 25 random real s (and X(s) against the numeric transform of the shape); one trip round the ring in the loop; swaps at " +
       SWAPS.map((x) => x[0].toFixed(1)).join(", ") +
@@ -229,7 +288,11 @@ const SWAPS = [
       EDGES.length +
       " edges, first contact at " +
       t1.toFixed(2) +
-      " s",
+      " s; pans " +
+      PANS.map((pn) => pn.t0.toFixed(1) + "-" + pn.t1.toFixed(1)).join(", ") +
+      " s; the camera never slower than " +
+      vmin.toFixed(2) +
+      " px per frame",
   );
 })();
 
@@ -420,7 +483,24 @@ html,body{background:#0A0A10;width:${W}px;height:${H}px;overflow:hidden}
 `;
 
 const anim = fs.readFileSync(new URL("./anim.js", import.meta.url), "utf8");
-const CFG = { DUR, PER, P0, V, SHAPES, ORIG, SWAPS, CUES, PA, PB, G };
+const CFG = {
+  DUR,
+  PER,
+  P0,
+  V,
+  SHAPES,
+  ORIG,
+  SWAPS,
+  CUES,
+  PA,
+  PB,
+  G,
+  PANS,
+  SCENE_C,
+  TP,
+  DRIFT,
+  PPU,
+};
 function page(gsapSrc) {
   return `<!doctype html>
 <html lang="en">

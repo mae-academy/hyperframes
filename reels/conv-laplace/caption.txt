@@ -1,6 +1,6 @@
 Convolution vs Laplace: One Red Kernel, Five Blue Shapes 🔁
 
-Ever wonder what convolution really does when the same kernel meets different signals?
+Ever wonder what convolution really does when the same kernel walks through different signals while the camera follows it?
 
 Here is how it unfolds step by step:
 
@@ -10,7 +10,7 @@ Here is how it unfolds step by step:
 4. Triangle: a smooth, delayed hump, every edge rounded. X(s) = (1 - e^(-s))^2 / s^2.
 5. Two pulses: two bumps add up, the second riding the first tail. A delay is just a factor e^(-0.9s).
 
-In every case the purple overlap area from the sliding integral matches the dashed white curve you get by multiplying X(s) by H(s) = 1/(s + 1) and inverting: the two numbers on screen agree at every instant.
+The camera holds each scene while the red kernel crosses it, then the whole graph slides on to the next one. In every case the purple overlap area from the sliding integral matches the dashed white curve you get by multiplying X(s) by H(s) = 1/(s + 1) and inverting: the two numbers on screen agree at every instant.
 
 That is why engineers move to the s-domain: an integral that slides becomes a plain product.
 

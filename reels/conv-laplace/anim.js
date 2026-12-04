@@ -3,7 +3,7 @@
 // canvas from the time alone (hf-seek protocol); the captions and the Laplace strip are GSAP.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, PER, P0, V, SHAPES, ORIG, SWAPS, G } = CFG;
+  const { DUR, PER, P0, V, SHAPES, ORIG, SWAPS, G, PANS, SCENE_C, TP, DRIFT, PPU } = CFG;
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
     tl.fromTo(target, from, Object.assign({ immediateRender: false }, to), at);
@@ -139,7 +139,6 @@
   }
 
   // ---------------------------------------------------------------- the maths of the picture (the same formulas as the build)
-  const pos = (t) => (((P0 + V * t) % PER) + PER) % PER;
   const gS = (t) => (t > 0 ? 1 - Math.exp(-t) : 0);
   const rR = (t) => (t > 0 ? t - 1 + Math.exp(-t) : 0);
   const resp = [
@@ -170,18 +169,24 @@
     for (let k = 0; k <= 3; k++) for (let i = 0; i < 5; i++) s += resp[i](u + k * PER, ORIG[i]);
     return s;
   };
-  const gx = (u) => G.x0 + u * G.ppu;
+  // the camera: eased pans between the scenes plus a drift and a breath that never stop (the same formulas as the build)
+  const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
+  const cBase = (t) => SCENE_C[0] + PANS.reduce((s_, pn) => s_ + pn.d * ez((t - pn.t0) / TP), 0);
+  const camC = (t) => cBase(t) + DRIFT.a * Math.sin((TWO_PI * DRIFT.f * t) / DUR + DRIFT.ph);
+  const camZ = (t) => 1 + DRIFT.zA * Math.sin((TWO_PI * DRIFT.zf * t) / DUR + DRIFT.zph);
+  let CT = 0; // the time of the frame being drawn
+  const gx = (u) => 540 + (u - camC(CT)) * PPU * camZ(CT);
   const Y1 = (v) => G.y1 - G.s1 * v;
   const Y2 = (v) => G.y2 - G.s2 * v;
-  // the input x(tau) of the pieces at tau in the window
+  const VIEW = { x0: 108, x1: 972 }; // the window of the plots (inside the panel)
   const xAt = (tau) => {
     let v = 0;
     for (const sh of SHAPES)
       for (const [a, b, al, be] of sh.pieces) if (tau >= a && tau <= b) v += al + be * tau;
     return v;
   };
-  // the periodic kernel at tau when the walker is at p: e^-((p - tau) mod PER)
-  const kern = (p, tau) => Math.exp(-((((p - tau) % PER) + PER) % PER));
+  const yPer = (u) => yConv(((u % PER) + PER) % PER);
+  const yPerL = (u) => yLap(((u % PER) + PER) % PER);
 
   function fillPoly(pts, color, alpha) {
     if (pts.length < 3 || alpha <= 0.001) return;
@@ -195,193 +200,195 @@
     ctx.fill();
     ctx.restore();
   }
-  function tick(u, y) {
-    line(
-      [
-        [gx(u), y - 6],
-        [gx(u), y + 6],
-      ],
-      WHITE,
-      2,
-      0.55,
-      0,
-    );
-  }
-
-  // the ring is cut open at tau = 0 = PER: everything is drawn three times, shifted by -PER, 0 and +PER, and clipped to the window, so that what leaves
-  // on the right comes in on the left in the same frame (the wrap is seamless)
-  function ringed(fn) {
+  function clipped(fn) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(gx(0), 0, PER * G.ppu, 1920);
+    ctx.rect(VIEW.x0, 0, VIEW.x1 - VIEW.x0, 1920);
     ctx.clip();
-    for (const off of [-PER, 0, PER]) {
-      ctx.save();
-      ctx.translate(off * G.ppu, 0);
-      fn();
-      ctx.restore();
-    }
+    fn();
     ctx.restore();
   }
-  function drawPlot1(t) {
+  // the world range that is on screen (tau), a little wider than the window
+  const range = () => {
+    const c = camC(CT),
+      hw = (VIEW.x1 - VIEW.x0) / 2 / (PPU * camZ(CT)) + 0.6;
+    return [c - hw, c + hw];
+  };
+  const axis = (y) => {
+    const [lo, hi] = range();
     line(
       [
-        [gx(0), G.y1],
-        [gx(PER), G.y1],
+        [VIEW.x0, y],
+        [VIEW.x1, y],
       ],
       WHITE,
       3,
       0.5,
       0,
     );
-    for (let u = 0; u <= PER + 1e-9; u += 1) tick(u, G.y1);
-    glyph("τ", gx(PER) + 14, G.y1 - 4, 26, WHITE, 0.9);
-    ringed(() => content1(t));
-  }
-  function content1(t) {
-    const p = pos(t);
-    // the purple product x(tau) h(p - tau) under every shape, the area of which is the output
-    for (const sh of SHAPES) {
-      for (const [a, b] of sh.pieces) {
-        const pts = [];
-        for (let u = a; u < b - 1e-9; u += 0.02) pts.push([gx(u), Y1(xAt(u + 1e-9) * kern(p, u))]);
-        pts.push([gx(b), Y1(xAt(b - 1e-9) * kern(p, b))]);
-        fillPoly([[gx(a), G.y1], ...pts, [gx(b), G.y1]], PURPLE, 0.7);
+    for (let u = Math.ceil(lo); u <= hi; u++)
+      line(
+        [
+          [gx(u), y - 6],
+          [gx(u), y + 6],
+        ],
+        WHITE,
+        2,
+        0.55,
+        0,
+      );
+  };
+
+  function drawPlot1(t) {
+    const r = P0 + V * t; // the world position of the red kernel
+    clipped(() => {
+      axis(G.y1);
+      const [lo, hi] = range();
+      const k0 = Math.floor((lo - 12) / PER),
+        k1 = Math.floor(hi / PER);
+      // the purple product x(tau) h(r - tau) under every shape (the copies of the ring in view)
+      for (let k = k0; k <= k1; k++) {
+        const o = k * PER;
+        for (const sh of SHAPES) {
+          for (const [a, b] of sh.pieces) {
+            if (a + o > r) continue;
+            const b2 = Math.min(b + o, r);
+            const pts = [];
+            for (let u = a + o; u < b2 - 1e-9; u += 0.02)
+              pts.push([gx(u), Y1(xAt(u - o + 1e-9) * Math.exp(-(r - u)))]);
+            pts.push([gx(b2), Y1(xAt(b2 - o - 1e-9) * Math.exp(-(r - b2)))]);
+            fillPoly([[gx(a + o), G.y1], ...pts, [gx(b2), G.y1]], PURPLE, 0.7);
+          }
+          for (const [t0, A] of sh.deltas) {
+            if (t0 + o > r) continue;
+            line(
+              [
+                [gx(t0 + o), G.y1],
+                [gx(t0 + o), Y1(A * Math.exp(-(r - t0 - o)))],
+              ],
+              PURPLE,
+              12,
+              0.85,
+              0,
+            );
+          }
+        }
       }
-      for (const [t0, A] of sh.deltas) {
-        const hh = A * kern(p, t0);
-        line(
-          [
-            [gx(t0), G.y1],
-            [gx(t0), Y1(hh)],
-          ],
-          PURPLE,
-          12,
-          0.85,
-          0,
-        );
+      // the blue inputs
+      for (let k = k0; k <= k1; k++) {
+        const o = k * PER;
+        for (const sh of SHAPES) {
+          for (const [a, b, al, be] of sh.pieces) {
+            const pts = [
+              [gx(a + o), G.y1],
+              [gx(a + o), Y1(al + be * a)],
+              [gx(b + o), Y1(al + be * b)],
+              [gx(b + o), G.y1],
+            ];
+            fillPoly(pts, BLUE, 0.16);
+            line(pts, BLUE, 5, 1, 12);
+          }
+          for (const [t0, A] of sh.deltas) {
+            const x = gx(t0 + o);
+            line(
+              [
+                [x, G.y1],
+                [x, Y1(A)],
+              ],
+              BLUE,
+              5,
+              1,
+              12,
+            );
+            line(
+              [
+                [x - 11, Y1(A) + 20],
+                [x, Y1(A)],
+                [x + 11, Y1(A) + 20],
+              ],
+              BLUE,
+              5,
+              1,
+              12,
+            );
+          }
+        }
       }
-    }
-    // the blue inputs
-    for (const sh of SHAPES) {
-      for (const [a, b, al, be] of sh.pieces) {
-        const pts = [[gx(a), G.y1]];
-        pts.push([gx(a), Y1(al + be * a)]);
-        pts.push([gx(b), Y1(al + be * b)]);
-        pts.push([gx(b), G.y1]);
-        fillPoly(pts, BLUE, 0.16);
-        line(pts, BLUE, 5, 1, 12);
-      }
-      for (const [t0, A] of sh.deltas) {
-        line(
-          [
-            [gx(t0), G.y1],
-            [gx(t0), Y1(A)],
-          ],
-          BLUE,
-          5,
-          1,
-          12,
-        );
-        line(
-          [
-            [gx(t0) - 11, Y1(A) + 20],
-            [gx(t0), Y1(A)],
-            [gx(t0) + 11, Y1(A) + 20],
-          ],
-          BLUE,
-          5,
-          1,
-          12,
-        );
-      }
-    }
-    // the red flipped kernel: the periodic curve e^-((p - tau) mod PER), broken at tau = p
-    const left = [],
-      right = [];
-    for (let u = 0; u <= p + 1e-9; u += 0.02) left.push([gx(u), Y1(kern(p, Math.min(u, p)))]);
-    left.push([gx(p), Y1(1)]);
-    for (let u = p; u <= PER + 1e-9; u += 0.05)
-      right.push([gx(u), Y1(kern(p, Math.max(u, p + 1e-6)))]);
-    line(left, RED, 5, 1, 12);
-    line(right, RED, 5, 1, 12);
-    line(
-      [
-        [gx(p), Y1(1)],
-        [gx(p), G.y1],
-      ],
-      RED,
-      5,
-      1,
-      12,
-    );
-    dot(gx(p), G.y1, 8, RED, 1, 14);
+      // the red flipped kernel e^-(r - tau) for tau <= r, and the axis after it
+      const kp = [];
+      for (let u = lo; u < r - 1e-9; u += 0.03) kp.push([gx(u), Y1(Math.exp(-(r - u)))]);
+      kp.push([gx(r), Y1(1)]);
+      line(kp, RED, 5, 1, 12);
+      line(
+        [
+          [gx(r), Y1(1)],
+          [gx(r), G.y1],
+        ],
+        RED,
+        5,
+        1,
+        12,
+      );
+      dot(gx(r), G.y1, 8, RED, 1, 14);
+    });
+    glyph("τ", VIEW.x1 + 4, G.y1 - 4, 26, WHITE, 0.9);
   }
 
   function drawPlot2(t) {
-    const p = pos(t);
-    line(
-      [
-        [gx(0), G.y2],
-        [gx(PER), G.y2],
-      ],
-      WHITE,
-      3,
-      0.5,
-      0,
-    );
-    for (let u = 0; u <= PER + 1e-9; u += 1) tick(u, G.y2);
-    glyph("t", gx(PER) + 14, G.y2 - 4, 26, WHITE, 0.9);
-    // the output round the ring: a comet, bright behind the head and fading with the distance it has run since
-    const NS = 220,
-      step = PER / NS;
-    for (let i = 0; i < NS; i++) {
-      const u0 = i * step,
-        u1 = (i + 1) * step;
-      const age = ((((p - (u0 + u1) / 2) % PER) + PER) % PER) / PER; // 0 at the head, 1 just ahead of it
-      const al = 0.14 + 0.86 * Math.pow(1 - age, 2.2);
-      line(
-        [
-          [gx(u0), Y2(yConv(u0))],
-          [gx(u1), Y2(yConv(u1))],
-        ],
-        PURPLE,
-        7,
-        al,
-        0,
-      );
-      // route 2 (the inverse transform) dashed white right on top of it
-      line(
-        [
-          [gx(u0), Y2(yLap(u0))],
-          [gx(u1), Y2(yLap(u1))],
-        ],
-        WHITE,
-        3,
-        al * 0.9,
-        0,
-        i % 4 < 2 ? undefined : [0, 0],
-      );
-    }
-    ringed(() => {
-      dot(gx(p), Y2(yConv(p)), 11, PURPLE, 1, 18);
+    const r = P0 + V * t;
+    clipped(() => {
+      axis(G.y2);
+      // the output behind the head, fading with the distance run since, and the inverse-Laplace route dashed white on top of it
+      const L = 6.5,
+        NS = 260,
+        st = L / NS;
+      for (let i = 0; i < NS; i++) {
+        const u0 = r - L + (i + 0.4137) * st, // off the grid of the jump of the impulse, so that the samples never sit on it
+          u1 = u0 + st;
+        const age = (r - (u0 + u1) / 2) / L; // 0 at the head, 1 at the far end
+        const al = 0.1 + 0.9 * Math.pow(Math.max(0, 1 - age), 1.8);
+        line(
+          [
+            [gx(u0), Y2(yPer(u0))],
+            [gx(u1), Y2(yPer(u1))],
+          ],
+          PURPLE,
+          7,
+          al,
+          0,
+        );
+        if (i % 4 < 2)
+          line(
+            [
+              [gx(u0), Y2(yPerL(u0))],
+              [gx(u1), Y2(yPerL(u1))],
+            ],
+            WHITE,
+            3,
+            al * 0.9,
+            0,
+          );
+      }
+      dot(gx(r), Y2(yPer(r)), 11, PURPLE, 1, 18);
       ctx.save();
       ctx.strokeStyle = WHITE;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(gx(p), Y2(yLap(p)), 19, 0, TWO_PI);
+      ctx.arc(gx(r), Y2(yPerL(r)), 19, 0, TWO_PI);
       ctx.stroke();
       ctx.restore();
     });
+    glyph("t", VIEW.x1 + 4, G.y2 - 4, 26, WHITE, 0.9);
   }
 
   function drawNumbers(t) {
-    const p = pos(t);
-    numText(yConv(p).toFixed(3), "", 270, 760, 46, PURPLE, 1);
-    numText(yLap(p).toFixed(3), "", 810, 760, 46, WHITE, 1);
+    const r = P0 + V * t;
+    numText(yPer(r).toFixed(3), "", 270, 760, 46, PURPLE, 1);
+    numText(yPerL(r).toFixed(3), "", 810, 760, 46, WHITE, 1);
   }
 
   function draw(t) {
+    CT = t;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, 1080, 1920);
     drawPlot1(t);
@@ -389,7 +396,10 @@
     drawNumbers(t);
   }
 
-  window.__yPair = (t) => [yConv(pos(t)), yLap(pos(t))];
+  window.__yPair = (t) => {
+    const r = P0 + V * t;
+    return [yPer(r), yPerL(r)];
+  };
   window.__SCHED = { DUR };
   window.__draw = draw;
   window.__timelines = window.__timelines || {};
