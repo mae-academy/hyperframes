@@ -1,0 +1,16 @@
+Convolution vs Laplace: One Integral, One Product 🔁
+
+Ever wonder why engineers swap a sliding integral for a simple multiplication?
+
+Here is how it unfolds step by step:
+
+1. Slide, multiply, integrate: a unit pulse x(t) and the flipped kernel h(t - tau) of an RC stage, h(t) = e^(-t). The shaded overlap area is the output y(t).
+2. The area peaks at t = 1, where y(1) = 1 - e^(-1), about 0.632, then it only decays.
+3. Laplace turns the integral into a product: Y(s) = X(s) times H(s), with X(s) = (1 - e^(-s))/s and H(s) = 1/(s + 1). No sliding, no area.
+4. Invert it and the dashed curve lands on the sliding area at every moment: the same y(t) from two routes.
+
+That is why transfer functions work in control and circuits: a convolution in time is just a multiplication in the s-domain, and the poles of H(s) tell you the whole response.
+
+Pop quiz: what happens to the peak if the pulse is 2 seconds wide instead of 1? 👇
+
+#convolution #laplacetransform #controlsystems #signalsandsystems #engineering
