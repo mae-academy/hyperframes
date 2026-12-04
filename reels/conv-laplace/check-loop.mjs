@@ -62,7 +62,7 @@ await page.evaluate(() => {
       if (skipNumbers) {
         const x = (i / 4) % Wd,
           y = Math.floor(i / 4 / Wd);
-        if (x >= 690 && x <= 930 && y >= 735 && y <= 945) continue; // the two numbers change a digit now and then: not motion
+        if (x >= 140 && x <= 950 && y >= 725 && y <= 795) continue; // the two numbers change a digit now and then: not motion
       }
       // premultiplied by alpha: nearly transparent glow pixels have arbitrary colours in getImageData and are invisible over the ground
       const pa = a[i + 3] / 255,
@@ -132,6 +132,20 @@ for (const id of Object.keys(s0)) {
 }
 console.log(`DOM state at both ends compared for ${nEl} elements`);
 
+// ---- 2b. the two routes drawn on the page agree at every instant (the area and the inverse transform)
+const pairs = await page.evaluate((DUR) => {
+  let worst = 0;
+  for (let t = 0; t <= DUR; t += 0.05) {
+    const [a, b] = window.__yPair(t);
+    worst = Math.max(worst, Math.abs(a - b));
+  }
+  return worst;
+}, DUR);
+console.log(
+  `the area and the inverse transform on the page differ by at most ${pairs.toExponential(2)}`,
+);
+must(pairs < 1e-6, "the two routes on the page disagree: " + pairs);
+
 // ---- 3. the captions against the regime of the wheel, every 0.05 s
 const swapT = swaps.map((s) => s[0]);
 let scanned = 0,
@@ -141,8 +155,8 @@ for (let t = 0; t < DUR; t += 0.05) {
   await seek(t);
   const op = await page.evaluate(() => {
     const r = {};
-    for (const fam of ["bn", "c", "f"]) {
-      r[fam] = [1, 2, 3, 4].map((g) =>
+    for (const fam of ["bn", "c", "f", "lS"]) {
+      r[fam] = [1, 2, 3, 4, 5].map((g) =>
         Number(getComputedStyle(document.getElementById(fam + g)).opacity),
       );
     }
@@ -154,17 +168,17 @@ for (let t = 0; t < DUR; t += 0.05) {
   const g = regimeOf(t);
   if (dist.length === 0) {
     settled++;
-    for (const fam of ["bn", "c", "f"]) {
+    for (const fam of ["bn", "c", "f", "lS"]) {
       const v = op[fam];
       const vis = v.map((x, i) => [x, i + 1]).filter((p) => p[0] > 0.97);
       const hidden = v.filter((x) => x < 0.03).length;
-      if (!(vis.length === 1 && vis[0][1] === g && hidden === 3))
+      if (!(vis.length === 1 && vis[0][1] === g && hidden === 4))
         bad.push(
           `t=${t.toFixed(2)} ${fam}: ${v.map((x) => x.toFixed(2)).join(" ")} expected regime ${g}`,
         );
     }
   } else {
-    for (const fam of ["bn", "c", "f"]) {
+    for (const fam of ["bn", "c", "f", "lS"]) {
       const total = op[fam].reduce((a, b) => a + b, 0);
       if (total > 2.05)
         bad.push(`t=${t.toFixed(2)} ${fam}: too much on screen at once (${total.toFixed(2)})`);

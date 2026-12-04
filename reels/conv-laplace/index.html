@@ -25,37 +25,41 @@ html,body{background:#0A0A10;width:1080px;height:1920px;overflow:hidden}
 <div id="root" data-composition-id="main" data-start="0" data-duration="18" data-width="1080" data-height="1920" data-fps="60">
 
 <div id="h-title" class="t "  style="left:30px;top:135px;width:1020px;height:90px;font-size:54px;color:#FF0044;text-shadow:0 0 22px rgba(255,0,68,.35)"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6861em;"></span><span class="mord text"><span class="mord text"><span class="mord textbf textit">CONVOLUTION VS LAPLACE</span></span></span></span></span></span></div>
-<div id="h-sub" class="t "  style="left:40px;top:211px;width:1000px;height:50px;font-size:35px;color:#B026FF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">AN INTEGRAL BECOMES A PRODUCT</span></span></span></span></span></div>
+<div id="h-sub" class="t "  style="left:40px;top:211px;width:1000px;height:50px;font-size:35px;color:#B026FF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord textit">ONE RED KERNEL, FIVE BLUE SHAPES</span></span></span></span></span></div>
 <div id="h-rule" style="position:absolute;left:480px;top:274px;width:120px;height:3px;border-radius:2px;background:linear-gradient(90deg,#FF0044,#B026FF,#0088FF)"></div>
 <div id="wm" class="t wm" data-layout-ignore  style="left:40px;top:700px;width:1000px;height:160px;font-size:130px;color:rgba(255,0,68,.12);"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord textit">@MAE.Academy</span></span></span></span></span></div>
 <div class="panel" style="left:90px;top:330px;width:900px;height:760px"></div>
 <div class="panel" style="left:90px;top:1110px;width:900px;height:150px"></div>
 <canvas id="cv" data-layout-allow-overflow data-layout-ignore></canvas>
-<div id="lX" class="t "  style="left:100px;top:352px;width:300px;height:40px;font-size:22px;color:#0088FF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord textit">PULSE </span></span><span class="mord mathnormal">x</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="mclose">)</span></span></span></span></div>
-<div id="lH" class="t "  style="left:390px;top:352px;width:300px;height:40px;font-size:22px;color:#FF0044;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord textit">FLIPPED KERNEL </span></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="mclose">)</span></span></span></span></div>
-<div id="lP" class="t "  style="left:680px;top:352px;width:300px;height:40px;font-size:22px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord textit">AREA OF </span></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">h</span></span></span></span></div>
-<div id="lY" class="t "  style="left:160px;top:692px;width:760px;height:40px;font-size:24px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord textit">OUTPUT </span></span><span class="mord mathnormal" style="margin-right:0.03588em;">y</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mord text"><span class="mord textit"> = OVERLAP AREA AT EACH </span></span><span class="mord mathnormal">t</span></span></span></span></div>
-<div id="lN1" class="t "  style="left:690px;top:732px;width:240px;height:40px;font-size:20px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">OVERLAP AREA</span></span></span></span></span></div>
-<div id="lN2" class="t "  style="left:690px;top:852px;width:240px;height:40px;font-size:20px;color:#FFFFFF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">INVERSE LAPLACE</span></span></span></span></span></div>
-<div id="lL" class="t "  style="left:130px;top:1114px;width:820px;height:40px;font-size:20px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE LAPLACE ROUTE: A PRODUCT OF TWO FUNCTIONS OF </span></span><span class="mord mathnormal">s</span></span></span></span></div>
-<div id="fS" class="t " data-m="fS" style="left:110px;top:1166px;width:860px;height:80px;font-size:33px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1343em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4483em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7713em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:1em;"></span><span class="mord mathnormal" style="margin-right:0.08125em;">H</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:1em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mord mathnormal" style="margin-right:0.08125em;">H</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></div>
-<div id="c1" class="t " data-m="c1" style="left:110px;top:1260px;width:860px;height:90px;font-size:42px;color:#FF0044;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord textit">SLIDE, MULTIPLY, INTEGRATE</span></span></span></span></span></div><div id="c2" class="t " data-m="c2" style="left:110px;top:1260px;width:860px;height:90px;font-size:38px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE AREA PEAKS AT </span></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord text"><span class="mord textit">, THEN DECAYS</span></span></span></span></span></div><div id="c3" class="t " data-m="c3" style="left:110px;top:1260px;width:860px;height:90px;font-size:34px;color:#B026FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">LAPLACE: THE INTEGRAL BECOMES A PRODUCT</span></span></span></span></span></div><div id="c4" class="t " data-m="c4" style="left:110px;top:1260px;width:860px;height:90px;font-size:42px;color:#FF0044;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord textit">INVERT IT: THE SAME </span></span><span class="mord mathnormal" style="margin-right:0.03588em;">y</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span></div>
-<div id="f1" class="t " data-m="f1" style="left:100px;top:1340px;width:880px;height:100px;font-size:44px;color:#0088FF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.03588em;">y</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.2222em;vertical-align:-0.8622em;"></span><span class="mop op-symbol large-op" style="margin-right:0.44445em;position:relative;top:-0.0011em;">∫</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span></span></span></span></div><div id="f2" class="t " data-m="f2" style="left:100px;top:1340px;width:880px;height:100px;font-size:48px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.03588em;">y</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.632</span></span></span></span></div><div id="f3" class="t " data-m="f3" style="left:100px;top:1340px;width:880px;height:100px;font-size:54px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.08125em;">H</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span></span></span></span></div><div id="f4" class="t " data-m="f4" style="left:100px;top:1340px;width:880px;height:100px;font-size:48px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.03588em;">y</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathcal">L</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span><span class="mopen">{</span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mord mathnormal" style="margin-right:0.08125em;">H</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)}</span></span></span></span></div>
-<div id="banner"><div id="bn1" class="ba" style="opacity:1"><div class="l1"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE FLIPPED KERNEL SLIDES ALONG THE PULSE</span></span></span></span></span></div><div class="l2"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE SHADED AREA IS THE OUTPUT</span></span></span></span></span></div></div>
-<div id="bn2" class="ba" style="opacity:0"><div class="l1"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE PULSE IS INSIDE THE KERNEL AT </span></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></div><div class="l2"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">AFTER THAT THE AREA ONLY DECAYS</span></span></span></span></span></div></div>
-<div id="bn3" class="ba" style="opacity:0"><div class="l1"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">NO SLIDING AND NO AREA</span></span></span></span></span></div><div class="l2"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">JUST MULTIPLY TWO FUNCTIONS OF </span></span><span class="mord mathnormal">s</span></span></span></span></div></div>
-<div id="bn4" class="ba" style="opacity:0"><div class="l1"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE DASHED CURVE COMES FROM THE PRODUCT</span></span></span></span></span></div><div class="l2"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">IT LANDS ON THE AREA EVERY TIME</span></span></span></span></span></div></div></div>
+<div id="lX" class="t "  style="left:100px;top:352px;width:300px;height:40px;font-size:22px;color:#0088FF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord textit">BLUE: INPUT </span></span><span class="mord mathnormal">x</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="mclose">)</span></span></span></span></div>
+<div id="lH" class="t "  style="left:390px;top:352px;width:300px;height:40px;font-size:22px;color:#FF0044;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord textit">RED: KERNEL </span></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="mclose">)</span></span></span></span></div>
+<div id="lP" class="t "  style="left:680px;top:352px;width:300px;height:40px;font-size:22px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord textit">PURPLE: AREA OF </span></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">h</span></span></span></span></div>
+<div id="lN1" class="t "  style="left:120px;top:692px;width:300px;height:40px;font-size:21px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">CONVOLUTION: AREA</span></span></span></span></span></div>
+<div id="lN2" class="t "  style="left:660px;top:692px;width:300px;height:40px;font-size:21px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">INVERSE LAPLACE</span></span></span></span></span></div>
+<div id="lL" class="t "  style="left:120px;top:1114px;width:840px;height:40px;font-size:20px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord textit">THE LAPLACE ROUTE: </span></span><span class="mord mathnormal" style="margin-right:0.08125em;">H</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord text"><span class="mord textit">, A DELAY ONLY ADDS </span></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mathnormal mtight">s</span><span class="mord mathnormal mtight" style="margin-right:0.13889em;">T</span></span></span></span></span></span></span></span></span></span></span></span></div>
+<div id="lS1" class="t " data-m="lS1" style="left:110px;top:1168px;width:860px;height:80px;font-size:32px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⇒</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div>
+<div id="lS2" class="t " data-m="lS2" style="left:110px;top:1168px;width:860px;height:80px;font-size:32px;color:#FFFFFF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">0.6</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div>
+<div id="lS3" class="t " data-m="lS3" style="left:110px;top:1168px;width:860px;height:80px;font-size:32px;color:#FFFFFF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1.5</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div>
+<div id="lS4" class="t " data-m="lS4" style="left:110px;top:1168px;width:860px;height:80px;font-size:32px;color:#FFFFFF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7713em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div>
+<div id="lS5" class="t " data-m="lS5" style="left:110px;top:1168px;width:860px;height:80px;font-size:29px;color:#FFFFFF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">Y</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">0.4</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">0.9</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div>
+<div id="c1" class="t " data-m="c1" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#FF0044;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">IMPULSE: THE OUTPUT IS THE KERNEL</span></span></span></span></span></div><div id="c2" class="t " data-m="c2" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord textit">NARROW PULSE: A SMALL QUICK BUMP</span></span></span></span></span></div><div id="c3" class="t " data-m="c3" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#B026FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">WIDE PULSE: IT CHARGES LONGER</span></span></span></span></span></div><div id="c4" class="t " data-m="c4" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#FF0044;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord textit">TRIANGLE: A SMOOTH, DELAYED HUMP</span></span></span></span></span></div><div id="c5" class="t " data-m="c5" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">TWO PULSES: TWO BUMPS ADD UP</span></span></span></span></span></div>
+<div id="f1" class="t " data-m="f1" style="left:100px;top:1340px;width:880px;height:100px;font-size:54px;color:#0088FF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></div><div id="f2" class="t " data-m="f2" style="left:100px;top:1340px;width:880px;height:100px;font-size:48px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">0.6</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div><div id="f3" class="t " data-m="f3" style="left:100px;top:1340px;width:880px;height:100px;font-size:48px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1.5</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div><div id="f4" class="t " data-m="f4" style="left:100px;top:1340px;width:880px;height:100px;font-size:48px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7713em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div><div id="f5" class="t " data-m="f5" style="left:100px;top:1340px;width:880px;height:100px;font-size:40px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.07847em;">X</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">0.4</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">0.9</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div>
+<div id="banner"><div id="bn1" class="ba" style="opacity:1"><div class="l1"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">A SPIKE OF AREA 1 ONLY LEAVES ITS MARK</span></span></span></span></span></div><div class="l2"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7936em;"></span><span class="mord text"><span class="mord textit">THE DECAYING KERNEL </span></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7936em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mathnormal mtight">t</span></span></span></span></span></span></span></span></span></span></span></span></div></div>
+<div id="bn2" class="ba" style="opacity:0"><div class="l1"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">A SHORT PULSE BARELY CHARGES IT</span></span></span></span></span></div><div class="l2"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE AREA STAYS SMALL</span></span></span></span></span></div></div>
+<div id="bn3" class="ba" style="opacity:0"><div class="l1"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE OVERLAP GROWS WHILE THE PULSE LASTS</span></span></span></span></span></div><div class="l2"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THEN THE KERNEL DECAYS ALONE</span></span></span></span></span></div></div>
+<div id="bn4" class="ba" style="opacity:0"><div class="l1"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE OUTPUT PEAKS AFTER THE TRIANGLE</span></span></span></span></span></div><div class="l2"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">EVERY EDGE IS ROUNDED</span></span></span></span></span></div></div>
+<div id="bn5" class="ba" style="opacity:0"><div class="l1"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">THE SECOND BUMP RIDES THE FIRST TAIL</span></span></span></span></span></div><div class="l2"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord text"><span class="mord textit">A DELAY IS A FACTOR </span></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">0.9</span><span class="mord mathnormal mtight">s</span></span></span></span></span></span></span></span></span></span></span></span></div></div></div>
 <audio id="sfx" class="clip" src="assets/sfx.wav" data-start="0" data-duration="18" data-track-index="2" data-volume="1"></audio>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script>
-window.__CFG = {"DUR":18,"P":{"C0":1.6,"R":2.5,"TMIN":16.2},"SWAPS":[[2,2],[7.4,3],[11.4,4],[16.4,1]],"CUES":[[2,"click","#bn2"],[2.2,"snap","#c2"],[7.4,"click","#bn3"],[7.6,"snap","#c3"],[11.4,"click","#bn4"],[11.6,"snap","#c4"],[16.4,"click","#bn1"],[16.6,"snap","#c1"]],"PA":[90,330,900,760],"PB":[90,1110,900,150],"G":{"x0":130,"ppu":126,"y1":660,"s1":190,"y2":1040,"s2":250,"lo":-1.5,"hi":5},"RAMP":{"up0":7.5,"up1":8.7,"dn0":15.4,"dn1":16.4,"s0":7.4,"s1":8.2,"e0":16,"e1":16.8}};
-// Timeline for "CONVOLUTION VS LAPLACE: AN INTEGRAL BECOMES A PRODUCT" (18.0 s, a seamless loop).
-// The slider p(t) is a sine ease forward and back; both routes (the overlap area and the inverse transform) are drawn on a canvas from the time alone
-// (hf-seek protocol); the captions and the label of the second route are GSAP.
+window.__CFG = {"DUR":18,"PER":11,"P0":1,"V":0.6111111111111112,"SHAPES":[{"name":"impulse","deltas":[[1.7,1]],"pieces":[]},{"name":"narrow pulse","deltas":[],"pieces":[[2.8,3.4,1,0]]},{"name":"wide pulse","deltas":[],"pieces":[[4.8,6.3,1,0]]},{"name":"triangle","deltas":[],"pieces":[[6.7,7.7,-6.7,1],[7.7,8.7,8.7,-1]]},{"name":"double pulse","deltas":[],"pieces":[[9.1,9.5,1,0],[10,10.4,1,0]]}],"ORIG":[1.7,2.8,4.8,6.7,9.1],"SWAPS":[[2,2],[5.6,3],[8.9,4],[12.8,5],[16.4,1]],"CUES":[[2,"click","#bn2"],[2.2,"snap","#c2"],[5.6,"click","#bn3"],[5.8,"snap","#c3"],[8.9,"click","#bn4"],[9.1,"snap","#c4"],[12.8,"click","#bn5"],[13,"snap","#c5"],[16.4,"click","#bn1"],[16.6,"snap","#c1"]],"PA":[90,330,900,760],"PB":[90,1110,900,150],"G":{"x0":130,"ppu":74.5,"y1":640,"s1":190,"y2":1040,"s2":200}};
+// Timeline for "CONVOLUTION VS LAPLACE: ONE RED KERNEL, FIVE BLUE SHAPES" (18.0 s, a seamless loop).
+// The red kernel walks once round a ring of five blue shapes at a constant speed; both routes (the overlap area and the inverse transform) are drawn on a
+// canvas from the time alone (hf-seek protocol); the captions and the Laplace strip are GSAP.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, P, SWAPS, G, RAMP } = CFG;
+  const { DUR, PER, P0, V, SHAPES, ORIG, SWAPS, G } = CFG;
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
     tl.fromTo(target, from, Object.assign({ immediateRender: false }, to), at);
@@ -92,6 +96,12 @@ window.__CFG = {"DUR":18,"P":{"C0":1.6,"R":2.5,"TMIN":16.2},"SWAPS":[[2,2],[7.4,
     ft(n, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power1.out" }, t + 0.08);
     curForm = n;
   }
+  let curStrip = "#lS1";
+  function sswap(n, t) {
+    ft(curStrip, { opacity: 1 }, { opacity: 0, duration: 0.18, ease: "power1.in" }, t);
+    ft(n, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power1.out" }, t + 0.08);
+    curStrip = n;
+  }
   for (const [t, g] of SWAPS) {
     hit(t, "click", "#bn" + g);
     bnSwap("#bn" + g, t);
@@ -99,9 +109,8 @@ window.__CFG = {"DUR":18,"P":{"C0":1.6,"R":2.5,"TMIN":16.2},"SWAPS":[[2,2],[7.4,
     hit(tc, "snap", "#c" + g);
     cswap("#c" + g, tc);
     fswap("#f" + g, tc + 0.3);
+    sswap("#lS" + g, tc + 0.3);
   }
-  ft("#lN2", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power1.out" }, RAMP.up0);
-  ft("#lN2", { opacity: 1 }, { opacity: 0, duration: 0.6, ease: "power1.in" }, RAMP.dn0);
   tl.to({}, { duration: 0.0001 }, DUR - 0.0001);
   if (used.size !== CUES.length) throw new Error("some CUES entries have no visual event");
   window.__CUES = EXPORT.sort((a, b) => a.t - b.t || a.kind.localeCompare(b.kind));
@@ -186,26 +195,50 @@ window.__CFG = {"DUR":18,"P":{"C0":1.6,"R":2.5,"TMIN":16.2},"SWAPS":[[2,2],[7.4,
   }
 
   // ---------------------------------------------------------------- the maths of the picture (the same formulas as the build)
-  const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
-  const p = (t) => P.C0 - P.R * Math.cos((TWO_PI * (t - P.TMIN)) / DUR);
-  const aL = (t) =>
-    ez((t - RAMP.up0) / (RAMP.up1 - RAMP.up0)) - ez((t - RAMP.dn0) / (RAMP.dn1 - RAMP.dn0));
-  const aS = (t) =>
-    ez((t - RAMP.s0) / (RAMP.s1 - RAMP.s0)) - ez((t - RAMP.e0) / (RAMP.e1 - RAMP.e0));
-  const gStep = (t) => (t > 0 ? 1 - Math.exp(-t) : 0);
-  const yConv = (t) =>
-    t <= 0 ? 0 : t <= 1 ? 1 - Math.exp(-t) : (1 - Math.exp(-1)) * Math.exp(-(t - 1));
-  const yLap = (t) => gStep(t) - gStep(t - 1);
-  const gx = (u) => G.x0 + (u - G.lo) * G.ppu;
+  const pos = (t) => (((P0 + V * t) % PER) + PER) % PER;
+  const gS = (t) => (t > 0 ? 1 - Math.exp(-t) : 0);
+  const rR = (t) => (t > 0 ? t - 1 + Math.exp(-t) : 0);
+  const resp = [
+    (t, o) => (t > o ? Math.exp(-(t - o)) : 0),
+    (t, o) => gS(t - o) - gS(t - o - 0.6),
+    (t, o) => gS(t - o) - gS(t - o - 1.5),
+    (t, o) => rR(t - o) - 2 * rR(t - o - 1) + rR(t - o - 2),
+    (t, o) => gS(t - o) - gS(t - o - 0.4) + gS(t - o - 0.9) - gS(t - o - 1.3),
+  ];
+  const areaRaw = (sh, u) => {
+    let s = 0;
+    for (const [t0, A] of sh.deltas) if (u > t0) s += A * Math.exp(-(u - t0));
+    for (const [a, b, al, be] of sh.pieces) {
+      if (u <= a) continue;
+      const c = Math.min(b, u);
+      const F = (tau) => Math.exp(tau) * (al + be * tau - be);
+      s += Math.exp(-u) * (F(c) - F(a));
+    }
+    return s;
+  };
+  const yConv = (u) => {
+    let s = 0;
+    for (const sh of SHAPES) for (let k = 0; k <= 3; k++) s += areaRaw(sh, u + k * PER);
+    return s;
+  };
+  const yLap = (u) => {
+    let s = 0;
+    for (let k = 0; k <= 3; k++) for (let i = 0; i < 5; i++) s += resp[i](u + k * PER, ORIG[i]);
+    return s;
+  };
+  const gx = (u) => G.x0 + u * G.ppu;
   const Y1 = (v) => G.y1 - G.s1 * v;
   const Y2 = (v) => G.y2 - G.s2 * v;
+  // the input x(tau) of the pieces at tau in the window
+  const xAt = (tau) => {
+    let v = 0;
+    for (const sh of SHAPES)
+      for (const [a, b, al, be] of sh.pieces) if (tau >= a && tau <= b) v += al + be * tau;
+    return v;
+  };
+  // the periodic kernel at tau when the walker is at p: e^-((p - tau) mod PER)
+  const kern = (p, tau) => Math.exp(-((((p - tau) % PER) + PER) % PER));
 
-  function poly(fn, u0, u1, step, ymap) {
-    const pts = [];
-    for (let u = u0; u < u1 - 1e-9; u += step) pts.push([gx(u), ymap(fn(u))]);
-    pts.push([gx(u1), ymap(fn(u1))]);
-    return pts;
-  }
   function fillPoly(pts, color, alpha) {
     if (pts.length < 3 || alpha <= 0.001) return;
     ctx.save();
@@ -218,7 +251,7 @@ window.__CFG = {"DUR":18,"P":{"C0":1.6,"R":2.5,"TMIN":16.2},"SWAPS":[[2,2],[7.4,
     ctx.fill();
     ctx.restore();
   }
-  function tick(u, y, label, size) {
+  function tick(u, y) {
     line(
       [
         [gx(u), y - 6],
@@ -226,135 +259,182 @@ window.__CFG = {"DUR":18,"P":{"C0":1.6,"R":2.5,"TMIN":16.2},"SWAPS":[[2,2],[7.4,
       ],
       WHITE,
       2,
-      0.6,
+      0.55,
       0,
     );
-    numText(label, "", gx(u), y + 26, size || 20, WHITE, 0.85);
   }
 
+  // the ring is cut open at tau = 0 = PER: everything is drawn three times, shifted by -PER, 0 and +PER, and clipped to the window, so that what leaves
+  // on the right comes in on the left in the same frame (the wrap is seamless)
+  function ringed(fn) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(gx(0), 0, PER * G.ppu, 1920);
+    ctx.clip();
+    for (const off of [-PER, 0, PER]) {
+      ctx.save();
+      ctx.translate(off * G.ppu, 0);
+      fn();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   function drawPlot1(t) {
-    const pp = p(t);
-    // axis and ticks
     line(
       [
-        [gx(G.lo), G.y1],
-        [gx(G.hi), G.y1],
+        [gx(0), G.y1],
+        [gx(PER), G.y1],
       ],
       WHITE,
       3,
       0.5,
       0,
     );
-    tick(0, G.y1, "0");
-    tick(1, G.y1, "1");
-    glyph("τ", gx(G.hi) - 4, G.y1 - 22, 26, WHITE, 0.9);
-    // the overlap area (the product x(tau) h(t - tau) is the kernel where the pulse is on)
-    if (pp > 0) {
-      const u1 = Math.min(1, pp);
-      const top = poly((u) => Math.exp(-(pp - u)), 0, u1, 0.01, Y1);
-      fillPoly([[gx(0), G.y1], ...top, [gx(u1), G.y1]], PURPLE, 0.62);
+    for (let u = 0; u <= PER + 1e-9; u += 1) tick(u, G.y1);
+    glyph("τ", gx(PER) + 14, G.y1 - 4, 26, WHITE, 0.9);
+    ringed(() => content1(t));
+  }
+  function content1(t) {
+    const p = pos(t);
+    // the purple product x(tau) h(p - tau) under every shape, the area of which is the output
+    for (const sh of SHAPES) {
+      for (const [a, b] of sh.pieces) {
+        const pts = [];
+        for (let u = a; u < b - 1e-9; u += 0.02) pts.push([gx(u), Y1(xAt(u + 1e-9) * kern(p, u))]);
+        pts.push([gx(b), Y1(xAt(b - 1e-9) * kern(p, b))]);
+        fillPoly([[gx(a), G.y1], ...pts, [gx(b), G.y1]], PURPLE, 0.7);
+      }
+      for (const [t0, A] of sh.deltas) {
+        const hh = A * kern(p, t0);
+        line(
+          [
+            [gx(t0), G.y1],
+            [gx(t0), Y1(hh)],
+          ],
+          PURPLE,
+          12,
+          0.85,
+          0,
+        );
+      }
     }
-    // the pulse x(tau), blue
-    fillPoly(
-      [
-        [gx(0), G.y1],
-        [gx(0), Y1(1)],
-        [gx(1), Y1(1)],
-        [gx(1), G.y1],
-      ],
-      BLUE,
-      0.16,
-    );
+    // the blue inputs
+    for (const sh of SHAPES) {
+      for (const [a, b, al, be] of sh.pieces) {
+        const pts = [[gx(a), G.y1]];
+        pts.push([gx(a), Y1(al + be * a)]);
+        pts.push([gx(b), Y1(al + be * b)]);
+        pts.push([gx(b), G.y1]);
+        fillPoly(pts, BLUE, 0.16);
+        line(pts, BLUE, 5, 1, 12);
+      }
+      for (const [t0, A] of sh.deltas) {
+        line(
+          [
+            [gx(t0), G.y1],
+            [gx(t0), Y1(A)],
+          ],
+          BLUE,
+          5,
+          1,
+          12,
+        );
+        line(
+          [
+            [gx(t0) - 11, Y1(A) + 20],
+            [gx(t0), Y1(A)],
+            [gx(t0) + 11, Y1(A) + 20],
+          ],
+          BLUE,
+          5,
+          1,
+          12,
+        );
+      }
+    }
+    // the red flipped kernel: the periodic curve e^-((p - tau) mod PER), broken at tau = p
+    const left = [],
+      right = [];
+    for (let u = 0; u <= p + 1e-9; u += 0.02) left.push([gx(u), Y1(kern(p, Math.min(u, p)))]);
+    left.push([gx(p), Y1(1)]);
+    for (let u = p; u <= PER + 1e-9; u += 0.05)
+      right.push([gx(u), Y1(kern(p, Math.max(u, p + 1e-6)))]);
+    line(left, RED, 5, 1, 12);
+    line(right, RED, 5, 1, 12);
     line(
       [
-        [gx(G.lo), G.y1],
-        [gx(0), G.y1],
-        [gx(0), Y1(1)],
-        [gx(1), Y1(1)],
-        [gx(1), G.y1],
-        [gx(G.hi), G.y1],
+        [gx(p), Y1(1)],
+        [gx(p), G.y1],
       ],
-      BLUE,
+      RED,
       5,
       1,
       12,
     );
-    // the flipped kernel h(t - tau), red: a decaying curve to the left of tau = t
-    const kp = poly((u) => Math.exp(-(pp - u)), G.lo, pp, 0.02, Y1);
-    line([...kp, [gx(pp), G.y1]], RED, 5, 1, 12);
-    dot(gx(pp), G.y1, 8, RED, 1, 14);
-    glyph("t", gx(pp), G.y1 + 34, 26, RED, 0.95);
+    dot(gx(p), G.y1, 8, RED, 1, 14);
   }
 
   function drawPlot2(t) {
-    const pp = p(t),
-      al = aL(t);
+    const p = pos(t);
     line(
       [
-        [gx(G.lo), G.y2],
-        [gx(G.hi), G.y2],
+        [gx(0), G.y2],
+        [gx(PER), G.y2],
       ],
       WHITE,
       3,
       0.5,
       0,
     );
-    line(
-      [
-        [gx(0), G.y2 - 300],
-        [gx(0), G.y2 + 6],
-      ],
-      WHITE,
-      3,
-      0.35,
-      0,
-    );
-    tick(0, G.y2, "0");
-    tick(1, G.y2, "1");
-    glyph("t", gx(G.hi) - 4, G.y2 - 22, 26, WHITE, 0.9);
-    // the whole answer, dim: where the trace is going
-    line(poly(yConv, 0, G.hi, 0.02, Y2), WHITE, 3, 0.14, 0, [6, 10]);
-    // route 1: the area so far
-    line(poly(yConv, G.lo, pp, 0.02, Y2), PURPLE, 7, 1, 16);
-    dot(gx(pp), Y2(yConv(pp)), 11, PURPLE, 1, 18);
-    // route 2: the inverse transform, dashed white on top of it
-    if (al > 0.001) {
-      line(poly(yLap, G.lo, pp, 0.02, Y2), WHITE, 4, al, 0, [14, 12]);
+    for (let u = 0; u <= PER + 1e-9; u += 1) tick(u, G.y2);
+    glyph("t", gx(PER) + 14, G.y2 - 4, 26, WHITE, 0.9);
+    // the output round the ring: a comet, bright behind the head and fading with the distance it has run since
+    const NS = 220,
+      step = PER / NS;
+    for (let i = 0; i < NS; i++) {
+      const u0 = i * step,
+        u1 = (i + 1) * step;
+      const age = ((((p - (u0 + u1) / 2) % PER) + PER) % PER) / PER; // 0 at the head, 1 just ahead of it
+      const al = 0.14 + 0.86 * Math.pow(1 - age, 2.2);
+      line(
+        [
+          [gx(u0), Y2(yConv(u0))],
+          [gx(u1), Y2(yConv(u1))],
+        ],
+        PURPLE,
+        7,
+        al,
+        0,
+      );
+      // route 2 (the inverse transform) dashed white right on top of it
+      line(
+        [
+          [gx(u0), Y2(yLap(u0))],
+          [gx(u1), Y2(yLap(u1))],
+        ],
+        WHITE,
+        3,
+        al * 0.9,
+        0,
+        i % 4 < 2 ? undefined : [0, 0],
+      );
+    }
+    ringed(() => {
+      dot(gx(p), Y2(yConv(p)), 11, PURPLE, 1, 18);
       ctx.save();
-      ctx.globalAlpha = al;
       ctx.strokeStyle = WHITE;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(gx(pp), Y2(yLap(pp)), 19, 0, TWO_PI);
+      ctx.arc(gx(p), Y2(yLap(p)), 19, 0, TWO_PI);
       ctx.stroke();
       ctx.restore();
-    }
-    // the peak at t = 1 gets a small marker once the area has passed it
-    if (pp > 1) {
-      dot(gx(1), Y2(yConv(1)), 6, WHITE, 0.9, 8);
-    }
-  }
-
-  function drawStrip(t) {
-    const s = aS(t);
-    if (s <= 0.001) return;
-    ctx.save();
-    ctx.globalAlpha = s;
-    ctx.strokeStyle = PURPLE;
-    ctx.shadowColor = PURPLE;
-    ctx.shadowBlur = 18;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(100, 1120, 880, 130, 22);
-    ctx.stroke();
-    ctx.restore();
+    });
   }
 
   function drawNumbers(t) {
-    const pp = p(t),
-      al = aL(t);
-    numText(yConv(pp).toFixed(3), "", 810, 800, 46, PURPLE, 1);
-    numText(yLap(pp).toFixed(3), "", 810, 920, 46, WHITE, al);
+    const p = pos(t);
+    numText(yConv(p).toFixed(3), "", 270, 760, 46, PURPLE, 1);
+    numText(yLap(p).toFixed(3), "", 810, 760, 46, WHITE, 1);
   }
 
   function draw(t) {
@@ -362,10 +442,10 @@ window.__CFG = {"DUR":18,"P":{"C0":1.6,"R":2.5,"TMIN":16.2},"SWAPS":[[2,2],[7.4,
     ctx.clearRect(0, 0, 1080, 1920);
     drawPlot1(t);
     drawPlot2(t);
-    drawStrip(t);
     drawNumbers(t);
   }
 
+  window.__yPair = (t) => [yConv(pos(t)), yLap(pos(t))];
   window.__SCHED = { DUR };
   window.__draw = draw;
   window.__timelines = window.__timelines || {};

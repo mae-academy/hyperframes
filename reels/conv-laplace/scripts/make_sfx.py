@@ -59,33 +59,56 @@ def bell(f0, length=1.4):
     return s * np.minimum(1, tt / 0.003)
 
 SCALE = [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33]   # A3 C4 D4 E4 G4 A4 C5 D5: one note a pendulum
-# the continuous voice: the OUTPUT y(t) itself. The pitch rises and falls with the overlap area (the same slider and the same area the page draws,
-# read from the parameters in sched.json), so the ear follows the integral going up to its peak at t = 1 and decaying away. After the Laplace
-# route fades in (the dashed curve), a second voice a perfect fifth above follows the inverse transform, which is the same curve: one melody, two routes.
-P = sched["P"]; RAMP = sched["RAMP"]
-p = P["C0"] - P["R"] * np.cos(2 * np.pi * (t - P["TMIN"]) / DUR)
-def y_conv(x):
-    return np.where(x <= 0, 0.0, np.where(x <= 1, 1 - np.exp(-x), (1 - np.exp(-1)) * np.exp(-(x - 1))))
-def g_step(x):
-    return np.where(x > 0, 1 - np.exp(-np.maximum(x, 0)), 0.0)
+# the continuous voice: the OUTPUT y of the convolution itself. The walker goes once round the ring in the loop; its position p(t) and the output at
+# that position (the exact area of the page, from the shapes in sched.json) set the pitch, so the ear follows the bumps the five blue shapes make.
+# A second voice a perfect fifth above plays the inverse-Laplace route (the same curve, the superposition of steps and ramps), quieter: one melody, two routes.
+PER = sched["PER"]; P0 = sched["P0"]; V = sched["V"]; SHAPES = sched["SHAPES"]; ORIG = sched["ORIG"]
+p = np.mod(P0 + V * t, PER)
+def area_raw(sh, u):
+    s_ = np.zeros_like(u)
+    for t0, A in sh["deltas"]:
+        s_ += np.where(u > t0, A * np.exp(-(u - t0)), 0.0)
+    for a_, b_, al, be in sh["pieces"]:
+        c = np.minimum(b_, u)
+        F = lambda tau: np.exp(tau) * (al + be * tau - be)
+        s_ += np.where(u > a_, np.exp(-u) * (F(c) - F(a_)), 0.0)
+    return s_
+def y_conv(u):
+    out = np.zeros_like(u)
+    for sh in SHAPES:
+        for k in range(4):
+            out += area_raw(sh, u + k * PER)
+    return out
+def g_step(x): return np.where(x > 0, 1 - np.exp(-np.maximum(x, 0)), 0.0)
+def r_ramp(x): return np.where(x > 0, x - 1 + np.exp(-np.maximum(x, 0)), 0.0)
+resp = [
+    lambda x, o: np.where(x > o, np.exp(-np.maximum(x - o, 0)), 0.0),
+    lambda x, o: g_step(x - o) - g_step(x - o - 0.6),
+    lambda x, o: g_step(x - o) - g_step(x - o - 1.5),
+    lambda x, o: r_ramp(x - o) - 2 * r_ramp(x - o - 1) + r_ramp(x - o - 2),
+    lambda x, o: g_step(x - o) - g_step(x - o - 0.4) + g_step(x - o - 0.9) - g_step(x - o - 1.3),
+]
+def y_lap(u):
+    out = np.zeros_like(u)
+    for k in range(4):
+        for i in range(5):
+            out += resp[i](u + k * PER, ORIG[i])
+    return out
 yv = y_conv(p)
-yl = g_step(p) - g_step(p - 1)
-def ez(x):
-    x = np.clip(x, 0, 1)
-    return (1 - np.cos(np.pi * x)) / 2
-aL = ez((t - RAMP["up0"]) / (RAMP["up1"] - RAMP["up0"])) - ez((t - RAMP["dn0"]) / (RAMP["dn1"] - RAMP["dn0"]))
-FB = 233.0                                   # the base pitch (about A#3): the whole voice stays above 200 Hz
+yl = y_lap(p)
+assert np.max(np.abs(yv - yl)) < 1e-6
+YM = float(np.max(yv))
+FB = 233.0                                   # the base pitch: the whole voice stays above 200 Hz
 def voice_from(yy, ratio):
-    f = FB * ratio * 2 ** (1.1 * yy)          # an octave and a bit over the full swing
+    f = FB * ratio * 2 ** (1.0 * yy / YM)     # an octave over the biggest bump
     ph = 2 * np.pi * np.cumsum(f) / SR
-    # make the total phase a whole number of turns so the loop closes without a click: a tiny extra frequency spread over the loop
     tot = ph[-1] + 2 * np.pi * f[-1] / SR
-    corr = (2 * np.pi * np.round(tot / (2 * np.pi)) - tot) / n
+    corr = (2 * np.pi * np.round(tot / (2 * np.pi)) - tot) / n   # a whole number of turns in the loop: no click at the seam
     ph = ph + corr * np.arange(n)
     return np.sin(ph) + 0.18 * np.sin(2 * ph)
-env = 0.7 + 0.3 * np.minimum(1.0, yv / 0.632)   # a steady level: the quiet stretch is not silent
-v1 = voice_from(yv, 1.0) * env * 0.07 / np.sqrt(1 + 0.5 * aL)
-v2 = voice_from(yl, 1.5) * (0.7 + 0.3 * np.minimum(1.0, yl / 0.632)) * aL * 0.05 / np.sqrt(1 + 0.5 * aL)
+env = 0.7 + 0.3 * np.minimum(1.0, yv / YM)
+v1 = voice_from(yv, 1.0) * env * 0.06
+v2 = voice_from(yl, 1.5) * env * 0.035
 for vv, gl, gr in [(v1, 0.97, 1.03), (v2, 1.1, 0.9)]:
     Vf = np.fft.rfft(vv)
     fr_ = np.fft.rfftfreq(n, 1 / SR)
@@ -93,6 +116,11 @@ for vv, gl, gr in [(v1, 0.97, 1.03), (v2, 1.1, 0.9)]:
     dry[0] += vv * gl
     dry[1] += vv * gr
     send += vv * 0.3
+
+# a soft music-box note whenever the walker meets an edge of a blue shape (the pitch is the shape: a pentatonic scale)
+NOTE = [659.26, 587.33, 523.25, 440.0, 392.0]
+for te, k in sched["EDGES"]:
+    place(te, music_box(NOTE[k], 0.7), 0.045, pan=(k - 2) * 0.25, wet=0.3)
 
 # ------------------------------------------------------------------ a soft bell at every change of caption
 for tc, kind, _sel in sched["cues"]:

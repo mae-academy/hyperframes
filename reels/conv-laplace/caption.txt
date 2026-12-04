@@ -1,16 +1,19 @@
-Convolution vs Laplace: One Integral, One Product 🔁
+Convolution vs Laplace: One Red Kernel, Five Blue Shapes 🔁
 
-Ever wonder why engineers swap a sliding integral for a simple multiplication?
+Ever wonder what convolution really does when the same kernel meets different signals?
 
 Here is how it unfolds step by step:
 
-1. Slide, multiply, integrate: a unit pulse x(t) and the flipped kernel h(t - tau) of an RC stage, h(t) = e^(-t). The shaded overlap area is the output y(t).
-2. The area peaks at t = 1, where y(1) = 1 - e^(-1), about 0.632, then it only decays.
-3. Laplace turns the integral into a product: Y(s) = X(s) times H(s), with X(s) = (1 - e^(-s))/s and H(s) = 1/(s + 1). No sliding, no area.
-4. Invert it and the dashed curve lands on the sliding area at every moment: the same y(t) from two routes.
+1. Impulse: a spike of area 1 leaves only the kernel itself, e^(-t). In the s-domain X(s) = 1, so Y(s) = 1/(s + 1).
+2. Narrow pulse: a quick, small bump. X(s) = (1 - e^(-0.6s))/s.
+3. Wide pulse: the output charges for longer before it decays. X(s) = (1 - e^(-1.5s))/s.
+4. Triangle: a smooth, delayed hump, every edge rounded. X(s) = (1 - e^(-s))^2 / s^2.
+5. Two pulses: two bumps add up, the second riding the first tail. A delay is just a factor e^(-0.9s).
 
-That is why transfer functions work in control and circuits: a convolution in time is just a multiplication in the s-domain, and the poles of H(s) tell you the whole response.
+In every case the purple overlap area from the sliding integral matches the dashed white curve you get by multiplying X(s) by H(s) = 1/(s + 1) and inverting: the two numbers on screen agree at every instant.
 
-Pop quiz: what happens to the peak if the pulse is 2 seconds wide instead of 1? 👇
+That is why engineers move to the s-domain: an integral that slides becomes a plain product.
+
+Pop quiz: what does the output look like if the red kernel decays twice as fast? 👇
 
 #convolution #laplacetransform #controlsystems #signalsandsystems #engineering
