@@ -50,10 +50,10 @@ const field = (t) => {
 
 // ------------------------------------------------------------------ the camera: four poses, never still
 const POSES = {
-  wide: [540, 710, 1.0], // [centre x, centre y (canvas px), zoom]: the motor and the scope
-  zoom: [540, 600, 1.5], // the motor
-  tip: [540, 600, 1.95], // the arrow tip and its trail
-  scope: [540, 985, 1.45], // the three currents
+  wide: [540, 650, 1.05], // [centre x, centre y (canvas px), zoom]: the motor and the scope, both in view
+  zoom: [540, 570, 1.4], // the motor
+  tip: [540, 570, 1.6], // the arrow tip, its trail and the three pulses added head to tail
+  scope: [540, 700, 1.2], // the three currents, with the motor still in view
 };
 const HOLDS = [
   ["wide", 0, 1.6],
@@ -264,10 +264,10 @@ function box({ id, cx, cy, w, h, size, color, html, cls = "", m = false, style =
 // ------------------------------------------------------------------ geometry (canvas pixels)
 const PA = [90, 330, 900, 760]; // the camera window (clipped)
 const PB = [90, 1110, 900, 150]; // the three readouts
-const MC = [540, 600]; // the centre of the motor in the world
-const RS = 230; // radius of the stator ring
+const MC = [540, 570]; // the centre of the motor in the world
+const RS = 190; // radius of the stator ring
 const ARW = 100; // pixels per unit of current / field
-const SCOPE = { y: 985, amp: 52, nowx: 760, pxs: 240 }; // the scrolling scope of the three currents
+const SCOPE = { y: 930, amp: 48, nowx: 760, pxs: 240 }; // the scrolling scope of the three currents
 const BN = { x: 130, y: 1450, w: 820, h: 96 };
 
 // ------------------------------------------------------------------ header and labels
@@ -279,9 +279,9 @@ ${box({ id: "wm", cx: 540, cy: 780, w: 1000, h: 160, size: 130, color: "rgba(255
 const lab = (id, cx, cy, w, size, tex, color = C.white, style = "") =>
   box({ id, cx, cy, w, h: 40, size, color, html: tx(tex), style });
 const labels = [
-  lab("lB", 240, 1138, 260, 22, it("FIELD LENGTH ") + "|\\vec B|", C.white),
-  lab("lPB", 540, 1138, 260, 22, it("LAG OF ") + "b:\\ \\varphi_b", C.white),
-  lab("lPC", 840, 1138, 260, 22, it("LAG OF ") + "c:\\ \\varphi_c", C.white),
+  lab("lB", 240, 1138, 290, 24, it("FIELD LENGTH ") + "|\\vec B|", C.white),
+  lab("lPB", 540, 1138, 290, 24, it("LAG OF ") + "b:\\ \\varphi_b", C.white),
+  lab("lPC", 840, 1138, 290, 24, it("LAG OF ") + "c:\\ \\varphi_c", C.white),
 ].join("\n");
 
 // ------------------------------------------------------------------ the captions of the five stages (the first is on screen in the first frame)
@@ -431,7 +431,7 @@ html,body{background:#0A0A10;width:${W}px;height:${H}px;overflow:hidden}
 #cv{position:absolute;left:0;top:0;width:${W}px;height:${H}px}
 #banner{position:absolute;left:${BN.x}px;top:${BN.y}px;width:${BN.w}px;height:${BN.h}px;border-radius:24px;background:rgba(255,0,68,.08);border:2px solid rgba(255,0,68,.55)}
 .ba{position:absolute;left:0;top:0;width:${BN.w - 4}px;height:${BN.h - 4}px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;white-space:nowrap}
-.ba .l1{font-size:26px;color:rgba(255,255,255,.88);line-height:1.15}
+.ba .l1{font-size:30px;color:rgba(255,255,255,.88);line-height:1.15}
 .ba .l2{font-size:38px;color:${C.red};line-height:1.15;margin-top:2px}
 `;
 

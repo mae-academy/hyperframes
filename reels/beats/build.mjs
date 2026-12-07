@@ -47,9 +47,9 @@ const env = (t) => 2 * Math.cos(theta(t) / 2);
 
 // ------------------------------------------------------------------ the camera: four poses, never still
 const POSES = {
-  wide: [540, 710, 1.0], // [centre x, centre y (canvas px), zoom]
-  phasor: [540, 560, 1.55],
-  scope: [620, 985, 1.5],
+  wide: [540, 663, 1.1], // [centre x, centre y (canvas px)], zoom: the arrows and the waves, both in view
+  phasor: [540, 540, 1.5],
+  scope: [610, 672, 1.12], // the waves, with the arrows still in view
 };
 const HOLDS = [
   ["wide", 0, 1.6],
@@ -240,9 +240,9 @@ function box({ id, cx, cy, w, h, size, color, html, cls = "", m = false, style =
 // ------------------------------------------------------------------ geometry (canvas pixels)
 const PA = [90, 330, 900, 760]; // the camera window (clipped)
 const PB = [90, 1110, 900, 150]; // the three readouts
-const MC = [540, 560]; // the centre of the arrow diagram in the world
+const MC = [540, 540]; // the centre of the arrow diagram in the world
 const ARW = 100; // pixels per unit of length
-const SCOPE = { y: 985, amp: 36, nowx: 760, pxs: 200 }; // the scrolling waves, 2 units = 72 px
+const SCOPE = { y: 900, amp: 36, nowx: 760, pxs: 200 }; // the scrolling waves, 2 units = 72 px
 const BN = { x: 130, y: 1450, w: 820, h: 96 };
 
 // ------------------------------------------------------------------ header and labels
@@ -254,9 +254,9 @@ ${box({ id: "wm", cx: 540, cy: 780, w: 1000, h: 160, size: 130, color: "rgba(255
 const lab = (id, cx, cy, w, size, tex, color = C.white, style = "") =>
   box({ id, cx, cy, w, h: 40, size, color, html: tx(tex), style });
 const labels = [
-  lab("lA", 240, 1138, 260, 22, it("RED: ") + "f_1", C.white),
-  lab("lBq", 540, 1138, 260, 22, it("BLUE: ") + "f_2", C.white),
-  lab("lG", 840, 1138, 260, 22, it("BEAT: ") + "f_b=f_2-f_1", C.white),
+  lab("lA", 240, 1138, 290, 24, it("RED: ") + "f_1", C.white),
+  lab("lBq", 540, 1138, 290, 24, it("BLUE: ") + "f_2", C.white),
+  lab("lG", 840, 1138, 290, 24, it("BEAT: ") + "f_b=f_2-f_1", C.white),
 ].join("\n");
 
 // ------------------------------------------------------------------ the captions of the four stages (the first is on screen in the first frame)
@@ -392,7 +392,7 @@ html,body{background:#0A0A10;width:${W}px;height:${H}px;overflow:hidden}
 #cv{position:absolute;left:0;top:0;width:${W}px;height:${H}px}
 #banner{position:absolute;left:${BN.x}px;top:${BN.y}px;width:${BN.w}px;height:${BN.h}px;border-radius:24px;background:rgba(255,0,68,.08);border:2px solid rgba(255,0,68,.55)}
 .ba{position:absolute;left:0;top:0;width:${BN.w - 4}px;height:${BN.h - 4}px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;white-space:nowrap}
-.ba .l1{font-size:26px;color:rgba(255,255,255,.88);line-height:1.15}
+.ba .l1{font-size:30px;color:rgba(255,255,255,.88);line-height:1.15}
 .ba .l2{font-size:38px;color:${C.red};line-height:1.15;margin-top:2px}
 `;
 

@@ -269,6 +269,18 @@
     return f < 0.5 ? lerpc(BLUE, PURPLE, f * 2) : lerpc(PURPLE, RED, (f - 0.5) * 2);
   };
 
+  const P_ = PLOT;
+  const DISP = (v) => 1 + 1.8 * Math.tanh((v - 1) / 1.8); // the vertical axis of the step plot: linear near 0..1.5, softly compressed beyond, so a growing oscillation stays on the chart
+  function tick(txt, x, y) {
+    ctx.save();
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = WHITE;
+    ctx.font = "22px KaTeX_Main";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(txt, x, y);
+    ctx.restore();
+  }
   function drawWorld(t, z) {
     const w1 = 1 / z; // one screen pixel in world units
     const cm_ = cam(t);
@@ -285,20 +297,20 @@
     // the right half plane (unstable) tinted red, the axes, the grid of integer lines
     ctx.save();
     ctx.fillStyle = "rgba(255,0,68,0.07)";
-    ctx.fillRect(SPL.x0, 330, 150, 460);
+    ctx.fillRect(SPL.x0, sy(1.95), SPL.sc * 1.2, SPL.sc * 3.9);
     ctx.restore();
     for (let s = -3; s <= 1; s++)
       line(
         [
-          [sx(s), sy(2.05)],
-          [sx(s), sy(-2.05)],
+          [sx(s), sy(1.95)],
+          [sx(s), sy(-1.95)],
         ],
         WHITE,
         1.5 * w1,
         0.1,
         0,
       );
-    for (let w = -2; w <= 2; w++)
+    for (let w = -1; w <= 1; w++)
       line(
         [
           [sx(-3.6), sy(w)],
@@ -321,8 +333,8 @@
     );
     line(
       [
-        [sx(0), sy(2.05)],
-        [sx(0), sy(-2.05)],
+        [sx(0), sy(1.95)],
+        [sx(0), sy(-1.95)],
       ],
       RED,
       4 * w1,
@@ -330,7 +342,12 @@
       10,
     );
     glyph("σ", sx(1.1), sy(0) - 22, 30, WHITE, 0.9);
-    glyph("jω", sx(0) + 30, sy(2.0), 30, WHITE, 0.9);
+    glyph("jω", sx(0) + 34, sy(1.82), 30, WHITE, 0.9);
+    // tick numbers on both axes (so the positions of the poles can be read)
+    for (let s = -3; s <= 1; s++) tick((s < 0 ? "−" : "") + Math.abs(s), sx(s), sy(0) + 24);
+    tick("1", sx(0) - 16, sy(1));
+    tick("−1", sx(0) - 20, sy(-1));
+    tick("2", P_.x0 - 18, P_.y0 - DISP(2) * P_.sc);
     // the whole locus (dashed), the part already travelled (bright), the starting poles (crosses)
     for (let k = 0; k < 3; k++) {
       line(
@@ -380,8 +397,8 @@
     ctx.clip();
     line(
       [
-        [P.x0, P.y0],
-        [P.x0 + P.w, P.y0],
+        [P.x0, P.y0 - DISP(0) * P.sc],
+        [P.x0 + P.w, P.y0 - DISP(0) * P.sc],
       ],
       WHITE,
       2 * w1,
@@ -413,13 +430,14 @@
     const pts = [];
     for (let n = 0; n <= NX; n++) {
       const tau = (n / NX) * P.T;
-      pts.push([P.x0 + (n / NX) * P.w, P.y0 - yStepRoots(K, rts, tau) * P.sc]);
+      pts.push([P.x0 + (n / NX) * P.w, P.y0 - DISP(yStepRoots(K, rts, tau)) * P.sc]);
     }
     line(pts, col, 5.5 * w1, 1, 12);
     ctx.restore();
     glyph("y", P.x0 + 16, P.top + 14, 28, WHITE, 0.9);
     glyph("t", P.x0 + P.w - 12, P.y0 + 18, 26, WHITE, 0.9);
-    glyph("1", P.x0 - 16, P.y0 - P.sc, 24, WHITE, 0.8);
+    tick("1", P.x0 - 18, P.y0 - P.sc);
+    tick("0", P.x0 - 18, P.y0 - DISP(0) * P.sc);
   }
 
   function drawNumbers(t) {

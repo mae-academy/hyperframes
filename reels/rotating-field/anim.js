@@ -281,7 +281,7 @@
       ctx.roundRect(-17, -40, 34, 80, 8);
       ctx.fill();
       ctx.restore();
-      glyph(["a", "b", "c"][k], cx + ux * (RS + 58), cy + uy * (RS + 58), 46, WHITE, 0.92);
+      glyph(["a", "b", "c"][k], cx + ux * (RS + 50), cy + uy * (RS + 50), 46, WHITE, 0.92);
     }
     // the path of the tip when the arrow is of full length, and its comet trail
     ctx.save();

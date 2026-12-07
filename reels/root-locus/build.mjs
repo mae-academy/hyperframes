@@ -98,10 +98,10 @@ const sigmaMax = (K) => Math.max(...rootsK(K).map((p) => p[0]));
 
 // ------------------------------------------------------------------ the camera: four poses, never still
 const POSES = {
-  wide: [540, 710, 1.0], // [centre x, centre y (canvas px), zoom]: the s-plane and the step response
-  splane: [544, 560, 1.45],
-  cross: [700, 560, 1.75], // the poles at the imaginary axis
-  step: [540, 990, 1.1], // the step response
+  wide: [540, 627, 1.15], // [centre x, centre y (canvas px), zoom]: the s-plane above, the step response below, both always in view
+  splane: [560, 600, 1.25],
+  cross: [660, 590, 1.3], // the poles at the imaginary axis
+  step: [540, 690, 1.2], // the step response
 };
 const HOLDS = [
   ["wide", 0, 1.2],
@@ -326,8 +326,8 @@ function box({ id, cx, cy, w, h, size, color, html, cls = "", m = false, style =
 // ------------------------------------------------------------------ geometry (canvas pixels)
 const PA = [90, 330, 900, 760]; // the camera window (clipped)
 const PB = [90, 1110, 900, 150]; // the three readouts
-const SPL = { x0: 700, y0: 560, sc: 120 }; // the s-plane: sigma = 0 at x0, omega = 0 at y0, 120 px a unit
-const PLOT = { x0: 130, w: 820, y0: 1045, sc: 55, T: 12, top: 905, h: 155 }; // the step response (tau in 0..12)
+const SPL = { x0: 680, y0: 500, sc: 95 }; // the s-plane: sigma = 0 at x0, omega = 0 at y0, 120 px a unit
+const PLOT = { x0: 130, w: 820, y0: 889, sc: 62, T: 12, top: 715, h: 224 }; // the step response (tau in 0..12)
 const BN = { x: 130, y: 1450, w: 820, h: 96 };
 
 // ------------------------------------------------------------------ header and labels
@@ -339,9 +339,9 @@ ${box({ id: "wm", cx: 540, cy: 780, w: 1000, h: 160, size: 130, color: "rgba(255
 const lab = (id, cx, cy, w, size, tex, color = C.white, style = "") =>
   box({ id, cx, cy, w, h: 40, size, color, html: tx(tex), style });
 const labels = [
-  lab("lK", 240, 1138, 260, 22, it("GAIN ") + "K", C.white),
-  lab("lSg", 540, 1138, 260, 22, it("RIGHTMOST POLE ") + "\\sigma", C.white),
-  lab("lMg", 840, 1138, 260, 22, it("GAIN MARGIN ") + "6/K", C.white),
+  lab("lK", 240, 1138, 290, 24, it("GAIN ") + "K", C.white),
+  lab("lSg", 540, 1138, 290, 24, it("RIGHTMOST POLE ") + "\\sigma", C.white),
+  lab("lMg", 840, 1138, 290, 24, it("GAIN MARGIN ") + "6/K", C.white),
 ].join("\n");
 
 // ------------------------------------------------------------------ the captions of the five stages (the first is on screen in the first frame)
@@ -480,7 +480,7 @@ html,body{background:#0A0A10;width:${W}px;height:${H}px;overflow:hidden}
 #cv{position:absolute;left:0;top:0;width:${W}px;height:${H}px}
 #banner{position:absolute;left:${BN.x}px;top:${BN.y}px;width:${BN.w}px;height:${BN.h}px;border-radius:24px;background:rgba(255,0,68,.08);border:2px solid rgba(255,0,68,.55)}
 .ba{position:absolute;left:0;top:0;width:${BN.w - 4}px;height:${BN.h - 4}px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;white-space:nowrap}
-.ba .l1{font-size:26px;color:rgba(255,255,255,.88);line-height:1.15}
+.ba .l1{font-size:30px;color:rgba(255,255,255,.88);line-height:1.15}
 .ba .l2{font-size:38px;color:${C.red};line-height:1.15;margin-top:2px}
 `;
 

@@ -17,7 +17,7 @@ html,body{background:#0A0A10;width:1080px;height:1920px;overflow:hidden}
 #cv{position:absolute;left:0;top:0;width:1080px;height:1920px}
 #banner{position:absolute;left:130px;top:1450px;width:820px;height:96px;border-radius:24px;background:rgba(255,0,68,.08);border:2px solid rgba(255,0,68,.55)}
 .ba{position:absolute;left:0;top:0;width:816px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;white-space:nowrap}
-.ba .l1{font-size:26px;color:rgba(255,255,255,.88);line-height:1.15}
+.ba .l1{font-size:30px;color:rgba(255,255,255,.88);line-height:1.15}
 .ba .l2{font-size:38px;color:#FF0044;line-height:1.15;margin-top:2px}
 </style>
 </head>
@@ -31,9 +31,9 @@ html,body{background:#0A0A10;width:1080px;height:1920px;overflow:hidden}
 <div class="panel" style="left:90px;top:330px;width:900px;height:760px"></div>
 <div class="panel" style="left:90px;top:1110px;width:900px;height:150px"></div>
 <canvas id="cv" data-layout-allow-overflow data-layout-ignore></canvas>
-<div id="lK" class="t "  style="left:110px;top:1118px;width:260px;height:40px;font-size:22px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">GAIN </span></span><span class="mord mathnormal" style="margin-right:0.07153em;">K</span></span></span></span></div>
-<div id="lSg" class="t "  style="left:410px;top:1118px;width:260px;height:40px;font-size:22px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">RIGHTMOST POLE </span></span><span class="mord mathnormal" style="margin-right:0.03588em;">σ</span></span></span></span></div>
-<div id="lMg" class="t "  style="left:710px;top:1118px;width:260px;height:40px;font-size:22px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord textit">GAIN MARGIN </span></span><span class="mord">6/</span><span class="mord mathnormal" style="margin-right:0.07153em;">K</span></span></span></span></div>
+<div id="lK" class="t "  style="left:95px;top:1118px;width:290px;height:40px;font-size:24px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">GAIN </span></span><span class="mord mathnormal" style="margin-right:0.07153em;">K</span></span></span></span></div>
+<div id="lSg" class="t "  style="left:395px;top:1118px;width:290px;height:40px;font-size:24px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">RIGHTMOST POLE </span></span><span class="mord mathnormal" style="margin-right:0.03588em;">σ</span></span></span></span></div>
+<div id="lMg" class="t "  style="left:695px;top:1118px;width:290px;height:40px;font-size:24px;color:#FFFFFF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord textit">GAIN MARGIN </span></span><span class="mord">6/</span><span class="mord mathnormal" style="margin-right:0.07153em;">K</span></span></span></span></div>
 <div id="c1" class="t " data-m="c1" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#FF0044;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">LOW GAIN: STABLE AND SMOOTH</span></span></span></span></span></div><div id="c2" class="t " data-m="c2" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">MORE GAIN: IT STARTS TO RING</span></span></span></span></span></div><div id="c3" class="t " data-m="c3" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#B026FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">K=6: IT NEVER SETTLES</span></span></span></span></span></div><div id="c4" class="t " data-m="c4" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#FF0044;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">TOO MUCH GAIN: IT BLOWS UP</span></span></span></span></span></div><div id="c5" class="t " data-m="c5" style="left:110px;top:1260px;width:860px;height:90px;font-size:40px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord textit">TURN IT DOWN: IT CALMS AGAIN</span></span></span></span></span></div>
 <div id="f1" class="t " data-m="f1" style="left:100px;top:1340px;width:880px;height:100px;font-size:46px;color:#0088FF;"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">L</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.3923em;vertical-align:-0.52em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8723em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">s</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">s</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">s</span><span class="mbin mtight">+</span><span class="mord mtight">2</span><span class="mclose mtight">)</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.07153em;">K</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.52em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></div><div id="f2" class="t " data-m="f2" style="left:100px;top:1340px;width:880px;height:100px;font-size:50px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">K</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span></div><div id="f3" class="t " data-m="f3" style="left:100px;top:1340px;width:880px;height:100px;font-size:50px;color:#0088FF;opacity:0"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">K</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">c</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">6</span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1017em;vertical-align:-0.1944em;"></span><span class="mord">±</span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">2</span></span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
 c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
@@ -56,7 +56,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script>
-window.__CFG = {"DUR":18,"KA":0.25,"KSEG":[[2,3.8,0.25,2.5],[5.2,7.6,2.5,6],[9.2,11.2,6,10],[12.6,16.2,10,0.25]],"KC":6,"KD":10,"SPL":{"x0":700,"y0":560,"sc":120},"PLOT":{"x0":130,"w":820,"y0":1045,"sc":55,"T":12,"top":905,"h":155},"POSES":{"wide":[540,710,1],"splane":[544,560,1.45],"cross":[700,560,1.75],"step":[540,990,1.1]},"HOLDS":[["wide",0,1.2],["splane",2.4,5.2],["cross",6.4,9.2],["step",10.4,12],["splane",13.2,15],["wide",16.2,18]],"MOVES":[["wide","splane",1.2,2.4,"ez"],["splane","cross",5.2,6.4,"ezE"],["cross","step",9.2,10.4,"ez"],["step","splane",12,13.2,"ezE"],["splane","wide",15,16.2,"ez"]],"DRIFT":{"ax":14,"fx":2,"px":0.6,"ay":10,"fy":3,"py":1.9,"az":0.03,"fz":2,"pz":2.6},"SWAPS":[[2.1,2],[7.6,3],[9.6,4],[14,5],[16.4,1]],"CUES":[[2.1,"click","#bn2"],[2.3,"snap","#c2"],[7.6,"click","#bn3"],[7.8,"snap","#c3"],[9.6,"click","#bn4"],[9.8,"snap","#c4"],[14,"click","#bn5"],[14.2,"snap","#c5"],[16.4,"click","#bn1"],[16.6,"snap","#c1"]],"PA":[90,330,900,760],"PB":[90,1110,900,150]};
+window.__CFG = {"DUR":18,"KA":0.25,"KSEG":[[2,3.8,0.25,2.5],[5.2,7.6,2.5,6],[9.2,11.2,6,10],[12.6,16.2,10,0.25]],"KC":6,"KD":10,"SPL":{"x0":680,"y0":500,"sc":95},"PLOT":{"x0":130,"w":820,"y0":889,"sc":62,"T":12,"top":715,"h":224},"POSES":{"wide":[540,627,1.15],"splane":[560,600,1.25],"cross":[660,590,1.3],"step":[540,690,1.2]},"HOLDS":[["wide",0,1.2],["splane",2.4,5.2],["cross",6.4,9.2],["step",10.4,12],["splane",13.2,15],["wide",16.2,18]],"MOVES":[["wide","splane",1.2,2.4,"ez"],["splane","cross",5.2,6.4,"ezE"],["cross","step",9.2,10.4,"ez"],["step","splane",12,13.2,"ezE"],["splane","wide",15,16.2,"ez"]],"DRIFT":{"ax":14,"fx":2,"px":0.6,"ay":10,"fy":3,"py":1.9,"az":0.03,"fz":2,"pz":2.6},"SWAPS":[[2.1,2],[7.6,3],[9.6,4],[14,5],[16.4,1]],"CUES":[[2.1,"click","#bn2"],[2.3,"snap","#c2"],[7.6,"click","#bn3"],[7.8,"snap","#c3"],[9.6,"click","#bn4"],[9.8,"snap","#c4"],[14,"click","#bn5"],[14.2,"snap","#c5"],[16.4,"click","#bn1"],[16.6,"snap","#c1"]],"PA":[90,330,900,760],"PB":[90,1110,900,150]};
 // Timeline for "ONE KNOB, STABLE OR NOT: THE ROOT LOCUS AND THE STEP RESPONSE" (18.0 s, a seamless loop).
 // The s-plane, the poles and the step response are drawn on a canvas from the time alone (hf-seek protocol) under a moving camera; the captions are GSAP.
 (function () {
@@ -328,6 +328,18 @@ window.__CFG = {"DUR":18,"KA":0.25,"KSEG":[[2,3.8,0.25,2.5],[5.2,7.6,2.5,6],[9.2
     return f < 0.5 ? lerpc(BLUE, PURPLE, f * 2) : lerpc(PURPLE, RED, (f - 0.5) * 2);
   };
 
+  const P_ = PLOT;
+  const DISP = (v) => 1 + 1.8 * Math.tanh((v - 1) / 1.8); // the vertical axis of the step plot: linear near 0..1.5, softly compressed beyond, so a growing oscillation stays on the chart
+  function tick(txt, x, y) {
+    ctx.save();
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = WHITE;
+    ctx.font = "22px KaTeX_Main";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(txt, x, y);
+    ctx.restore();
+  }
   function drawWorld(t, z) {
     const w1 = 1 / z; // one screen pixel in world units
     const cm_ = cam(t);
@@ -344,20 +356,20 @@ window.__CFG = {"DUR":18,"KA":0.25,"KSEG":[[2,3.8,0.25,2.5],[5.2,7.6,2.5,6],[9.2
     // the right half plane (unstable) tinted red, the axes, the grid of integer lines
     ctx.save();
     ctx.fillStyle = "rgba(255,0,68,0.07)";
-    ctx.fillRect(SPL.x0, 330, 150, 460);
+    ctx.fillRect(SPL.x0, sy(1.95), SPL.sc * 1.2, SPL.sc * 3.9);
     ctx.restore();
     for (let s = -3; s <= 1; s++)
       line(
         [
-          [sx(s), sy(2.05)],
-          [sx(s), sy(-2.05)],
+          [sx(s), sy(1.95)],
+          [sx(s), sy(-1.95)],
         ],
         WHITE,
         1.5 * w1,
         0.1,
         0,
       );
-    for (let w = -2; w <= 2; w++)
+    for (let w = -1; w <= 1; w++)
       line(
         [
           [sx(-3.6), sy(w)],
@@ -380,8 +392,8 @@ window.__CFG = {"DUR":18,"KA":0.25,"KSEG":[[2,3.8,0.25,2.5],[5.2,7.6,2.5,6],[9.2
     );
     line(
       [
-        [sx(0), sy(2.05)],
-        [sx(0), sy(-2.05)],
+        [sx(0), sy(1.95)],
+        [sx(0), sy(-1.95)],
       ],
       RED,
       4 * w1,
@@ -389,7 +401,12 @@ window.__CFG = {"DUR":18,"KA":0.25,"KSEG":[[2,3.8,0.25,2.5],[5.2,7.6,2.5,6],[9.2
       10,
     );
     glyph("σ", sx(1.1), sy(0) - 22, 30, WHITE, 0.9);
-    glyph("jω", sx(0) + 30, sy(2.0), 30, WHITE, 0.9);
+    glyph("jω", sx(0) + 34, sy(1.82), 30, WHITE, 0.9);
+    // tick numbers on both axes (so the positions of the poles can be read)
+    for (let s = -3; s <= 1; s++) tick((s < 0 ? "−" : "") + Math.abs(s), sx(s), sy(0) + 24);
+    tick("1", sx(0) - 16, sy(1));
+    tick("−1", sx(0) - 20, sy(-1));
+    tick("2", P_.x0 - 18, P_.y0 - DISP(2) * P_.sc);
     // the whole locus (dashed), the part already travelled (bright), the starting poles (crosses)
     for (let k = 0; k < 3; k++) {
       line(
@@ -439,8 +456,8 @@ window.__CFG = {"DUR":18,"KA":0.25,"KSEG":[[2,3.8,0.25,2.5],[5.2,7.6,2.5,6],[9.2
     ctx.clip();
     line(
       [
-        [P.x0, P.y0],
-        [P.x0 + P.w, P.y0],
+        [P.x0, P.y0 - DISP(0) * P.sc],
+        [P.x0 + P.w, P.y0 - DISP(0) * P.sc],
       ],
       WHITE,
       2 * w1,
@@ -472,13 +489,14 @@ window.__CFG = {"DUR":18,"KA":0.25,"KSEG":[[2,3.8,0.25,2.5],[5.2,7.6,2.5,6],[9.2
     const pts = [];
     for (let n = 0; n <= NX; n++) {
       const tau = (n / NX) * P.T;
-      pts.push([P.x0 + (n / NX) * P.w, P.y0 - yStepRoots(K, rts, tau) * P.sc]);
+      pts.push([P.x0 + (n / NX) * P.w, P.y0 - DISP(yStepRoots(K, rts, tau)) * P.sc]);
     }
     line(pts, col, 5.5 * w1, 1, 12);
     ctx.restore();
     glyph("y", P.x0 + 16, P.top + 14, 28, WHITE, 0.9);
     glyph("t", P.x0 + P.w - 12, P.y0 + 18, 26, WHITE, 0.9);
-    glyph("1", P.x0 - 16, P.y0 - P.sc, 24, WHITE, 0.8);
+    tick("1", P.x0 - 18, P.y0 - P.sc);
+    tick("0", P.x0 - 18, P.y0 - DISP(0) * P.sc);
   }
 
   function drawNumbers(t) {
