@@ -58,30 +58,25 @@ def bell(f0, length=1.4):
         s += a * np.sin(2 * np.pi * f0 * ratio_ * tt) * np.exp(-tt / tau)
     return s * np.minimum(1, tt / 0.003)
 
-# the continuous voice: the pitch follows the first null 1/tau of the spectrum; a second voice a fifth above fades in as the pulse is squeezed.
+# the continuous voices: the pitch follows the first null 1/tau of the spectra (about one octave over the loop), one voice for each pulse:
+# the rectangle (odd harmonics, 1/k), the triangle (odd harmonics, 1/k^2: softer), the gaussian (a pure sine): the smoother the pulse, the purer the tone.
 # tau(t) is the same knob as the page (sched.json).
-TA = sched["TA"]; TSEG = sched["TSEG"]
-def ez(x): return (1 - np.cos(np.pi * np.clip(x, 0, 1))) / 2
-def tauof(tt):
-    lv = np.full_like(tt, TA)
-    for t0, t1, a_, b_ in TSEG:
-        lg = np.log(a_) + (np.log(b_) - np.log(a_)) * ez((tt - t0) / (t1 - t0))
-        lv = np.where(tt >= t1, b_, np.where(tt > t0, np.exp(lg), lv))
-    return lv
-tau_t = tauof(t)
+TP = sched["TP"]
+tau_t = np.exp(TP["a"] + TP["b"] * np.sin(2 * np.pi * TP["n"] * t / DUR + TP["phi"]) + TP["c"] * np.sin(2 * np.pi * 2 * TP["n"] * t / DUR + TP["psi"]))
 FB = 233.0
-f1 = FB * 2 ** (0.4 * np.log2((1.0 / tau_t) / 0.5))     # the pitch follows the first null 1/tau (about 1.1 octaves over the loop)
-tense = np.clip(-np.log(tau_t) / 1.2, 0, 1)             # 0 for a pulse of one second or wider, 1 for the narrow pulse: the fifth above fades in with the spread
+f1 = FB * 2 ** (0.4 * np.log2((1.0 / tau_t) / 0.6))
 def phase_closed(f):
     ph = 2 * np.pi * np.cumsum(f) / SR
     tot = ph[-1] + 2 * np.pi * f[-1] / SR
     corr = (2 * np.pi * np.round(tot / (2 * np.pi)) - tot) / n   # a whole number of turns in the loop: no click at the seam
     return ph + corr * np.arange(n)
-ph1 = phase_closed(f1)
-ph2 = phase_closed(f1 * 1.5)
-v1 = (np.sin(ph1) + 0.16 * np.sin(2 * ph1)) * 0.06
-v2 = (np.sin(ph2) + 0.16 * np.sin(2 * ph2)) * 0.035 * (0.25 + 0.75 * tense)
-for vv, gl, gr in [(v1, 0.97, 1.03), (v2, 1.1, 0.9)]:
+phA = phase_closed(f1)
+phB = phase_closed(f1 * 1.5)
+phC = phase_closed(f1 * 2.0)
+vA = sum(np.sin(k * phA) / k for k in (1, 3, 5)) * 0.045
+vB = sum(np.sin(k * phB) / k ** 2 for k in (1, 3, 5)) * 0.04
+vC = np.sin(phC) * 0.03
+for vv, gl, gr in [(vA, 1.0, 1.0), (vB, 1.15, 0.85), (vC, 0.85, 1.15)]:
     Vf = np.fft.rfft(vv)
     fr_ = np.fft.rfftfreq(n, 1 / SR)
     vv = np.fft.irfft(Vf / (1 + (fr_ / 3500.0) ** 2), n)
@@ -89,7 +84,7 @@ for vv, gl, gr in [(v1, 0.97, 1.03), (v2, 1.1, 0.9)]:
     dry[1] += vv * gr
     send += vv * 0.3
 
-# a soft music-box note when the gain crosses 1 
+# a soft music-box note when the width crosses 0.5 s (low note) or 1.4 s (high note)
 NOTE = [440.0, 659.26]
 for te, k in sched["EDGES"]:
     place(te, music_box(NOTE[k], 0.7), 0.045, pan=(k - 0.5) * 0.5, wet=0.3)

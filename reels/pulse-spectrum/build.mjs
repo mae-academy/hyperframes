@@ -1,10 +1,13 @@
-// PULSE AND SPECTRUM: TIME AND FREQUENCY TRADE WIDTH (18.0 s, a seamless loop).
+// THREE PULSES, ONE LAW: TIME VS FREQUENCY (18.0 s, a seamless loop).
 //   node build.mjs  ->  index.html (GSAP from cdnjs) + dist/index.html (GSAP vendored, for offline render)
-// A rectangular pulse x(t) = 1 for |t| < tau/2 has the Fourier transform X(f) = tau sin(pi f tau) / (pi f tau). The width tau(t) breathes once per loop
-// (a smooth ease of ln tau, with holds): squeezed to 0.3 s, stretched to 2 s, back to 1 s. Squeeze the pulse and the spectrum spreads (first null at 1/tau, main
-// lobe 2/tau wide) and gets lower; stretch it and the spectrum narrows and grows. The film shows the invariants: width times first null = 1 for every tau, the area under
-// X(f) is x(0) = 1 (the peak tau falls as the lobe widens), and the energy is the same on both sides (Parseval, tau). The build asserts all of it numerically,
-// together with the scaling law X_(a tau)(f) = a X_tau(a f). The camera moves between three poses by sine and exponential eases and never stands still.
+// Three pulses of width tau, all with x(0) = 1, and their Fourier transforms (X(0) = tau for all of them):
+//   rectangle   x = 1 for |t| < tau/2           X(f) = tau sinc(tau f)
+//   triangle    x = 1 - |t|/tau for |t| < tau   X(f) = tau sinc(tau f)^2          (the rectangle convolved with itself, over tau: the spectrum is squared)
+//   gaussian    x = exp(-pi t^2 / tau^2)        X(f) = tau exp(-pi tau^2 f^2)
+// One width knob tau(t) breathes three times in the loop (ln tau is a sum of two sines, periodic by construction): all three pulses squeeze and stretch together
+// and each spectrum spreads and shrinks the opposite way. The build asserts the transforms against numerical integration, the nulls, the area under every
+// spectrum (x(0) = 1) and the energy (Parseval), the side-lobe levels (-13.3 dB for the rectangle, -26.5 dB for the triangle, none for the gaussian), the
+// triangle as a convolution, the scaling law X_(a tau)(f) = a X_tau(a f), and the camera (never still).
 import fs from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -19,54 +22,60 @@ const SPS = 720;
 const TAU2 = 2 * Math.PI;
 const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2; // C1 ease 0..1
 
-// ------------------------------------------------------------------ the width knob: 1 s, squeezed to 0.3 s, stretched to 2 s, back to 1 s (ln tau eased, holds between)
-const TA = 1.0,
-  TN = 0.3,
-  TW = 2.0;
-const TSEG = [
-  [2.0, 4.0, TA, TN],
-  [6.0, 9.0, TN, TW],
-  [11.4, 14.4, TW, TA],
-]; // [t0, t1, from, to]
-const tauOf = (t) => {
-  const x = ((t % DUR) + DUR) % DUR;
-  let level = TA;
-  for (const [t0, t1, a, b] of TSEG) {
-    if (x >= t1) level = b;
-    else if (x > t0)
-      return Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * ez((x - t0) / (t1 - t0)));
+// ------------------------------------------------------------------ the width knob: ln tau = a + b sin(3 w t + phi) + c sin(6 w t + psi), w = 2 pi / DUR: three breaths in the loop
+const TP = { a: -0.28, b: 0.85, c: 0.1, n: 3, phi: Math.PI - 0.45, psi: 0.5 };
+const tauOf = (t) =>
+  Math.exp(
+    TP.a +
+      TP.b * Math.sin((TAU2 * TP.n * t) / DUR + TP.phi) +
+      TP.c * Math.sin((TAU2 * 2 * TP.n * t) / DUR + TP.psi),
+  );
+
+// ------------------------------------------------------------------ the three pulses and their transforms (closed form), and numerical integration
+const SHAPES = ["rect", "tri", "gauss"];
+const sinc = (x) => (Math.abs(x) < 1e-12 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x));
+const xt = (shape, tau, t) =>
+  shape === "rect"
+    ? Math.abs(t) < tau / 2
+      ? 1
+      : 0
+    : shape === "tri"
+      ? Math.max(0, 1 - Math.abs(t) / tau)
+      : Math.exp((-Math.PI * t * t) / (tau * tau));
+const Xf = (shape, tau, f) =>
+  shape === "rect"
+    ? tau * sinc(tau * f)
+    : shape === "tri"
+      ? tau * sinc(tau * f) * sinc(tau * f)
+      : tau * Math.exp(-Math.PI * tau * tau * f * f);
+const support = (shape, tau) => (shape === "rect" ? tau / 2 : shape === "tri" ? tau : 6 * tau);
+const Xnum = (shape, tau, f, part = "re", n = 6000) => {
+  // the integral of x(t) e^(-j 2 pi f t) dt over the support (midpoint rule)
+  const h = support(shape, tau);
+  let s = 0;
+  for (let i = 0; i < n; i++) {
+    const t = -h + ((i + 0.5) * 2 * h) / n;
+    const a = TAU2 * f * t;
+    s += xt(shape, tau, t) * (part === "re" ? Math.cos(a) : Math.sin(a));
   }
-  return level;
+  return (s * 2 * h) / n;
 };
 
-// ------------------------------------------------------------------ the maths: the transform of the pulse, closed form against numerical integration
-const sinc = (x) => (Math.abs(x) < 1e-12 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x)); // sin(pi x) / (pi x)
-const Xf = (tau, f) => tau * sinc(tau * f);
-const XnumRe = (tau, f, n = 4000) => {
-  // the real part of the integral of e^(-j 2 pi f t) over |t| < tau/2 (midpoint rule); the imaginary part vanishes by symmetry
-  let s = 0;
-  for (let i = 0; i < n; i++) s += Math.cos(TAU2 * f * (-tau / 2 + ((i + 0.5) * tau) / n));
-  return (s * tau) / n;
-};
-const XnumIm = (tau, f, n = 4000) => {
-  let s = 0;
-  for (let i = 0; i < n; i++) s += Math.sin(TAU2 * f * (-tau / 2 + ((i + 0.5) * tau) / n));
-  return (s * tau) / n;
-};
-
-// ------------------------------------------------------------------ the camera: three poses, never still
+// ------------------------------------------------------------------ the camera: five poses, never still
 const POSES = {
-  wide: [540, 650, 1.05], // [centre x, centre y (canvas px), zoom]: the pulse above, its spectrum below, both in view
-  time: [480, 540, 1.25], // the pulse and the top of the spectrum
-  freq: [480, 760, 1.25], // the spectrum
+  wide: [540, 700, 1.0], // [centre x, centre y (canvas px), zoom]: three rows, pulse on the left and spectrum on the right, all in view
+  times: [350, 700, 1.3], // the three pulses
+  spectra: [740, 700, 1.3], // the three spectra
+  top: [540, 480, 1.12], // rectangle and triangle
+  bottom: [540, 900, 1.12], // triangle and gaussian
 };
 const HOLDS = [
   ["wide", 0, 1.2],
-  ["time", 2.4, 4.2],
-  ["freq", 5.4, 8.4],
-  ["wide", 9.6, 11.4],
-  ["time", 12.6, 14.8],
-  ["wide", 16.2, 18.0],
+  ["times", 2.2, 4.0],
+  ["spectra", 5.2, 8.0],
+  ["top", 9.2, 10.8],
+  ["bottom", 12.0, 13.8],
+  ["wide", 15.0, 18.0],
 ];
 const ezE = (x) => {
   // exponential in-out, renormalised to run exactly 0..1
@@ -76,11 +85,11 @@ const ezE = (x) => {
 };
 const EASE = { ez, ezE };
 const MOVES = [
-  ["wide", "time", 1.2, 2.4, "ez"],
-  ["time", "freq", 4.2, 5.4, "ezE"],
-  ["freq", "wide", 8.4, 9.6, "ez"],
-  ["wide", "time", 11.4, 12.6, "ezE"],
-  ["time", "wide", 14.8, 16.2, "ez"],
+  ["wide", "times", 1.2, 2.2, "ez"],
+  ["times", "spectra", 4.0, 5.2, "ezE"],
+  ["spectra", "top", 8.0, 9.2, "ez"],
+  ["top", "bottom", 10.8, 12.0, "ezE"],
+  ["bottom", "wide", 13.8, 15.0, "ez"],
 ];
 const baseCam = (t) => {
   const x = ((t % DUR) + DUR) % DUR;
@@ -102,14 +111,14 @@ const cam = (t) => {
   ];
 };
 
-// ------------------------------------------------------------------ the stages of the captions (by time)
+// ------------------------------------------------------------------ the stages of the captions (by time): each is a law that holds at every instant of the film
 const SWAPS = [
-  [2.1, 2],
-  [4.3, 3],
-  [7.6, 4],
-  [13.4, 5],
+  [3.5, 2],
+  [7.2, 3],
+  [10.8, 4],
+  [14.2, 5],
   [16.4, 1],
-]; // [time, caption id]: 2 while the pulse is squeezed, 3 at the narrowest, 4 while it is stretched, 5 on the way back, 1 once it is home
+]; // [time, caption id]; the last one returns to the first caption
 
 (function assertMath() {
   const fail = (m) => {
@@ -120,52 +129,97 @@ const SWAPS = [
   };
   let seed = 5;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-  // 1. the transform: closed form against numerical integration (real and imaginary parts), at random widths and frequencies
-  for (let q = 0; q < 200; q++) {
-    const tau = 0.25 + rnd() * 1.75,
-      f = (rnd() - 0.5) * 10;
-    near(
-      Xf(tau, f),
-      XnumRe(tau, f),
-      1e-6,
-      `X(f) closed form against the integral at tau = ${tau}, f = ${f}`,
-    );
-    near(XnumIm(tau, f), 0, 1e-9, "the imaginary part vanishes (even pulse)");
-  }
-  // 2. the nulls sit at k / tau, the main lobe is positive on |f| < 1 / tau and 2 / tau wide, the peak is X(0) = tau and nothing is higher
-  for (let q = 0; q < 100; q++) {
+  // 1. the transforms: closed form against numerical integration (real part; the imaginary part vanishes: even pulses)
+  for (const sh of SHAPES)
+    for (let q = 0; q < 80; q++) {
+      const tau = 0.25 + rnd() * 1.75,
+        f = (rnd() - 0.5) * 8;
+      near(
+        Xf(sh, tau, f),
+        Xnum(sh, tau, f),
+        1e-5,
+        `${sh}: X(f) against the integral at tau = ${tau}, f = ${f}`,
+      );
+      near(Xnum(sh, tau, f, "im"), 0, 1e-9, `${sh}: the imaginary part vanishes`);
+    }
+  // 2. peak X(0) = tau and nothing higher, nulls at k/tau (rectangle, triangle), the main lobe positive, no lobes for the gaussian
+  for (let q = 0; q < 60; q++) {
     const tau = 0.25 + rnd() * 1.75;
+    for (const sh of SHAPES) {
+      near(Xf(sh, tau, 0), tau, 1e-12, `${sh}: X(0) = tau`);
+      for (let i = 1; i < 800; i++)
+        if (!(Math.abs(Xf(sh, tau, (i * 5) / 800)) <= tau + 1e-12)) fail(`${sh}: the peak is X(0)`);
+    }
     for (let k = 1; k <= 6; k++)
-      near(Xf(tau, k / tau), 0, 1e-12, `null at ${k}/tau for tau = ${tau}`);
-    for (let i = -99; i <= 99; i++)
-      if (!(Xf(tau, i / 100 / tau) > 0)) fail("the main lobe is not positive for tau = " + tau);
-    near(Xf(tau, 0), tau, 1e-12, "X(0) = tau");
-    for (let i = 1; i < 2000; i++)
-      if (!(Math.abs(Xf(tau, (i * 5) / 2000)) <= tau + 1e-12)) fail("the peak is X(0)");
+      for (const sh of ["rect", "tri"])
+        near(Xf(sh, tau, k / tau), 0, 1e-12, `${sh}: null at ${k}/tau`);
+    let prev = Xf("gauss", tau, 0);
+    for (let i = 1; i < 500; i++) {
+      const v = Xf("gauss", tau, (i * 6) / 500 / tau);
+      if (!(v < prev && v > 0))
+        fail("the gaussian spectrum must fall monotonically and stay positive");
+      prev = v;
+    }
     near(tau * (1 / tau), 1, 1e-12, "width times first null is 1");
   }
-  // 3. the invariants: the area under X(f) is x(0) = 1 and the energy is tau (Parseval), both by integration over a very wide band
-  for (const tau of [0.3, 1.0, 2.0]) {
-    const F = 3000,
-      h = 0.004;
-    let area = 0,
-      energy = 0;
-    for (let f = -F + h / 2; f < F; f += h) {
-      const x = Xf(tau, f);
-      area += x * h;
-      energy += x * x * h;
+  // 3. the area under every spectrum is x(0) = 1 and the energy is the energy of the pulse (Parseval), by integration over a wide band
+  const energy = {
+    rect: (tau) => tau,
+    tri: (tau) => (2 * tau) / 3,
+    gauss: (tau) => tau / Math.SQRT2,
+  };
+  for (const tau of [0.3, 1.0, 1.9])
+    for (const sh of SHAPES) {
+      const F = sh === "rect" ? 3000 : sh === "tri" ? 400 : 12 / tau;
+      const h = sh === "gauss" ? 0.002 : 0.004;
+      let area = 0,
+        en = 0;
+      for (let f = -F + h / 2; f < F; f += h) {
+        const x = Xf(sh, tau, f);
+        area += x * h;
+        en += x * x * h;
+      }
+      near(area, 1, 2e-3, `${sh}: the area under X(f) is 1, tau = ${tau}`);
+      near(en, energy[sh](tau), 1e-3, `${sh}: Parseval, tau = ${tau}`);
     }
-    near(area, 1, 2e-3, "the area under X(f) is 1, tau = " + tau);
-    near(energy, tau, 1e-3, "Parseval: the energy of X(f) is tau, tau = " + tau);
+  // 4. the side lobes: the first side lobe of the rectangle is -13.3 dB, of the triangle -26.5 dB (the square), the gaussian has none
+  for (const tau of [0.4, 1.0, 1.7]) {
+    const lobe = (sh) => {
+      let m = 0;
+      for (let i = 0; i <= 2000; i++) m = Math.max(m, Math.abs(Xf(sh, tau, (1 + i / 2000) / tau)));
+      return 20 * Math.log10(m / tau);
+    };
+    near(lobe("rect"), -13.26, 5e-3, "the first side lobe of the rectangle is -13.3 dB");
+    near(lobe("tri"), -26.52, 5e-3, "the first side lobe of the triangle is -26.5 dB");
   }
-  // 4. the scaling law: squeezing time by a stretches frequency by a and scales the height by a
-  for (let q = 0; q < 200; q++) {
-    const tau = 0.3 + rnd() * 1.5,
-      a = 0.4 + rnd() * 1.6,
+  // 5. the triangle is the rectangle convolved with itself over tau, and its spectrum is the rectangle's squared over tau
+  for (let q = 0; q < 60; q++) {
+    const tau = 0.3 + rnd() * 1.6,
+      t = (rnd() - 0.5) * 2.4 * tau,
       f = (rnd() - 0.5) * 8;
-    near(Xf(a * tau, f), a * Xf(tau, a * f), 1e-12, "X_(a tau)(f) = a X_tau(a f)");
+    let conv = 0;
+    const n = 6000;
+    for (let i = 0; i < n; i++) {
+      const s = -tau / 2 + ((i + 0.5) * tau) / n;
+      conv += xt("rect", tau, s) * xt("rect", tau, t - s);
+    }
+    near((conv * tau) / n / tau, xt("tri", tau, t), 2e-3, "the triangle is (1/tau) rect * rect");
+    near(
+      Xf("tri", tau, f),
+      (Xf("rect", tau, f) * Xf("rect", tau, f)) / tau,
+      1e-12,
+      "X_tri = X_rect^2 / tau",
+    );
   }
-  // 5. the knob: closes with value and slope, holds are flat, the regime at every caption instant
+  // 6. the scaling law, for every shape
+  for (const sh of SHAPES)
+    for (let q = 0; q < 100; q++) {
+      const tau = 0.3 + rnd() * 1.5,
+        a = 0.4 + rnd() * 1.6,
+        f = (rnd() - 0.5) * 8;
+      near(Xf(sh, a * tau, f), a * Xf(sh, tau, a * f), 1e-12, `${sh}: X_(a tau)(f) = a X_tau(a f)`);
+    }
+  // 7. the width knob: periodic by construction (three whole breaths), same slope at both ends, range, speed, and the pictures fit their panels
   near(tauOf(0), tauOf(DUR), 1e-12, "tau closes");
   const eps = 1e-6;
   near(
@@ -174,31 +228,19 @@ const SWAPS = [
     1e-3,
     "tau has the same slope at both ends",
   );
-  near(tauOf(5), TN, 1e-12, "the narrow hold");
-  near(tauOf(10), TW, 1e-12, "the wide hold");
-  const regime = {
-    1: (T) => Math.abs(T - TA) < 0.12,
-    2: (T) => T < 0.95,
-    3: (T) => T < 0.95,
-    4: (T) => T > 1.1,
-    5: (T) => T < 1.3,
-  };
-  for (const [t, g] of SWAPS)
-    if (!regime[g](tauOf(t + 0.4)))
-      fail(`caption ${g} (settled, ${t + 0.4} s) does not match tau = ${tauOf(t + 0.4)}`);
-  for (let t = 0; t < DUR; t += 0.05) {
-    if (SWAPS.some(([ts]) => t >= ts && t <= ts + 0.5)) continue; // inside a crossfade
-    const g = SWAPS.reduce((k, [ts, gg]) => (t >= ts + 0.4 ? gg : k), 1);
-    const T = tauOf(t);
-    if (g === 1 && !(Math.abs(T - TA) < 0.12 || (t < 2.0 + 0.1 && T <= TA + 1e-9)))
-      fail(`caption 1 on screen at ${t} s with tau = ${T}`);
-    if ((g === 2 || g === 3) && !(T < 1 + 1e-9))
-      fail(`caption ${g} on screen at ${t} s with tau = ${T}`);
-    if (g === 3 && t > 4.9 && t < 5.9 && !(T < TN + 1e-6)) fail("caption 3 at the narrow hold");
-    if (g === 4 && !(T > 1.1)) fail(`caption 4 on screen at ${t} s with tau = ${T}`);
-    if (g === 5 && !(T < 1.3)) fail(`caption 5 on screen at ${t} s with tau = ${T}`);
+  let tmin = 1e9,
+    tmax = 0,
+    rmax = 0;
+  for (let i = 0; i <= DUR * 60; i++) {
+    const v = tauOf(i / 60);
+    tmin = Math.min(tmin, v);
+    tmax = Math.max(tmax, v);
+    rmax = Math.max(rmax, Math.abs(Math.log(tauOf((i + 1) / 60) / v)) * 60);
   }
-  // 6. the camera
+  if (!(tmin > 0.27 && tmax < 1.95)) fail(`tau leaves its range: ${tmin} .. ${tmax}`);
+  if (!(tmax / tmin > 5)) fail("the width does not breathe enough: " + tmax / tmin);
+  if (!(rmax > 0.8 && rmax < 2)) fail("the speed of ln tau is off: " + rmax);
+  // 8. the camera
   const c0 = cam(0),
     c1 = cam(DUR);
   c0.forEach((v, i) => near(v, c1[i], 1e-9, "the camera closes (" + i + ")"));
@@ -228,7 +270,7 @@ const SWAPS = [
   }
   if (!(vmin > 0.05)) fail("the camera is nearly still somewhere: " + vmin + " px per frame");
   if (!(vmax < 30)) fail("the camera moves too fast: " + vmax + " px per frame");
-  // 7. the caption schedule
+  // 9. the caption schedule
   for (const [sw] of SWAPS)
     if (Math.abs(sw * 10 - Math.round(sw * 10)) > 1e-9) fail("swap off the 0.1 s grid: " + sw);
   for (let s = 1; s < SWAPS.length; s++)
@@ -238,7 +280,13 @@ const SWAPS = [
   if (SWAPS[SWAPS.length - 1][0] > DUR - 0.8)
     fail("the last swap leaves no time to settle before the seam");
   console.log(
-    "maths ok: X(f) = tau sinc(pi f tau) equals the integral of the pulse (real and imaginary part, 200 random cases); nulls at k/tau (600 cases), main lobe positive and 2/tau wide, peak X(0) = tau; area under X(f) = 1 = x(0) and energy = tau (Parseval) at tau = 0.3, 1, 2; scaling X_(a tau)(f) = a X_tau(a f) (200 cases); the width knob closes (value and slope), the caption in force matches tau at every instant; the camera closes, flat holds, never slower than " +
+    "maths ok: rectangle, triangle and gaussian transforms equal the integrals (240 cases); nulls at k/tau, peak tau, gaussian monotone; area under every spectrum = 1 = x(0) and Parseval energies (tau 0.3, 1, 1.9); side lobes -13.3 dB (rectangle) and -26.5 dB (triangle); triangle = rect * rect / tau and X_tri = X_rect^2 / tau; scaling X_(a tau)(f) = a X_tau(a f) (300 cases); tau in " +
+      tmin.toFixed(2) +
+      " .. " +
+      tmax.toFixed(2) +
+      " s, three breaths, speed of ln tau up to " +
+      rmax.toFixed(2) +
+      " per s, closes with value and slope; the camera closes, flat holds, never slower than " +
       vmin.toFixed(2) +
       " px per frame nor faster than " +
       vmax.toFixed(1) +
@@ -270,14 +318,15 @@ function box({ id, cx, cy, w, h, size, color, html, cls = "", m = false, style =
 // ------------------------------------------------------------------ geometry (canvas pixels)
 const PA = [90, 330, 900, 760]; // the camera window (clipped)
 const PB = [90, 1110, 900, 150]; // the three readouts
-const TIME = { x0: 170, w: 760, y0: 520, sc: 130, per: 152, top: 372 }; // the pulse: t in -2.5 .. 2.5 s (152 px a second), height 1 = 130 px
-const FREQ = { x0: 170, w: 760, y0: 850, sc: 75, per: 76, top: 690 }; // the spectrum: f in -5 .. 5 Hz (76 px a hertz), X = 1 is 75 px
+const ROW = { top: [372, 592, 812], h: 200, base: 152 }; // three rows: the baseline of row k is top[k] + 152
+const TIME = { x0: 170, w: 330, per: 82.5, sc: 105 }; // the pulse, t in -2 .. 2 s (82.5 px a second), height 1 = 105 px
+const FREQ = { x0: 560, w: 370, per: 46.25, sc: 58 }; // the spectrum, f in -4 .. 4 Hz (46.25 px a hertz), X = 1 is 58 px
 const BN = { x: 130, y: 1450, w: 820, h: 96 };
 
 // ------------------------------------------------------------------ header and labels
 const header = `
-${box({ id: "h-title", cx: 540, cy: 180, w: 1020, h: 90, size: 54, color: C.red, html: tx("\\textbf{\\textit{TIME VS FREQUENCY}}"), style: "text-shadow:0 0 22px rgba(255,0,68,.35)" })}
-${box({ id: "h-sub", cx: 540, cy: 236, w: 1000, h: 50, size: 35, color: C.purple, html: tx(it("A PULSE AND ITS SPECTRUM")) })}
+${box({ id: "h-title", cx: 540, cy: 180, w: 1020, h: 90, size: 54, color: C.red, html: tx("\\textbf{\\textit{THREE PULSES, ONE LAW}}"), style: "text-shadow:0 0 22px rgba(255,0,68,.35)" })}
+${box({ id: "h-sub", cx: 540, cy: 236, w: 1000, h: 50, size: 35, color: C.purple, html: tx(it("WIDTH IN TIME VS WIDTH IN FREQUENCY")) })}
 <div id="h-rule" style="position:absolute;left:480px;top:274px;width:120px;height:3px;border-radius:2px;background:linear-gradient(90deg,${C.red},${C.purple},${C.blue})"></div>
 ${box({ id: "wm", cx: 540, cy: 780, w: 1000, h: 160, size: 130, color: "rgba(255,0,68,.12)", html: tx(it("@MAE.Academy")), cls: "wm" }).replace('class="t wm"', 'class="t wm" data-layout-ignore')}`;
 const lab = (id, cx, cy, w, size, tex, color = C.white, style = "") =>
@@ -285,7 +334,7 @@ const lab = (id, cx, cy, w, size, tex, color = C.white, style = "") =>
 const labels = [
   lab("lK", 240, 1138, 290, 24, it("PULSE WIDTH ") + "\\tau", C.white),
   lab("lSg", 540, 1138, 290, 24, it("FIRST NULL ") + "1/\\tau", C.white),
-  lab("lMg", 840, 1138, 290, 24, it("WIDTH ") + "\\times" + it(" NULL"), C.white),
+  lab("lMg", 840, 1138, 290, 24, it("AREA UNDER EACH ") + "X(f)", C.white),
 ].join("\n");
 
 // ------------------------------------------------------------------ the captions of the five stages (the first is on screen in the first frame)
@@ -321,29 +370,29 @@ const bn = (id, l1, l2, op) =>
   `<div id="${id}" class="ba" style="opacity:${op}"><div class="l1">${tx(l1)}</div><div class="l2">${tx(l2)}</div></div>`;
 const CAP = {
   1: {
-    c: [it("A PULSE AND ITS SPECTRUM"), C.red, 40],
+    c: [it("THREE PULSES, THREE SPECTRA"), C.red, 40],
     f: ["X(f)=\\int x(t)\\,e^{-j2\\pi ft}\\,dt", 50],
-    b: [it("THE FOURIER TRANSFORM OF A PULSE"), it("A MAIN LOBE AND SIDE LOBES")],
+    b: [it("RECTANGLE, TRIANGLE, GAUSSIAN"), it("ONE WIDTH KNOB FOR ALL THREE")],
   },
   2: {
-    c: [it("SQUEEZE IT: THE SPECTRUM SPREADS"), C.blue, 40],
+    c: [it("NARROW IN TIME, WIDE IN FREQUENCY"), C.blue, 40],
     f: ["\\tau\\downarrow\\ \\Rightarrow\\ \\tfrac{1}{\\tau}\\uparrow", 52],
-    b: [it("THE PULSE GETS NARROWER IN TIME"), it("THE MAIN LOBE GETS WIDER")],
+    b: [it("A SHORT PULSE NEEDS BANDWIDTH"), it("ALL THREE SPREAD TOGETHER")],
   },
   3: {
-    c: [it("NARROW IN TIME, WIDE IN FREQUENCY"), C.purple, 40],
-    f: ["\\tau=0.3\\ \\Rightarrow\\ \\tfrac{1}{\\tau}\\approx3.3", 50],
-    b: [it("THE SPECTRUM IS WIDE AND LOW"), it("BUT ITS AREA STAYS EXACTLY 1")],
+    c: [it("SMOOTHER PULSE, LOWER SIDE LOBES"), C.purple, 40],
+    f: ["X_{tri}=\\tfrac{X_{rect}^{2}}{\\tau}", 52],
+    b: [it("THE TRIANGLE IS RECT CONVOLVED WITH RECT"), it("SO ITS SPECTRUM IS SQUARED")],
   },
   4: {
-    c: [it("STRETCH IT: THE SPECTRUM SHRINKS"), C.red, 40],
-    f: ["\\tau\\uparrow\\ \\Rightarrow\\ \\tfrac{1}{\\tau}\\downarrow", 52],
-    b: [it("THE PULSE LASTS LONGER"), it("A TALLER, NARROWER SPECTRUM")],
+    c: [it("THE AREA UNDER EACH SPECTRUM IS 1"), C.red, 40],
+    f: ["\\int X(f)\\,df=x(0)=1", 50],
+    b: [it("THE PEAK OF EVERY PULSE IS 1"), it("SO EVERY SPECTRUM HAS AREA 1")],
   },
   5: {
-    c: [it("ALWAYS: WIDTH TIMES NULL IS 1"), C.blue, 40],
+    c: [it("WIDTH TIMES BANDWIDTH IS CONSTANT"), C.blue, 40],
     f: ["\\tau\\cdot\\tfrac{1}{\\tau}=1", 54],
-    b: [it("NARROW ONE AND THE OTHER WIDENS"), it("YOU CANNOT SQUEEZE BOTH")],
+    b: [it("SQUEEZE ONE SIDE AND THE OTHER WIDENS"), it("YOU CANNOT SQUEEZE BOTH")],
   },
 };
 const GS = [1, 2, 3, 4, 5];
@@ -361,18 +410,18 @@ for (const [t, g] of SWAPS) {
   CUES.push([Math.round((t + 0.2) * 10) / 10, "snap", "#c" + g]);
 }
 
-// ------------------------------------------------------------------ the music-box notes: when the width crosses 0.55 s (low note) and 1.5 s (high note)
+// ------------------------------------------------------------------ the music-box notes: when the width crosses 0.5 s (low note) and 1.4 s (high note)
 const EDGES = [];
 {
   const N = Math.round(DUR * SPS);
   const all = [];
-  for (const kc of [0.55, 1.5]) {
+  for (const kc of [0.5, 1.4]) {
     let prev = null;
     for (let i = 0; i <= N; i++) {
       const v = tauOf(i / SPS) - kc;
       if (prev !== null && prev * v < 0) {
         const r = prev / (prev - v);
-        all.push([(i - 1 + r) / SPS, kc === 1.5 ? 1 : 0]);
+        all.push([(i - 1 + r) / SPS, kc === 1.4 ? 1 : 0]);
       }
       prev = v;
     }
@@ -403,7 +452,7 @@ console.log("music-box notes at the width crossings: " + EDGES.length);
 fs.mkdirSync(new URL("./assets/", import.meta.url), { recursive: true });
 fs.writeFileSync(
   new URL("./assets/sched.json", import.meta.url),
-  JSON.stringify({ dur: DUR, TA, TSEG, EDGES, swaps: SWAPS, cues: CUES }),
+  JSON.stringify({ dur: DUR, TP, EDGES, swaps: SWAPS, cues: CUES }),
 );
 
 // ------------------------------------------------------------------ css
@@ -429,14 +478,14 @@ html,body{background:#0A0A10;width:${W}px;height:${H}px;overflow:hidden}
 `;
 
 const anim = fs.readFileSync(new URL("./anim.js", import.meta.url), "utf8");
-const CFG = { DUR, TA, TSEG, TIME, FREQ, POSES, HOLDS, MOVES, DRIFT, SWAPS, CUES, PA, PB };
+const CFG = { DUR, TP, ROW, TIME, FREQ, POSES, HOLDS, MOVES, DRIFT, SWAPS, CUES, PA, PB };
 function page(gsapSrc) {
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=${W}, height=${H}">
-<title>Pulse Spectrum</title>
+<title>Three Pulses</title>
 <style>${css}</style>
 </head>
 <body>

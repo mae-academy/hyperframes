@@ -1,8 +1,8 @@
-// Timeline for "WIDE OR NARROW, NOT BOTH: A PULSE AND ITS SPECTRUM" (18.0 s, a seamless loop).
+// Timeline for "THREE PULSES, ONE LAW" (18.0 s, a seamless loop).
 // The pulse x(t) and its spectrum X(f), the nulls and the 2/tau bracket are drawn on a canvas from the time alone (hf-seek protocol) under a moving camera; the captions are GSAP.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, TA, TSEG, TIME, FREQ, POSES, HOLDS, MOVES, DRIFT, SWAPS, PA } = CFG;
+  const { DUR, TP, ROW, TIME, FREQ, POSES, HOLDS, MOVES, DRIFT, SWAPS, PA } = CFG;
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
     tl.fromTo(target, from, Object.assign({ immediateRender: false }, to), at);
@@ -138,19 +138,28 @@
     return (g(u) - g(0)) / (g(1) - g(0));
   };
   const EASE = { ez, ezE };
-  const tauOf = (t) => {
-    const x = ((t % DUR) + DUR) % DUR;
-    let level = TA;
-    for (const [t0, t1, a, b] of TSEG) {
-      if (x >= t1) level = b;
-      else if (x > t0)
-        return Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * ez((x - t0) / (t1 - t0)));
-    }
-    return level;
-  };
+  const tauOf = (t) =>
+    Math.exp(
+      TP.a +
+        TP.b * Math.sin((TWO_PI * TP.n * t) / DUR + TP.phi) +
+        TP.c * Math.sin((TWO_PI * 2 * TP.n * t) / DUR + TP.psi),
+    );
   const sinc = (x) => (Math.abs(x) < 1e-12 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x));
-  const Xf = (tau, f) => tau * sinc(tau * f);
-
+  const SHAPES = ["rect", "tri", "gauss"];
+  const xt = (shape, tau, t) =>
+    shape === "rect"
+      ? Math.abs(t) < tau / 2
+        ? 1
+        : 0
+      : shape === "tri"
+        ? Math.max(0, 1 - Math.abs(t) / tau)
+        : Math.exp((-Math.PI * t * t) / (tau * tau));
+  const Xf = (shape, tau, f) =>
+    shape === "rect"
+      ? tau * sinc(tau * f)
+      : shape === "tri"
+        ? tau * sinc(tau * f) * sinc(tau * f)
+        : tau * Math.exp(-Math.PI * tau * tau * f * f);
   const baseCam = (t) => {
     const x = ((t % DUR) + DUR) % DUR;
     for (const [a, b, t0, t1, f] of MOVES)
@@ -170,54 +179,180 @@
     ];
   };
 
-  const tx_ = (t) => TIME.x0 + TIME.w / 2 + TIME.per * t; // pulse: time in seconds to canvas x
-  const ty_ = (v) => TIME.y0 - TIME.sc * v;
-  const fx_ = (f) => FREQ.x0 + FREQ.w / 2 + FREQ.per * f; // spectrum: frequency in hertz to canvas x
-  const fy_ = (v) => FREQ.y0 - FREQ.sc * v;
-  function tick(txt, x, y, color, a) {
+  const NAMES = [
+    ["rect", "sinc"],
+    ["triangle", "sinc · sinc"],
+    ["Gaussian", "Gaussian"],
+  ];
+  const tcx = TIME.x0 + TIME.w / 2; // centre of the pulse plot
+  const fcx = FREQ.x0 + FREQ.w / 2; // centre of the spectrum plot
+  function tick(txt, x, y, a) {
     ctx.save();
-    ctx.globalAlpha = a === undefined ? 0.75 : a;
-    ctx.fillStyle = color || WHITE;
+    ctx.globalAlpha = a === undefined ? 0.65 : a;
+    ctx.fillStyle = WHITE;
     ctx.font = "22px KaTeX_Main";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(txt, x, y);
     ctx.restore();
   }
-  function dim(xa, xb, y, color, w1, alpha) {
-    // a dimension line with end ticks
+  function drawRow(k, tau, w1) {
+    const top = ROW.top[k],
+      y0 = top + ROW.base;
+    const tX = (t) => tcx + TIME.per * t,
+      tY = (v) => y0 - TIME.sc * v;
+    const fX = (f) => fcx + FREQ.per * f,
+      fY = (v) => y0 - FREQ.sc * v;
+    const sh = SHAPES[k];
+    const xl = TIME.x0,
+      xr = TIME.x0 + TIME.w,
+      fl = FREQ.x0,
+      fr = FREQ.x0 + FREQ.w;
+    // grids and axes
+    for (let s = -2; s <= 2; s++)
+      line(
+        [
+          [tX(s), tY(1.1)],
+          [tX(s), y0 + 8],
+        ],
+        WHITE,
+        1.5 * w1,
+        s === 0 ? 0.28 : 0.09,
+        0,
+      );
+    for (let f = -4; f <= 4; f += 2)
+      line(
+        [
+          [fX(f), top + 24],
+          [fX(f), y0 + 8],
+        ],
+        WHITE,
+        1.5 * w1,
+        f === 0 ? 0.28 : 0.09,
+        0,
+      );
     line(
       [
-        [xa, y],
-        [xb, y],
+        [xl, y0],
+        [xr, y0],
       ],
-      color,
-      3 * w1,
-      alpha,
-      6,
+      WHITE,
+      2.5 * w1,
+      0.45,
+      0,
     );
     line(
       [
-        [xa, y - 9 * w1],
-        [xa, y + 9 * w1],
+        [fl, y0],
+        [fr, y0],
       ],
-      color,
-      3 * w1,
-      alpha,
-      6,
+      WHITE,
+      2.5 * w1,
+      0.45,
+      0,
     );
     line(
       [
-        [xb, y - 9 * w1],
-        [xb, y + 9 * w1],
+        [xl, tY(1)],
+        [xr, tY(1)],
       ],
-      color,
-      3 * w1,
-      alpha,
-      6,
+      WHITE,
+      1.5 * w1,
+      0.12,
+      0,
+      [8 * w1, 8 * w1],
     );
+    for (let s = -2; s <= 2; s++) tick(String(s).replace("-", "−"), tX(s), y0 + 26);
+    for (let f = -4; f <= 4; f += 2) tick(String(f).replace("-", "−"), fX(f), y0 + 26);
+    glyph(NAMES[k][0], xl + 12 + NAMES[k][0].length * 7, top + 14, 26, WHITE, 0.95);
+    glyph(NAMES[k][1], fl + 12 + NAMES[k][1].length * 7, top + 14, 26, WHITE, 0.95);
+    glyph("t", xr + 14, y0 - 16, 24, WHITE, 0.8);
+    glyph("f", fr + 14, y0 - 16, 24, WHITE, 0.8);
+    // the pulse x(t): the ghost of the 1 s pulse, the live pulse filled
+    const NT = 260;
+    const ghostT = [],
+      liveT = [];
+    for (let i = 0; i <= NT; i++) {
+      const t = -2 + (4 * i) / NT;
+      ghostT.push([tX(t), tY(xt(sh, 1, t))]);
+      liveT.push([tX(t), tY(xt(sh, tau, t))]);
+    }
+    if (sh === "rect") {
+      // keep the vertical edges sharp
+      const e = (tau0) => [
+        [tX(-2), tY(0)],
+        [tX(-tau0 / 2), tY(0)],
+        [tX(-tau0 / 2), tY(1)],
+        [tX(tau0 / 2), tY(1)],
+        [tX(tau0 / 2), tY(0)],
+        [tX(2), tY(0)],
+      ];
+      line(e(1), PURPLE, 2.5 * w1, 0.4, 0, [9 * w1, 9 * w1]);
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = BLUE;
+      ctx.fillRect(tX(-tau / 2), tY(1), TIME.per * tau, TIME.sc);
+      ctx.restore();
+      line(e(tau), BLUE, 6 * w1, 1, 12);
+    } else {
+      line(ghostT, PURPLE, 2.5 * w1, 0.4, 0, [9 * w1, 9 * w1]);
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = BLUE;
+      ctx.beginPath();
+      ctx.moveTo(liveT[0][0], y0);
+      for (const p of liveT) ctx.lineTo(p[0], p[1]);
+      ctx.lineTo(liveT[liveT.length - 1][0], y0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      line(liveT, BLUE, 6 * w1, 1, 12);
+    }
+    // the spectrum X(f): the ghost, the live curve, the main lobe filled, the markers at +-1/tau
+    const NF = 300;
+    const ghostF = [],
+      liveF = [],
+      lobe = [];
+    for (let i = 0; i <= NF; i++) {
+      const f = -4 + (8 * i) / NF;
+      ghostF.push([fX(f), fY(Xf(sh, 1, f))]);
+      liveF.push([fX(f), fY(Xf(sh, tau, f))]);
+      if (Math.abs(f) <= 1 / tau) lobe.push([fX(f), fY(Xf(sh, tau, f))]);
+    }
+    line(ghostF, PURPLE, 2.5 * w1, 0.4, 0, [9 * w1, 9 * w1]);
+    if (lobe.length > 2) {
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = PURPLE;
+      ctx.beginPath();
+      ctx.moveTo(lobe[0][0], y0);
+      for (const p of lobe) ctx.lineTo(p[0], p[1]);
+      ctx.lineTo(lobe[lobe.length - 1][0], y0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    line(liveF, PURPLE, 6 * w1, 1, 12);
+    const n = 1 / tau;
+    for (const sg of [-1, 1]) {
+      if (n <= 4.05) {
+        line(
+          [
+            [fX(sg * n), y0 - 3],
+            [fX(sg * n), top + 34],
+          ],
+          WHITE,
+          2 * w1,
+          0.3,
+          0,
+          [6 * w1, 7 * w1],
+        );
+        dot(fX(sg * n), fY(Xf(sh, tau, sg * n)), 8 * w1, WHITE, 1, 12);
+        if (sh !== "gauss") dot(fX(sg * n), y0, 4 * w1, RED, 1, 0);
+      }
+    }
+    dot(fX(0), fY(tau), 8 * w1, WHITE, 1, 12);
   }
-  const NF = 420;
   function drawWorld(t, z) {
     const w1 = 1 / z; // one screen pixel in world units
     const cm_ = cam(t);
@@ -228,174 +363,15 @@
     for (let gx = gx0; gx < cm_[0] + hx; gx += 60)
       for (let gy = gy0; gy < cm_[1] + hy; gy += 60) dot(gx, gy, 2.2 * w1, WHITE, 0.14, 0);
     const tau = tauOf(t);
-    const xl = TIME.x0,
-      xr = TIME.x0 + TIME.w;
-    // ---- the pulse x(t): axes, the ghost of the 1 s pulse, the live pulse (filled), its width
-    for (let s = -2; s <= 2; s++)
-      line(
-        [
-          [tx_(s), ty_(1.15)],
-          [tx_(s), ty_(0) + 8],
-        ],
-        WHITE,
-        1.5 * w1,
-        s === 0 ? 0.3 : 0.1,
-        0,
-      );
-    line(
-      [
-        [xl, ty_(0)],
-        [xr, ty_(0)],
-      ],
-      WHITE,
-      2.5 * w1,
-      0.45,
-      0,
-    );
-    line(
-      [
-        [xl, ty_(1)],
-        [xr, ty_(1)],
-      ],
-      WHITE,
-      1.5 * w1,
-      0.12,
-      0,
-      [8 * w1, 8 * w1],
-    );
-    for (let s = -2; s <= 2; s++)
-      tick(String(s).replace("-", "−"), tx_(s), ty_(0) + 26, WHITE, 0.6);
-    tick("1", xl - 22, ty_(1), WHITE, 0.6);
-    tick("0", xl - 22, ty_(0), WHITE, 0.6);
-    glyph("x(t)", xl + 36, TIME.top + 12, 28, WHITE, 0.9);
-    glyph("t", xr + 24, ty_(0), 28, WHITE, 0.9);
-    line(
-      [
-        [tx_(-2.5), ty_(0)],
-        [tx_(-TA / 2), ty_(0)],
-        [tx_(-TA / 2), ty_(1)],
-        [tx_(TA / 2), ty_(1)],
-        [tx_(TA / 2), ty_(0)],
-        [tx_(2.5), ty_(0)],
-      ],
-      PURPLE,
-      2.5 * w1,
-      0.4,
-      0,
-      [9 * w1, 9 * w1],
-    );
-    ctx.save();
-    ctx.globalAlpha = 0.2;
-    ctx.fillStyle = BLUE;
-    ctx.fillRect(tx_(-tau / 2), ty_(1), TIME.per * tau, TIME.sc);
-    ctx.restore();
-    line(
-      [
-        [tx_(-2.5), ty_(0)],
-        [tx_(-tau / 2), ty_(0)],
-        [tx_(-tau / 2), ty_(1)],
-        [tx_(tau / 2), ty_(1)],
-        [tx_(tau / 2), ty_(0)],
-        [tx_(2.5), ty_(0)],
-      ],
-      BLUE,
-      6 * w1,
-      1,
-      12,
-    );
-    dim(tx_(-tau / 2), tx_(tau / 2), ty_(1) - 26, WHITE, w1, 0.75);
-    glyph("τ", tx_(0), ty_(1) - 52, 30, WHITE, 0.95);
-    // ---- the spectrum X(f): axes, the ghost of the 1 s spectrum, the live spectrum, the main lobe filled, the nulls and the 2/tau bracket
-    for (let f = -4; f <= 4; f += 2)
-      line(
-        [
-          [fx_(f), fy_(2.05)],
-          [fx_(f), fy_(0) + 40],
-        ],
-        WHITE,
-        1.5 * w1,
-        f === 0 ? 0.3 : 0.1,
-        0,
-      );
-    line(
-      [
-        [xl, fy_(0)],
-        [xr, fy_(0)],
-      ],
-      WHITE,
-      2.5 * w1,
-      0.45,
-      0,
-    );
-    line(
-      [
-        [xl, fy_(1)],
-        [xr, fy_(1)],
-      ],
-      WHITE,
-      1.5 * w1,
-      0.12,
-      0,
-      [8 * w1, 8 * w1],
-    );
-    for (let f = -4; f <= 4; f += 2)
-      tick(String(f).replace("-", "−"), fx_(f), fy_(0) + 62, WHITE, 0.6);
-    tick("1", xl - 22, fy_(1), WHITE, 0.6);
-    tick("2", xl - 22, fy_(2), WHITE, 0.6);
-    tick("0", xl - 22, fy_(0), WHITE, 0.6);
-    glyph("X(f)", xl + 40, FREQ.top - 2, 28, WHITE, 0.9);
-    glyph("f", xr + 24, fy_(0), 28, WHITE, 0.9);
-    const ghost = [];
-    const live = [];
-    const lobe = [];
-    for (let i = 0; i <= NF; i++) {
-      const f = -5 + (10 * i) / NF;
-      ghost.push([fx_(f), fy_(Xf(TA, f))]);
-      live.push([fx_(f), fy_(Xf(tau, f))]);
-      if (Math.abs(f) <= 1 / tau) lobe.push([fx_(f), fy_(Xf(tau, f))]);
-    }
-    line(ghost, PURPLE, 2.5 * w1, 0.4, 0, [9 * w1, 9 * w1]);
-    if (lobe.length > 2) {
-      ctx.save();
-      ctx.globalAlpha = 0.2;
-      ctx.fillStyle = PURPLE;
-      ctx.beginPath();
-      ctx.moveTo(lobe[0][0], fy_(0));
-      for (const p of lobe) ctx.lineTo(p[0], p[1]);
-      ctx.lineTo(lobe[lobe.length - 1][0], fy_(0));
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-    line(live, PURPLE, 6 * w1, 1, 12);
-    const n = 1 / tau;
-    for (const sgn of [-1, 1]) {
-      line(
-        [
-          [fx_(sgn * n), fy_(0) - 26 * w1],
-          [fx_(sgn * n), FREQ.top - 22],
-        ],
-        WHITE,
-        2 * w1,
-        0.35,
-        0,
-        [6 * w1, 7 * w1],
-      );
-      dot(fx_(sgn * n), fy_(0), 9 * w1, WHITE, 1, 14);
-      dot(fx_(sgn * n), fy_(0), 4.5 * w1, RED, 1, 0);
-    }
-    dim(fx_(-n), fx_(n), FREQ.top - 22, WHITE, w1, 0.75);
-    glyph("2/τ", fx_(0), FREQ.top - 48, 28, WHITE, 0.95);
-    dot(fx_(0), fy_(tau), 8 * w1, WHITE, 1, 12);
+    for (let k = 0; k < 3; k++) drawRow(k, tau, w1);
   }
 
   function drawNumbers(t) {
     const tau = tauOf(t);
     numText(tau.toFixed(2), "s", 240, 1200, 46, WHITE, 1);
     numText((1 / tau).toFixed(2), "Hz", 540, 1200, 46, PURPLE, 1);
-    numText((tau * (1 / tau)).toFixed(2), "", 840, 1200, 46, WHITE, 1);
+    numText((1).toFixed(2), "", 840, 1200, 46, WHITE, 1);
   }
-
   function draw(t) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, 1080, 1920);

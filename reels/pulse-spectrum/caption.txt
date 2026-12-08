@@ -1,16 +1,16 @@
-Time vs frequency: squeeze a pulse and its spectrum spreads 📡
+Three pulses, one law: narrow in time, wide in frequency 📡
 
-Ever wonder why a very short pulse needs a very wide bandwidth, and why you can never make both narrow at once?
+Ever wonder why a very short pulse needs so much bandwidth, and why a smoother pulse leaks less into its neighbours?
 
 Here is how it unfolds step by step:
-1. A rectangular pulse of width 1 s has a spectrum with a main lobe and side lobes. The first null sits at 1 Hz.
-2. Squeeze the pulse: as the width falls, the main lobe gets wider and lower.
-3. At a width of 0.3 s the first null is at 3.3 Hz. The spectrum is wide and low, but the area under it stays exactly 1.
-4. Stretch the pulse to 2 s: the spectrum shrinks to a first null at 0.5 Hz and gets taller and narrower.
-5. Whatever the width, the width times the first null is always 1, so you cannot squeeze both sides at once.
+1. Three pulses, three spectra: a rectangle, a triangle and a Gaussian share one width knob. Their spectra are a sinc, a sinc times a sinc, and a Gaussian.
+2. Narrow in time, wide in frequency: squeeze the pulses and all three spectra spread out together, with the first null at 1 over the width.
+3. Smoother pulse, lower side lobes: the triangle is a rectangle convolved with itself, so its spectrum is the rectangle's squared. The first side lobe drops from about -13 dB to about -26 dB, and the Gaussian has none.
+4. The peak of every pulse is 1, so the area under every spectrum is exactly 1, however wide or narrow it gets.
+5. Width times bandwidth stays constant: you cannot squeeze both sides at once.
 
-This is the Fourier transform in one picture, and it is why radar and communication pulses trade duration against bandwidth.
+This is why pulse shaping and window functions matter in radar, communications and spectrum analysis.
 
-Pop quiz: if you shorten a pulse from 1 ms to 0.1 ms, where does its first null move to? 👇
+Pop quiz: which of the three pulses would you pick to keep a radar spectrum clean, and why? 👇
 
 #signalsandsystems #fouriertransform #bandwidth #engineering #mechatronics
