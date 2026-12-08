@@ -1,0 +1,16 @@
+Time vs frequency: squeeze a pulse and its spectrum spreads 📡
+
+Ever wonder why a very short pulse needs a very wide bandwidth, and why you can never make both narrow at once?
+
+Here is how it unfolds step by step:
+1. A rectangular pulse of width 1 s has a spectrum with a main lobe and side lobes. The first null sits at 1 Hz.
+2. Squeeze the pulse: as the width falls, the main lobe gets wider and lower.
+3. At a width of 0.3 s the first null is at 3.3 Hz. The spectrum is wide and low, but the area under it stays exactly 1.
+4. Stretch the pulse to 2 s: the spectrum shrinks to a first null at 0.5 Hz and gets taller and narrower.
+5. Whatever the width, the width times the first null is always 1, so you cannot squeeze both sides at once.
+
+This is the Fourier transform in one picture, and it is why radar and communication pulses trade duration against bandwidth.
+
+Pop quiz: if you shorten a pulse from 1 ms to 0.1 ms, where does its first null move to? 👇
+
+#signalsandsystems #fouriertransform #bandwidth #engineering #mechatronics
