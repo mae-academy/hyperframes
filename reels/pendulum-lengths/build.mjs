@@ -95,9 +95,9 @@ const STEP0 = 5.2,
 // ------------------------------------------------------------------ the camera: six poses, never still
 const POSES = {
   wide: [540, 700, 1.0], // [centre x, centre y (canvas px), zoom]: the beam, all eight strings and bobs
-  bobs: [540, 900, 1.2], // the row of bobs
-  left: [380, 700, 1.4], // the long pendulums
-  right: [760, 760, 1.4], // the short pendulums
+  bobs: [540, 880, 1.08], // the row of bobs
+  left: [420, 700, 1.15], // the long pendulums
+  right: [700, 740, 1.15], // the short pendulums
 };
 const HOLDS = [
   ["wide", 0, 1.2],
