@@ -2,7 +2,7 @@
 // The tone, its window, the periodic repeat and the DFT bars are drawn on a canvas from the time alone (hf-seek protocol) under a moving camera; the captions are GSAP.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, N, NK, CM, BM, GHOST, POSES, HOLDS, MOVES, DRIFT, SWAPS, PA, FLOOR } = CFG;
+  const { DUR, N, NK, CPER, BM, GHOST, POSES, HOLDS, MOVES, DRIFT, SWAPS, PA, FLOOR } = CFG;
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
     tl.fromTo(target, from, Object.assign({ immediateRender: false }, to), at);
@@ -168,7 +168,7 @@
       if (x >= a && x < b) return v0 + (v1 - v0) * ez((x - a) / (b - a));
     return rest(x);
   };
-  const cOf = (t) => seg(CM, t, (x) => (x < CM[0][0] ? 4 : x < CM[1][0] ? 4.5 : 4));
+  const cOf = (t) => 4.5 - 0.5 * Math.cos((TWO_PI * t) / CPER);
   const bOf = (t) => seg(BM, t, (x) => (x < BM[0][0] ? 0 : x < BM[1][0] ? 1 : 0));
   const wn = (n, b) => 1 - b / 2 - (b / 2) * Math.cos((TWO_PI * n) / N);
   // spectrum in dB (same as the build): 2|X_k| / sum(w)

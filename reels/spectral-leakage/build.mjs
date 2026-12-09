@@ -22,10 +22,7 @@ const wrap = (t) => ((t % DUR) + DUR) % DUR;
 // ------------------------------------------------------------------ the maths: tone, window, DFT
 const N = 32,
   NK = 17; // samples, bins shown (0..16)
-const CM = [
-  [1.2, 4.0, 4, 4.5],
-  [14.8, 16.4, 4.5, 4],
-]; // c(t): [from, to, c0, c1] eased moves; c = 4 elsewhere at the ends, 4.5 between
+const CPER = 9; // c(t) = 4.5 - 0.5 cos(2 pi t / 9): the tone slides between bin 4 and bin 5 twice in the film, whole cycles at t = 0, 4.5, 9, 13.5, 18
 const BM = [
   [9.8, 12.6, 0, 1],
   [14.8, 16.4, 1, 0],
@@ -37,7 +34,7 @@ const seg = (M, t, rest) => {
   }
   return rest(x);
 };
-const cOf = (t) => seg(CM, t, (x) => (x < CM[0][0] ? 4 : x < CM[1][0] ? 4.5 : 4));
+const cOf = (t) => 4.5 - 0.5 * Math.cos((TAU2 * t) / CPER);
 const bOf = (t) => seg(BM, t, (x) => (x < BM[0][0] ? 0 : x < BM[1][0] ? 1 : 0));
 const win = (n, b) => 1 - b / 2 - (b / 2) * Math.cos((TAU2 * n) / N); // (1-b) + b*hann
 const dft = (c, b) => {
@@ -226,7 +223,7 @@ const cam = (t) => {
 
 // ------------------------------------------------------------------ the stages: caption ids by time
 const SWAPS = [
-  [2.0, 2],
+  [1.2, 2],
   [5.4, 3],
   [9.4, 4],
   [14.8, 1],
@@ -278,23 +275,24 @@ const GHOST = [5.6, 14.4]; // the periodic repeat of the window (ghost copies an
   if (SWAPS[SWAPS.length - 1][0] > DUR - 0.8) fail("the last swap leaves no time to settle");
   // the captions tell the truth about what is on screen
   const sw = Object.fromEntries(SWAPS.map(([t, g]) => [g, t]));
-  // caption 2 (the line smears): from its settled time to the next swap c is not whole and the far leak is visible
-  for (let t = sw[2] + 0.4; t < sw[3]; t += 0.05) {
-    if (!(cOf(t) > 4.05)) fail("caption 2 needs c above 4 at " + t);
-    if (!(farLeak(cOf(t), bOf(t)) > -60)) fail("caption 2: no visible leak at " + t);
-  }
-  // caption 3 (the ends do not meet): the repeat is on screen, beta is still 0 and the jump is 2
+  // caption 2 (between bins the line smears): the sweep passes a half-integer c inside its stretch, where the far leak is large
+  let peak2 = -300;
+  for (let t = sw[2] + 0.4; t < sw[3]; t += 0.05) peak2 = Math.max(peak2, farLeak(cOf(t), bOf(t)));
+  if (!(peak2 > -22)) fail("caption 2 never shows a real smear: " + peak2);
+  // caption 3 (the ends do not meet): the repeat is on screen, beta is still 0 and the jump reaches 2 inside the stretch
   if (!(GHOST[0] >= sw[3] + 0.2 - 1e-9)) fail("the repeat must start after caption 3");
+  let jm = 0;
   for (let t = sw[3] + 0.4; t < sw[4]; t += 0.05) {
-    if (!(bOf(t) === 0 && Math.abs(jumpOf(cOf(t), 0) - 2) < 1e-9))
-      fail("caption 3: jump not 2 at " + t);
+    if (!(bOf(t) === 0)) fail("caption 3: beta must be 0 at " + t);
+    jm = Math.max(jm, jumpOf(cOf(t), 0));
   }
+  if (!(jm > 1.9)) fail("caption 3: the jump never gets large: " + jm);
   // caption 4 (the taper): beta rises to 1 and the jump goes to 0 under it; the far leak falls
   if (!(BM[0][0] >= sw[4] + 0.4 && BM[0][1] <= sw[1])) fail("the taper must sit under caption 4");
   for (let t = BM[0][1]; t < sw[1]; t += 0.05)
     if (!(bOf(t) === 1 && jumpOf(cOf(t), 1) < 1e-9)) fail("caption 4: fully tapered at " + t);
   // the return (c and beta back) happens under caption 1, which is neutral (true for any c and beta)
-  if (!(CM[1][0] >= sw[1] && BM[1][0] >= sw[1])) fail("the reset must happen under caption 1");
+  if (!(BM[1][0] >= sw[1])) fail("the reset must happen under caption 1");
   if (!(GHOST[1] <= sw[1])) fail("the repeat must go before the reset");
   console.log(
     "film ok: camera closes and is never still (" +
@@ -378,17 +376,17 @@ const bn = (id, l1, l2, op) =>
   `<div id="${id}" class="ba" style="opacity:${op}"><div class="l1">${tx(l1)}</div><div class="l2">${tx(l2)}</div></div>`;
 const CAP = {
   1: {
-    c: [it("A TONE, 32 SAMPLES, ITS SPECTRUM"), C.red, 36],
+    c: [it("WHY DOES ONE PURE TONE SMEAR?"), C.red, 38],
     f: ["X_k=\\sum_{n=0}^{N-1}x_n\\,w_n\\,e^{-j2\\pi kn/N}", 50],
-    b: [it("32 SAMPLES OF A TONE IN A WINDOW"), it("THE DFT SHOWS WHERE ITS ENERGY SITS")],
+    b: [it("ONE PURE TONE, 32 SAMPLES"), it("WATCH ITS SINGLE LINE BREAK APART")],
   },
   2: {
-    c: [it("NOT WHOLE CYCLES: THE LINE SMEARS"), C.blue, 36],
-    f: ["x_n=\\cos\\dfrac{2\\pi c\\,n}{N},\\ \\ c=4\\to 4.5", 48],
-    b: [it("THE TONE FALLS BETWEEN TWO BINS"), it("ITS ENERGY SPILLS INTO EVERY BIN")],
+    c: [it("BETWEEN TWO BINS THE LINE SMEARS"), C.blue, 36],
+    f: ["x_n=\\cos\\dfrac{2\\pi c\\,n}{N},\\ \\ 4\\le c\\le 5", 48],
+    b: [it("THE LINE SLIDES FROM BIN 4 TO BIN 5"), it("IN BETWEEN IT SPILLS INTO EVERY BIN")],
   },
   3: {
-    c: [it("THE ENDS OF THE WINDOW DO NOT MEET"), C.purple, 36],
+    c: [it("THE ENDS OF THE WINDOW MISS EACH OTHER"), C.purple, 36],
     f: ["x_N-x_0=\\cos 2\\pi c-1", 52],
     b: [it("THE WINDOW REPEATS END TO END"), it("THE JUMP AT THE JOIN IS THE LEAK")],
   },
@@ -414,22 +412,14 @@ for (const [t, g] of SWAPS) {
 }
 // the notes of the sound, each tied to something visible: the line reaching c = 4.25 and 4.5 (and the way back), the camera reaching each end of the
 // window (the jump), and the taper at half way
-const crossing = (f, lo, hi, v) => {
-  for (let t = lo; t < hi; t += 0.001) {
-    const a = f(t) - v,
-      b = f(t + 0.001) - v;
-    if (a * b <= 0) return Math.round(t * 100) / 100;
-  }
-  throw new Error("no crossing");
-};
 const NOTES = [
-  [crossing(cOf, 1.2, 4.0, 4.25), 0],
-  [CM[0][1], 1],
-  [6.2, 2],
-  [8.4, 3],
-  [crossing(bOf, 9.8, 12.6, 0.5), 4],
-  [crossing(cOf, 14.8, 16.4, 4.25), 5],
-  [CM[1][1], 6],
+  [2.25, 3], // c = 4.5 (worst smear)
+  [4.5, 1], // c = 5 (clean line)
+  [6.75, 3],
+  [9.0, 1], // c = 4
+  [11.25, 3],
+  [13.5, 1],
+  [15.75, 3],
 ];
 {
   const bells = CUES.map((c) => c[0]);
@@ -483,7 +473,7 @@ html,body{background:#0A0A10;width:${W}px;height:${H}px;overflow:hidden}
 `;
 
 const anim = fs.readFileSync(new URL("./anim.js", import.meta.url), "utf8");
-const CFG = { DUR, N, NK, CM, BM, GHOST, POSES, HOLDS, MOVES, DRIFT, SWAPS, CUES, PA, PB, FLOOR };
+const CFG = { DUR, N, NK, CPER, BM, GHOST, POSES, HOLDS, MOVES, DRIFT, SWAPS, CUES, PA, PB, FLOOR };
 function page(gsapSrc) {
   return `<!doctype html>
 <html lang="en">

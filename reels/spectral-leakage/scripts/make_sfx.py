@@ -48,7 +48,7 @@ def bell(f0, length=1.4):
 
 # notes: rising while c rises (4.25, 4.5), left and right ends of the window, the taper, falling while c returns
 PITCH = [329.63, 392.0, 440.0, 523.25, 587.33, 392.0, 329.63]
-PAN = [0.0, 0.0, -0.5, 0.5, 0.0, 0.0, 0.0]
+PAN = [0.0, -0.3, 0.0, 0.3, 0.0, 0.0, 0.0]
 for (te, i) in sched["NOTES"]:
     place(te, music_box(PITCH[i], 0.9), 0.05, pan=PAN[i], wet=0.3)
 for tc, kind, _sel in sched["cues"]:
