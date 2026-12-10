@@ -256,11 +256,11 @@
   function wire(pts, color, mag, t, w1) {
     line(pts, WHITE, 3 * w1 + 0.5, 0.35, 0);
     const L = plen(pts);
-    const a = Math.min(1, 0.3 + 0.9 * mag);
+    const a = Math.min(1, 0.55 + 0.7 * mag);
     for (let k = 0; k < 3; k++) {
       const ph = (((t / 1.5 + k / 3) % 1) + 1) % 1;
       const p = atLen(pts, ph * L);
-      dot(p[0], p[1], 6, color, a, 10);
+      dot(p[0], p[1], 5 + 4 * Math.min(1, mag), color, a, 10);
     }
   }
   function block(x0, y0, x1, y1, ring, color, w1) {
@@ -334,7 +334,8 @@
     glyph("+", 705, Y1 + 1, 28, WHITE, 0.95);
     glyph("CONTROL VARIABLE u", 862, 425, 22, WHITE, 1);
     // ---- row 2
-    glyph("SUPPLY LIMIT", 750, 645, 22, WHITE, 0.95);
+    glyph("FINAL ELEMENT:", 750, 775, 21, WHITE, 0.95);
+    glyph("SUPPLY LIMIT", 750, 800, 22, WHITE, 0.95);
     block(700, 670, 800, 750, hSat, RED, w1);
     line(
       [
@@ -348,7 +349,7 @@
       0.95,
       8,
     );
-    glyph("MOTOR", 520, 783, 24, WHITE, 0.95);
+    glyph("PROCESS: MOTOR", 520, 783, 23, WHITE, 0.95);
     const ang = ROT * rd(CUM, t);
     circle(520, Y2, 56, WHITE, 3 * w1 + 0.5, 0.9, 0);
     for (let k = 0; k < 3; k++) {
@@ -365,8 +366,10 @@
       );
     }
     dot(520, Y2, 7, WHITE, 1, 0);
-    glyph("PROCESS VARIABLE y", 215, 610, 22, RED, 1);
-    glyph("= MOTOR SPEED", 215, 638, 22, RED, 1);
+    glyph("PROCESS VARIABLE y", 330, 752, 21, RED, 1);
+    rect(280, 575, 380, 640, WHITE, 2.5 * w1 + 0.5, 0.85, 0);
+    glyph("SENSOR", 330, 607, 22, WHITE, 0.95);
+    glyph("FEEDBACK y", 236, 538, 21, RED, 1);
     // ---- the wires and their signals
     wire(
       [
@@ -467,6 +470,16 @@
       [
         [464, Y2],
         [330, Y2],
+        [330, 640],
+      ],
+      RED,
+      Math.min(1, y),
+      t,
+      w1,
+    );
+    wire(
+      [
+        [330, 575],
         [330, 498],
       ],
       RED,

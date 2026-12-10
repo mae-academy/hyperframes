@@ -26,8 +26,10 @@ const TAU = 0.4,
   KI = 8,
   R0 = 0.4;
 const EV = [
-  [1.8, 2.0, 0.2], // small step up (0.4 -> 0.6): the loop copes
-  [4.6, 4.8, -0.2], // and back
+  [0.4, 0.6, 0.2], // small step up (0.4 -> 0.6): the loop copes, already in the first second
+  [2.4, 2.6, -0.2], // and back
+  [4.6, 4.8, 0.2], // again, under the P and I caption
+  [5.4, 5.6, -0.2], // and back
   [6.8, 7.0, 1.6], // big step (0.4 -> 2): out of reach
   [9.0, 9.2, -1.6], // and back
 ];
@@ -132,7 +134,8 @@ const ROTq = Math.round(ROT * 1e9) / 1e9;
     if (uRaw(rd(yP, t), rd(IP, t), t) > 1) fail("the small step must not saturate: " + t);
     near(rd(yP, t), rd(yA, t), 1e-9, "copies agree before saturation");
   }
-  near(rd(yP, 4.2), 0.6, 2e-3, "small step settles");
+  near(rd(yP, 4.4), 0.4, 2e-3, "small step settles");
+  near(rd(yP, 6.7), 0.4, 8e-3, "second small step settles");
   const first = (f, a, b) => {
     for (let t = a; t < b; t += 0.005) if (f(t)) return Math.round(t * 1000) / 1000;
     fail("event not found");
@@ -282,10 +285,10 @@ const BLUEON = [11.2, 16.2]; // the blue traces are on screen
     pmax = Math.max(pmax, Math.abs(KP * (rOf(t) - rd(yP, t))));
   if (!(pmax > 0.2)) fail("caption 3: the P term is not visible");
   // caption 4 (the limit): the big step arrives inside it and u saturates
-  if (!(EV[2][1] > sw[4] + settle && EV[2][1] < sw[5]))
+  if (!(EV[4][1] > sw[4] + settle && EV[4][1] < sw[5]))
     fail("caption 4: the big step must come inside it");
   // caption 5 (windup): u stuck and I growing while it is on screen
-  for (let t = sw[5] + settle; t < EV[3][0]; t += 0.05) {
+  for (let t = sw[5] + settle; t < EV[5][0]; t += 0.05) {
     if (!(uRaw(rd(yP, t), rd(IP, t), t) > 1)) fail("caption 5: u not saturated at " + t);
     if (!(rd(IP, t + 0.05) > rd(IP, t))) fail("caption 5: I is not growing at " + t);
   }
@@ -446,8 +449,10 @@ for (const [t, g] of SWAPS) {
 // window (the jump), and the taper at half way
 const r05 = (x) => Math.round(x * 20) / 20;
 const NOTES = [
-  [1.8, 0], // the small step: the loop copes
-  [4.6, 1],
+  [0.4, 0], // the small step: the loop copes
+  [2.4, 1],
+  [4.6, 0],
+  [5.4, 1],
   [6.8, 0], // the big step
   [9.0, 1], // the drop
   [r05(tFall), 2], // red leaves saturation
