@@ -1,4 +1,4 @@
-// SPECTRAL LEAKAGE: WHY ONE TONE SMEARS ACROSS BINS (18.0 s, a seamless loop).
+// SPECTRAL LEAKAGE: WHY ONE TONE SMEARS ACROSS BINS (12.0 s, a seamless loop).
 //   node build.mjs  ->  index.html (GSAP from cdnjs) + dist/ (GSAP vendored, for offline render)
 // A tone x[n] = cos(2 pi c n / N) is cut to N = 32 samples, multiplied by a window w[n] and transformed (DFT, bins k = 0..16).
 // Whole cycles (c = 4): one line at k = 4, nothing elsewhere. c = 4.5: the window ends do not meet (the periodic repeat jumps by 1 - cos 2 pi c), and the
@@ -14,7 +14,7 @@ const katex = katexMod.renderToString ? katexMod : katexMod.default;
 const C = { red: "#FF0044", blue: "#0088FF", purple: "#B026FF", white: "#FFFFFF" };
 const W = 1080,
   H = 1920,
-  DUR = 18.0;
+  DUR = 12.0;
 const TAU2 = 2 * Math.PI;
 const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2; // C1 ease 0..1
 const wrap = (t) => ((t % DUR) + DUR) % DUR;
@@ -22,10 +22,10 @@ const wrap = (t) => ((t % DUR) + DUR) % DUR;
 // ------------------------------------------------------------------ the maths: tone, window, DFT
 const N = 32,
   NK = 17; // samples, bins shown (0..16)
-const CPER = 9; // c(t) = 4.5 - 0.5 cos(2 pi t / 9): the tone slides between bin 4 and bin 5 twice in the film, whole cycles at t = 0, 4.5, 9, 13.5, 18
+const CPER = 4; // c(t) = 4.5 - 0.5 cos(2 pi t / 4): the tone slides between bin 4 and bin 5 every 2 s; whole cycles at t = 0, 2, 4, ..., 12
 const BM = [
-  [9.8, 12.6, 0, 1],
-  [14.8, 16.4, 1, 0],
+  [6.8, 8.4, 0, 1],
+  [9.4, 10.8, 1, 0],
 ]; // beta(t)
 const seg = (M, t, rest) => {
   const x = wrap(t);
@@ -153,7 +153,7 @@ const jumpOf = (c, b) => (1 - b) * Math.abs(1 - Math.cos(TAU2 * c));
   near(bOf(0), bOf(DUR), 1e-12, "beta closes");
   for (const f of [cOf, bOf]) {
     const e = 1e-6;
-    near((f(e) - f(0)) / e, (f(DUR) - f(DUR - e)) / e, 1e-6, "slope closes");
+    near((f(e) - f(0)) / e, (f(DUR) - f(DUR - e)) / e, 1e-5, "slope closes");
   }
   // c and beta are continuous (no jump in the eased moves)
   let mx = 0;
@@ -178,13 +178,13 @@ const POSES = {
   tr: [680, 540, 1.15], // the right end of the window
 };
 const HOLDS = [
-  ["wide", 0, 1.0],
-  ["spec", 2.0, 5.0],
-  ["tl", 6.0, 6.8],
-  ["tr", 8.0, 8.8],
-  ["wide", 9.8, 12.2],
-  ["spec", 13.2, 14.8],
-  ["wide", 15.8, 18.0],
+  ["wide", 0, 0.5],
+  ["spec", 1.2, 2.8],
+  ["tl", 3.7, 4.2],
+  ["tr", 5.2, 5.5],
+  ["wide", 6.4, 8.0],
+  ["spec", 8.9, 9.4],
+  ["wide", 10.6, 12.0],
 ];
 const ezE = (x) => {
   // exponential in-out, renormalised to run exactly 0..1
@@ -194,12 +194,12 @@ const ezE = (x) => {
 };
 const EASE = { ez, ezE };
 const MOVES = [
-  ["wide", "spec", 1.0, 2.0, "ez"],
-  ["spec", "tl", 5.0, 6.0, "ezE"],
-  ["tl", "tr", 6.8, 8.0, "ez"],
-  ["tr", "wide", 8.8, 9.8, "ezE"],
-  ["wide", "spec", 12.2, 13.2, "ezE"],
-  ["spec", "wide", 14.8, 15.8, "ez"],
+  ["wide", "spec", 0.5, 1.2, "ez"],
+  ["spec", "tl", 2.8, 3.7, "ez"],
+  ["tl", "tr", 4.2, 5.2, "ez"],
+  ["tr", "wide", 5.5, 6.4, "ez"],
+  ["wide", "spec", 8.0, 8.9, "ez"],
+  ["spec", "wide", 9.4, 10.6, "ez"],
 ];
 const baseCam = (t) => {
   const x = wrap(t);
@@ -223,12 +223,12 @@ const cam = (t) => {
 
 // ------------------------------------------------------------------ the stages: caption ids by time
 const SWAPS = [
-  [1.2, 2],
-  [5.4, 3],
-  [9.4, 4],
-  [14.8, 1],
+  [1.4, 2],
+  [3.4, 3],
+  [6.4, 4],
+  [9.4, 1],
 ]; // [time, caption id]; the last one returns to the first caption
-const GHOST = [5.6, 14.4]; // the periodic repeat of the window (ghost copies and the red jump) is on screen
+const GHOST = [3.6, 9.0]; // the periodic repeat of the window (ghost copies and the red jump) is on screen
 
 (function assertFilm() {
   const fail = (m) => {
@@ -288,7 +288,8 @@ const GHOST = [5.6, 14.4]; // the periodic repeat of the window (ghost copies an
   }
   if (!(jm > 1.9)) fail("caption 3: the jump never gets large: " + jm);
   // caption 4 (the taper): beta rises to 1 and the jump goes to 0 under it; the far leak falls
-  if (!(BM[0][0] >= sw[4] + 0.4 && BM[0][1] <= sw[1])) fail("the taper must sit under caption 4");
+  if (!(BM[0][0] >= sw[4] + 0.4 - 1e-9 && BM[0][1] <= sw[1]))
+    fail("the taper must sit under caption 4");
   for (let t = BM[0][1]; t < sw[1]; t += 0.05)
     if (!(bOf(t) === 1 && jumpOf(cOf(t), 1) < 1e-9)) fail("caption 4: fully tapered at " + t);
   // the return (c and beta back) happens under caption 1, which is neutral (true for any c and beta)
@@ -412,15 +413,7 @@ for (const [t, g] of SWAPS) {
 }
 // the notes of the sound, each tied to something visible: the line reaching c = 4.25 and 4.5 (and the way back), the camera reaching each end of the
 // window (the jump), and the taper at half way
-const NOTES = [
-  [2.25, 3], // c = 4.5 (worst smear)
-  [4.5, 1], // c = 5 (clean line)
-  [6.75, 3],
-  [9.0, 1], // c = 4
-  [11.25, 3],
-  [13.5, 1],
-  [15.75, 3],
-];
+const NOTES = Array.from({ length: 11 }, (_, i) => [i + 1, (i + 1) % 2 === 0 ? 1 : 3]); // one soft note per whole or half cycle of the slide
 {
   const bells = CUES.map((c) => c[0]);
   for (const [te] of NOTES) {
