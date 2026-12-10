@@ -1,0 +1,15 @@
+Integral windup: why a saturated PI controller recovers so slowly 🎛️
+
+Ever wonder why a controller that is hard at its limit takes forever to calm down after the fault is gone?
+
+Here is how it unfolds step by step:
+1. Same fault, two controllers: two copies of the same PI loop on the same plant. The setpoint jumps from 0.5 to 2, but the output can never exceed 1, because the actuator tops out at 1.
+2. Saturated, the integral keeps growing: the output is stuck at the limit, yet the red controller keeps adding up the error. Its integral climbs to about 16.
+3. The setpoint drops back to 0.5: red has to empty that stored integral before the output can move, so it stays stuck for about 3.5 more seconds. Blue is back on target in about 0.3 seconds.
+4. Anti-windup: blue freezes its integral whenever the actuator is saturated and the error pushes further in. It stays near 0.5, so it has nothing to unwind.
+
+Windup is why every real PI controller with a saturating actuator (valves, motors, heaters) needs an anti-windup scheme.
+
+Pop quiz: if the setpoint pulse lasted twice as long, would red's recovery take longer or the same? 👇
+
+#ControlSystems #PIDControl #AntiWindup #ControlEngineering #MAEAcademy
