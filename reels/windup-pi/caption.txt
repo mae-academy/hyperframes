@@ -1,15 +1,17 @@
 Integral windup: why a saturated PI controller recovers so slowly 🎛️
 
-Ever wonder why a controller that is hard at its limit takes forever to calm down after the fault is gone?
+Ever wonder why a motor keeps running too fast for seconds after the setpoint has already dropped?
 
 Here is how it unfolds step by step:
-1. Same fault, two controllers: two copies of the same PI loop on the same plant. The setpoint jumps from 0.5 to 2, but the output can never exceed 1, because the actuator tops out at 1.
-2. Saturated, the integral keeps growing: the output is stuck at the limit, yet the red controller keeps adding up the error. Its integral climbs to about 16.
-3. The setpoint drops back to 0.5: red has to empty that stored integral before the output can move, so it stays stuck for about 3.5 more seconds. Blue is back on target in about 0.3 seconds.
-4. Anti-windup: blue freezes its integral whenever the actuator is saturated and the error pushes further in. It stays near 0.5, so it has nothing to unwind.
+1. A PI loop holds a motor at its target speed. The setpoint r goes in, the speed y is measured and fed back.
+2. The error e = r - y is the gap between them. P pushes by e, I adds e up over time (the red tank).
+3. The voltage has a limit. The motor cannot go above 1, but the setpoint asks for 2, so u is stuck at its limit.
+4. Windup: the error stays big, so I keeps filling while u is stuck. The red tank reaches about 19 for nothing.
+5. The setpoint drops back, but the stored I still demands full voltage: the speed stays high for about 3.8 s until the tank empties.
+6. The fix: freeze I while saturated (blue). Nothing piles up, so it recovers in about 0.3 s.
 
-Windup is why every real PI controller with a saturating actuator (valves, motors, heaters) needs an anti-windup scheme.
+Anti-windup is what keeps real drives, heaters and robots from overshooting after they hit a hard limit.
 
-Pop quiz: if the setpoint pulse lasted twice as long, would red's recovery take longer or the same? 👇
+Pop quiz: if you froze I only when u > 1 and e > 0, what would happen at the lower limit? 👇
 
-#ControlSystems #PIDControl #AntiWindup #ControlEngineering #MAEAcademy
+#controlsystems #PIDcontrol #antiwindup #mechatronics #engineering

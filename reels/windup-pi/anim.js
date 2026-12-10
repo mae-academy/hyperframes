@@ -2,8 +2,27 @@
 // Two scopes (plain PI in red, clamped PI in blue) and their gauges are drawn on a canvas from the time alone (hf-seek protocol) under a moving camera; the captions are GSAP.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, FS, KP, R0, R1, UP, DN, yP, IP, yA, IA, POSES, HOLDS, MOVES, DRIFT, SWAPS, PA } =
-    CFG;
+  const {
+    DUR,
+    FS,
+    KP,
+    R0,
+    EV,
+    HL,
+    BLUEON,
+    ROT,
+    yP,
+    IP,
+    yA,
+    IA,
+    CUM,
+    POSES,
+    HOLDS,
+    MOVES,
+    DRIFT,
+    SWAPS,
+    PA,
+  } = CFG;
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
     tl.fromTo(target, from, Object.assign({ immediateRender: false }, to), at);
@@ -158,9 +177,14 @@
       b[2] * (1 + DRIFT.az * Math.sin((TWO_PI * DRIFT.fz * t) / DUR + DRIFT.pz)),
     ];
   };
+  const smoothstep = (x) => {
+    const u = Math.min(1, Math.max(0, x));
+    return u * u * (3 - 2 * u);
+  };
+  const winf = (t, a, b, r = 0.25) => smoothstep((t - a) / r) * smoothstep((b - t) / r);
   const rOf = (t) => {
     const x = wrap(t);
-    return R0 + (R1 - R0) * (ez((x - UP[0]) / (UP[1] - UP[0])) - ez((x - DN[0]) / (DN[1] - DN[0])));
+    return R0 + EV.reduce((a, [s, e, d]) => a + d * ez((x - s) / (e - s)), 0);
   };
   const rd = (arr, t) => {
     const x = wrap(t) * FS,
@@ -168,147 +192,401 @@
       f = x - i;
     return arr[i] * (1 - f) + arr[i + 1] * f;
   };
-  const uRaw = (y, I, t) => KP * (rOf(t) - y) + I;
+  const sat = (u) => Math.min(1, Math.max(0, u));
 
   // ================================================================ the drawing (world = canvas pixels)
-  const SX0 = 130,
-    SX1 = 720,
-    HIST = 3.0; // the scope shows the last 3 s
-  const ROW = [400, 700]; // top of the two scopes (240 px high)
-  const SH = 240;
-  const vy = (row, v) => ROW[row] + SH - 12 - (v / 2.2) * (SH - 30);
-  const GU = 790,
-    GI = 870; // gauge columns
-  const UMAX = 3,
-    IMAX = 16;
-  function scope(row, ys, Is, color, label, t, w1) {
-    const y0 = ROW[row];
-    // frame and grid
+  const rect = (x0, y0, x1, y1, color, width, alpha, blur, dash) =>
     line(
       [
-        [SX0, y0],
-        [SX1, y0],
-        [SX1, y0 + SH],
-        [SX0, y0 + SH],
-        [SX0, y0],
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+        [x0, y0],
       ],
-      WHITE,
-      1.5 * w1,
-      0.18,
-      0,
+      color,
+      width,
+      alpha,
+      blur,
+      dash,
     );
-    for (const g of [0, 1, 2]) {
+  const fillRect = (x0, y0, x1, y1, color, alpha) => {
+    if (alpha <= 0.001 || x1 <= x0 || y1 <= y0) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.restore();
+  };
+  const circle = (x, y, r, color, width, alpha, blur) => {
+    if (alpha <= 0.001) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    if (blur) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = blur;
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TWO_PI);
+    ctx.stroke();
+    ctx.restore();
+  };
+  const plen = (pts) => {
+    let L = 0;
+    for (let i = 1; i < pts.length; i++)
+      L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    return L;
+  };
+  const atLen = (pts, s) => {
+    let L = s;
+    for (let i = 1; i < pts.length; i++) {
+      const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (d > 0 && L <= d)
+        return [
+          pts[i - 1][0] + ((pts[i][0] - pts[i - 1][0]) * L) / d,
+          pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * L) / d,
+        ];
+      L -= d;
+    }
+    return pts[pts.length - 1];
+  };
+  // a wire with signal dots running along it (3 dots, one lap every 1.5 s: 12 laps in the film, so the picture is periodic)
+  function wire(pts, color, mag, t, w1) {
+    line(pts, WHITE, 3 * w1 + 0.5, 0.35, 0);
+    const L = plen(pts);
+    const a = Math.min(1, 0.3 + 0.9 * mag);
+    for (let k = 0; k < 3; k++) {
+      const ph = (((t / 1.5 + k / 3) % 1) + 1) % 1;
+      const p = atLen(pts, ph * L);
+      dot(p[0], p[1], 6, color, a, 10);
+    }
+  }
+  function block(x0, y0, x1, y1, ring, color, w1) {
+    rect(x0, y0, x1, y1, WHITE, 3 * w1 + 0.5, 0.8, 0);
+    if (ring > 0.003) rect(x0 - 8, y0 - 8, x1 + 8, y1 + 8, color, 5 * w1, ring, 16);
+  }
+  function glyphL(str, x, y, size, color, a) {
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = color;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.font = `italic ${size}px KaTeX_Math`;
+    ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+  // the block diagram, in two rows (row 1: setpoint, error, PI controller; row 2: supply limit, motor, feedback)
+  function drawDiagram(t, w1) {
+    const r = rOf(t),
+      y = rd(yP, t),
+      I = rd(IP, t),
+      e = r - y,
+      Pt = KP * e,
+      u = Pt + I,
+      us = sat(u);
+    const hErr = winf(t, HL.err[0], HL.err[1]),
+      hPI = winf(t, HL.pi[0], HL.pi[1]),
+      hSat = winf(t, HL.sat[0], HL.sat[1]),
+      hTank = winf(t, HL.tank[0], HL.tank[1]),
+      hFrz = winf(t, HL.frz[0], HL.frz[1]),
+      bl = winf(t, BLUEON[0], BLUEON[1], 0.35);
+    const Y1 = 470,
+      Y2 = 710;
+    // ---- row 1
+    block(105, 425, 235, 515, hErr, PURPLE, w1);
+    glyph("SETPOINT", 170, 450, 22, WHITE, 0.95);
+    glyph("r", 170, 487, 44, WHITE, 1);
+    circle(330, Y1, 28, WHITE, 3 * w1 + 0.5, 0.85, 0);
+    if (hErr > 0.003) circle(330, Y1, 38, PURPLE, 5 * w1, hErr, 16);
+    glyph("+", 298, 446, 30, WHITE, 0.95);
+    glyph("-", 352, 522, 34, WHITE, 0.95);
+    glyph("ERROR e", 382, 418, 22, PURPLE, 1);
+    glyph("PI CONTROLLER", 600, 366, 24, WHITE, 0.95);
+    rect(436, 385, 770, 585, WHITE, 2 * w1 + 0.5, 0.3, 0, [9, 8]);
+    block(462, 400, 612, 445, hPI, PURPLE, w1);
+    glyph("P: PUSH BY e", 537, 423, 22, BLUE, 1);
+    glyph("I: ADDS UP e", 537, 468, 22, RED, 1);
+    const tankTop = 482,
+      tankBot = 565,
+      IMAX = 16;
+    const lvl = (v) => Math.min(1, Math.max(0, v / IMAX));
+    rect(462, tankTop, 537, tankBot, WHITE, 2.5 * w1 + 0.5, 0.85, 0);
+    fillRect(464, tankBot - 1 - (tankBot - tankTop - 3) * lvl(I), 535, tankBot - 1, RED, 0.7);
+    if (hTank > 0.003) rect(454, tankTop - 8, 545, tankBot + 8, RED, 5 * w1, hTank, 16);
+    if (bl > 0.003) {
+      const Ia = rd(IA, t);
+      rect(552, tankTop, 627, tankBot, WHITE, 2.5 * w1 + 0.5, 0.85 * bl, 0);
+      fillRect(
+        554,
+        tankBot - 1 - (tankBot - tankTop - 3) * lvl(Ia),
+        625,
+        tankBot - 1,
+        BLUE,
+        0.7 * bl,
+      );
+      if (hFrz > 0.003) rect(544, tankTop - 8, 635, tankBot + 8, BLUE, 5 * w1, hFrz, 16);
+      glyph("FREEZE", 590, 606, 22, BLUE, bl);
+      glyph("WHEN SATURATED", 590, 630, 20, BLUE, bl);
+    }
+    circle(705, Y1, 20, WHITE, 3 * w1 + 0.5, 0.85, 0);
+    glyph("+", 705, Y1 + 1, 28, WHITE, 0.95);
+    glyph("CONTROL VARIABLE u", 862, 425, 22, WHITE, 1);
+    // ---- row 2
+    glyph("SUPPLY LIMIT", 750, 645, 22, WHITE, 0.95);
+    block(700, 670, 800, 750, hSat, RED, w1);
+    line(
+      [
+        [714, 735],
+        [740, 735],
+        [760, 685],
+        [786, 685],
+      ],
+      RED,
+      5 * w1 + 0.5,
+      0.95,
+      8,
+    );
+    glyph("MOTOR", 520, 783, 24, WHITE, 0.95);
+    const ang = ROT * rd(CUM, t);
+    circle(520, Y2, 56, WHITE, 3 * w1 + 0.5, 0.9, 0);
+    for (let k = 0; k < 3; k++) {
+      const a = ang + (k * TWO_PI) / 3;
       line(
         [
-          [SX0, vy(row, g)],
-          [SX1, vy(row, g)],
+          [520, Y2],
+          [520 + 42 * Math.cos(a), Y2 + 42 * Math.sin(a)],
+        ],
+        RED,
+        7 * w1 + 0.5,
+        k === 0 ? 1 : 0.45,
+        8,
+      );
+    }
+    dot(520, Y2, 7, WHITE, 1, 0);
+    glyph("PROCESS VARIABLE y", 215, 610, 22, RED, 1);
+    glyph("= MOTOR SPEED", 215, 638, 22, RED, 1);
+    // ---- the wires and their signals
+    wire(
+      [
+        [235, Y1],
+        [302, Y1],
+      ],
+      WHITE,
+      Math.min(1, r / 2.2),
+      t,
+      w1,
+    );
+    wire(
+      [
+        [358, Y1],
+        [448, Y1],
+      ],
+      PURPLE,
+      Math.min(1, Math.abs(e)),
+      t,
+      w1,
+    );
+    line(
+      [
+        [448, 422],
+        [448, 524],
+      ],
+      WHITE,
+      3 * w1 + 0.5,
+      0.35,
+      0,
+    );
+    wire(
+      [
+        [448, 422],
+        [462, 422],
+      ],
+      BLUE,
+      Math.min(1, Math.abs(Pt) / 2),
+      t,
+      w1,
+    );
+    wire(
+      [
+        [448, 524],
+        [462, 524],
+      ],
+      RED,
+      Math.min(1, Math.abs(e)),
+      t,
+      w1,
+    );
+    wire(
+      [
+        [612, 422],
+        [705, 422],
+        [705, 450],
+      ],
+      BLUE,
+      Math.min(1, Math.abs(Pt) / 2),
+      t,
+      w1,
+    );
+    wire(
+      [
+        [500, 565],
+        [500, 574],
+        [705, 574],
+        [705, 490],
+      ],
+      RED,
+      Math.min(1, I / 6),
+      t,
+      w1,
+    );
+    wire(
+      [
+        [725, Y1],
+        [860, Y1],
+        [860, Y2],
+        [800, Y2],
+      ],
+      WHITE,
+      Math.min(1, Math.abs(u) / 3),
+      t,
+      w1,
+    );
+    wire(
+      [
+        [700, Y2],
+        [576, Y2],
+      ],
+      WHITE,
+      us,
+      t,
+      w1,
+    );
+    wire(
+      [
+        [464, Y2],
+        [330, Y2],
+        [330, 498],
+      ],
+      RED,
+      Math.min(1, y),
+      t,
+      w1,
+    );
+  }
+  const HIST = 4.0,
+    PX0 = 130,
+    PX1 = 900;
+  function strip(y0, h, vmin, vmax, label, color, series, t, w1, opts) {
+    const vy = (v) => y0 + h - ((Math.min(vmax, Math.max(vmin, v)) - vmin) / (vmax - vmin)) * h;
+    rect(PX0, y0, PX1, y0 + h, WHITE, 1.5 * w1, 0.18, 0);
+    glyphL(label, PX0 + 4, y0 - 17, 22, color, 1);
+    for (const g of opts.grid) {
+      line(
+        [
+          [PX0, vy(g)],
+          [PX1, vy(g)],
         ],
         WHITE,
         1.5 * w1,
-        g === 1 ? 0.0 : 0.12,
+        g === 0 && vmin < 0 ? 0.3 : 0.12,
         0,
       );
-      numText(String(g), "", SX0 - 16, vy(row, g), 20, WHITE, 0.7, "right");
+      numText(String(g), "", PX0 - 14, vy(g), 20, WHITE, 0.7, "right");
     }
-    // the reachable limit y = 1 (the plant gain times the actuator limit)
-    line(
-      [
-        [SX0, vy(row, 1)],
-        [SX1, vy(row, 1)],
-      ],
-      PURPLE,
-      2.5 * w1,
-      0.6,
-      6,
-      [9, 9],
-    );
-    // setpoint and output history
-    const rp = [],
-      yp = [];
-    for (let k = 0; k <= 180; k++) {
-      const s = HIST * (1 - k / 180);
-      const x = SX0 + ((SX1 - SX0) * k) / 180;
-      rp.push([x, vy(row, rOf(t - s))]);
-      yp.push([x, vy(row, rd(ys, t - s))]);
-    }
-    line(rp, WHITE, 3 * w1 + 0.5, 0.75, 0, [10, 8]);
-    line(yp, color, 5 * w1 + 0.5, 0.95, 14);
-    dot(SX1, vy(row, rOf(t)), 6, WHITE, 0.9, 6);
-    dot(SX1, vy(row, rd(ys, t)), 9, color, 1, 14);
-    glyph(label, SX0 + 56, y0 + 28, 34, color, 1);
-    // gauges: u (blue up to its limit, red beyond), I (purple)
-    const y = rd(ys, t),
-      I = rd(Is, t);
-    const u = uRaw(y, I, t);
-    const gh = SH - 30,
-      base = y0 + SH - 12;
-    const uc = Math.min(UMAX, Math.max(0, u));
-    const ul = Math.min(uc, 1);
-    line(
-      [
-        [GU, base],
-        [GU, base - (gh * ul) / UMAX],
-      ],
-      BLUE,
-      20,
-      0.95,
-      10,
-    );
-    if (uc > 1)
+    if (opts.limit !== undefined) {
       line(
         [
-          [GU, base - gh / UMAX],
-          [GU, base - (gh * uc) / UMAX],
-        ],
-        RED,
-        20,
-        0.95,
-        12,
-      );
-    line(
-      [
-        [GU - 22, base - gh / UMAX],
-        [GU + 22, base - gh / UMAX],
-      ],
-      WHITE,
-      2.5 * w1,
-      0.85,
-      0,
-    );
-    line(
-      [
-        [GU - 16, base],
-        [GU + 16, base],
-      ],
-      WHITE,
-      2 * w1,
-      0.4,
-      0,
-    );
-    const ic = Math.min(IMAX, Math.max(0, I));
-    if (ic > 0.02)
-      line(
-        [
-          [GI, base],
-          [GI, base - (gh * ic) / IMAX],
+          [PX0, vy(opts.limit)],
+          [PX1, vy(opts.limit)],
         ],
         PURPLE,
-        20,
-        0.95,
-        10,
+        2.5 * w1,
+        0.6,
+        6,
+        [9, 9],
       );
-    line(
-      [
-        [GI - 16, base],
-        [GI + 16, base],
-      ],
-      WHITE,
-      2 * w1,
-      0.4,
+      glyph(opts.limitLabel, PX1 - 52, vy(opts.limit) - 13, 19, PURPLE, 0.95);
+    }
+    for (const s of series) {
+      if (s.a <= 0.003) continue;
+      const pts = [];
+      for (let k = 0; k <= 160; k++) {
+        const ss = HIST * (1 - k / 160);
+        pts.push([PX0 + ((PX1 - PX0) * k) / 160, vy(s.f(t - ss))]);
+      }
+      if (s.fill !== undefined) {
+        const base = vy(s.fill);
+        ctx.save();
+        ctx.globalAlpha = 0.3 * s.a;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], base);
+        for (const p of pts) ctx.lineTo(p[0], s.up ? Math.min(p[1], base) : p[1]);
+        ctx.lineTo(pts[pts.length - 1][0], base);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      line(pts, s.color, s.w * w1 + 0.5, 0.95 * s.a, s.dash ? 0 : 12, s.dash);
+      if (!s.dash) dot(PX1, pts[pts.length - 1][1], 7, s.color, s.a, 12);
+    }
+  }
+  function drawPlots(t, w1) {
+    const bl = winf(t, BLUEON[0], BLUEON[1], 0.35);
+    const yPf = (x) => rd(yP, x),
+      yAf = (x) => rd(yA, x);
+    const eP = (x) => rOf(x) - yPf(x),
+      eA = (x) => rOf(x) - yAf(x);
+    const uP = (x) => KP * eP(x) + rd(IP, x),
+      uA = (x) => KP * eA(x) + rd(IA, x);
+    strip(
+      935,
+      120,
       0,
+      2.2,
+      "SETPOINT r (DASHED) AND PROCESS VARIABLE y",
+      RED,
+      [
+        { f: rOf, color: WHITE, w: 3, a: 0.85, dash: [10, 8] },
+        { f: yPf, color: RED, w: 5, a: 1 },
+        { f: yAf, color: BLUE, w: 5, a: bl },
+      ],
+      t,
+      w1,
+      { grid: [0, 1, 2], limit: 1, limitLabel: "MAX 1" },
     );
-    glyph("u", GU, y0 + 2, 34, WHITE, 0.9);
-    glyph("I", GI, y0 + 2, 34, WHITE, 0.9);
+    strip(
+      1120,
+      80,
+      -0.4,
+      1.8,
+      "ERROR e = r - y",
+      PURPLE,
+      [
+        { f: eP, color: RED, w: 4, a: 1, fill: 0 },
+        { f: eA, color: BLUE, w: 4, a: bl },
+      ],
+      t,
+      w1,
+      { grid: [0, 1] },
+    );
+    strip(
+      1255,
+      90,
+      -0.5,
+      3.2,
+      "CONTROL VARIABLE u (RED = ABOVE THE LIMIT)",
+      WHITE,
+      [
+        { f: uP, color: RED, w: 4, a: 1, fill: 1, up: true },
+        { f: uA, color: BLUE, w: 4, a: bl },
+      ],
+      t,
+      w1,
+      { grid: [0, 1, 2, 3], limit: 1, limitLabel: "LIMIT 1" },
+    );
   }
   function drawWorld(t, z) {
     const w1 = 1 / z;
@@ -319,15 +597,14 @@
       gy0 = Math.floor((cm_[1] - hy) / 60) * 60;
     for (let gx = gx0; gx < cm_[0] + hx; gx += 60)
       for (let gy = gy0; gy < cm_[1] + hy; gy += 60) dot(gx, gy, 2.2 * w1, WHITE, 0.14, 0);
-    scope(0, yP, IP, RED, "PI", t, w1);
-    scope(1, yA, IA, BLUE, "PI+AW", t, w1);
+    drawDiagram(t, w1);
+    drawPlots(t, w1);
   }
-  // the three readouts: the setpoint and the two integrals
   function drawNumbers(t0) {
     const t = wrap(t0);
     numText(rOf(t).toFixed(2), "", 240, 1200, 46, WHITE, 1);
-    numText(rd(IP, t).toFixed(1), "", 540, 1200, 46, RED, 1);
-    numText(rd(IA, t).toFixed(1), "", 840, 1200, 46, BLUE, 1);
+    numText(rd(yP, t).toFixed(2), "", 540, 1200, 46, RED, 1);
+    numText(rd(IP, t).toFixed(1), "", 840, 1200, 46, RED, 1);
   }
   function draw(t) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);

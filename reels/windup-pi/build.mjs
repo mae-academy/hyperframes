@@ -1,12 +1,11 @@
-// WINDUP: WHY A PI CONTROLLER RECOVERS SO SLOWLY AFTER SATURATION (12.0 s, a seamless loop).
+// INTEGRAL WINDUP, EXPLAINED ON A MOTOR SPEED LOOP (18.0 s, a seamless loop).
 //   node build.mjs  ->  index.html (GSAP from cdnjs) + dist/ (GSAP vendored, for offline render)
-// Plant: y' = (sat(u) - y) / tau, sat(u) = clip(u, 0, 1), tau = 0.4 s. PI: u = Kp e + I, e = r - y, I' = Ki e (plain, red).
-// The blue copy stops integrating while the actuator is saturated and the error pushes further into saturation (clamping anti-windup).
-// The setpoint r is 0.5, rises to 2 (out of reach: y <= 1) at t = 1.0 and returns to 0.5 at t = 2.8. The plain integral keeps adding up while u is stuck
-// at 1 and has to unwind afterwards; the clamped one does not. Both start and end at the same rest state (y = 0.5, I = 0.5): a table of the two RK4
-// solutions (240 per second, linear read) is blended to the rest state after t = 9.8 (the tail is below 1e-3 there, asserted), so the film closes.
-// The build checks the RK4 against the closed form of the saturated first-order plant and of the integral of the error, the two stories of the captions
-// (saturated, unwinding, clamped), the camera and the closure.
+// The block diagram of a PI speed loop is drawn in full: SETPOINT r -> (+/-) -> ERROR e = r - y -> [P: Kp e] + [I: Ki integral of e] -> CONTROL VARIABLE u ->
+// [supply limit sat] -> MOTOR -> PROCESS VARIABLE y (the speed, fed back). Plant: y' = (sat(u) - y) / tau, sat(u) = clip(u, 0, 1), tau = 0.4 s.
+// Scenario: a small step of the setpoint (0.5 -> 0.8, the loop copes), then a step to 2 (out of reach: y <= 1): u saturates, the integral keeps growing
+// (windup, red), the setpoint returns to 0.5 and the red integral has to empty before the speed can fall. The blue copy freezes the integral while saturated.
+// Both start and end at rest (y = 0.5, I = 0.5); the RK4 table (240/s, linear read) is blended to rest after t = 16.2 (tail < 2e-3 there, asserted).
+// The motor mark turns by ROT * integral of y, with ROT chosen so the whole film turns an exact whole number of revolutions.
 import fs from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -16,22 +15,25 @@ const katex = katexMod.renderToString ? katexMod : katexMod.default;
 const C = { red: "#FF0044", blue: "#0088FF", purple: "#B026FF", white: "#FFFFFF" };
 const W = 1080,
   H = 1920,
-  DUR = 12.0;
+  DUR = 18.0;
 const TAU2 = 2 * Math.PI;
 const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2; // C1 ease 0..1
 const wrap = (t) => ((t % DUR) + DUR) % DUR;
 
 // ------------------------------------------------------------------ the loop: plant, PI, setpoint
 const TAU = 0.4,
-  KP = 3,
+  KP = 2,
   KI = 8,
-  R0 = 0.5,
-  R1 = 2.0,
-  UP = [1.0, 1.2],
-  DN = [2.8, 3.0];
+  R0 = 0.4;
+const EV = [
+  [1.8, 2.0, 0.2], // small step up (0.4 -> 0.6): the loop copes
+  [4.6, 4.8, -0.2], // and back
+  [6.8, 7.0, 1.6], // big step (0.4 -> 2): out of reach
+  [9.0, 9.2, -1.6], // and back
+];
 const rOf = (t) => {
   const x = wrap(t);
-  return R0 + (R1 - R0) * (ez((x - UP[0]) / (UP[1] - UP[0])) - ez((x - DN[0]) / (DN[1] - DN[0])));
+  return R0 + EV.reduce((a, [s, e, d]) => a + d * ez((x - s) / (e - s)), 0);
 };
 const sat = (u) => Math.min(1, Math.max(0, u));
 const FS = 240; // table rate
@@ -58,23 +60,23 @@ const rk4 = (aw) => {
   }
   return out;
 };
-const BLEND = [9.8, 11.6];
+const BLEND = [16.2, 17.4];
 const ss = (x) => {
   const u = Math.min(1, Math.max(0, x));
   return u * u * (3 - 2 * u);
 };
 let tailDev = 0;
+const q6 = (v) => Math.round(v * 1e6) / 1e6;
 const table = (aw) => {
   const raw = rk4(aw);
-  const q = (v) => Math.round(v * 1e6) / 1e6;
   const ys = [],
     Is = [];
   raw.forEach(([y, I], k) => {
     const t = k / FS;
     const w = 1 - ss((t - BLEND[0]) / (BLEND[1] - BLEND[0]));
     if (t >= BLEND[0]) tailDev = Math.max(tailDev, Math.abs(y - R0), Math.abs(I - R0));
-    ys.push(q(R0 + (y - R0) * w));
-    Is.push(q(R0 + (I - R0) * w));
+    ys.push(q6(R0 + (y - R0) * w));
+    Is.push(q6(R0 + (I - R0) * w));
   });
   return [ys, Is];
 };
@@ -87,6 +89,13 @@ const rd = (arr, t) => {
   return arr[i] * (1 - f) + arr[i + 1] * f;
 };
 const uRaw = (y, I, t) => KP * (rOf(t) - y) + I;
+// the motor mark: angle = ROT * integral of y, a whole number of turns in the film
+const NTURN = 12;
+const cum = [0];
+for (let k = 1; k < yP.length; k++) cum.push(cum[k - 1] + (yP[k - 1] + yP[k]) / 2 / FS);
+const ROT = (TAU2 * NTURN) / cum[cum.length - 1];
+const CUM = cum.map(q6);
+const ROTq = Math.round(ROT * 1e9) / 1e9;
 
 (function assertMaths() {
   const fail = (m) => {
@@ -95,61 +104,64 @@ const uRaw = (y, I, t) => KP * (rOf(t) - y) + I;
   const near = (x, y, tol, what) => {
     if (!(Math.abs(x - y) <= tol * Math.max(1, Math.abs(y)))) fail(`${what}: ${x} vs ${y}`);
   };
-  // 1. the loop closes (table ends equal their starts, the blend only touches a tail below 1e-3)
   for (const a of [yP, IP, yA, IA]) near(a[a.length - 1], a[0], 1e-12, "the table closes");
-  if (!(tailDev < 1e-3)) fail("the tail before the blend is not at rest: " + tailDev);
-  // 2. RK4 against the closed form: with u saturated at 1 and r = 2 constant between t = 1.6 and 2.6,
-  //    y(t) = 1 + (y0 - 1) exp(-(t - t0) / tau) and the integral of the error rises by  (r - 1) d - (y0 - 1) tau (1 - exp(-d / tau))
-  const t0 = 1.6,
-    t1 = 2.6,
+  if (!(tailDev < 2e-3)) fail("the tail before the blend is not at rest: " + tailDev);
+  near(ROTq * CUM[CUM.length - 1], TAU2 * NTURN, 1e-6, "whole turns of the motor mark");
+  // RK4 against the closed form: u saturated at 1 and r = 2 between t = 7.6 and 8.6
+  const t0 = 7.6,
+    t1 = 8.6,
     d = t1 - t0;
-  for (let t = t0; t <= t1 + 1e-9; t += 0.05) {
+  for (let t = t0; t <= t1 + 1e-9; t += 0.05)
     if (!(uRaw(rd(yP, t), rd(IP, t), t) > 1)) fail("u must stay saturated in the check window");
-  }
   const y0 = rd(yP, t0);
   near(rd(yP, t1), 1 + (y0 - 1) * Math.exp(-d / TAU), 2e-5, "saturated plant: closed form");
-  const dI = rd(IP, t1) - rd(IP, t0);
   near(
-    dI,
-    KI * ((R1 - 1) * d - (y0 - 1) * TAU * (1 - Math.exp(-d / TAU))),
+    rd(IP, t1) - rd(IP, t0),
+    KI * ((2 - 1) * d - (y0 - 1) * TAU * (1 - Math.exp(-d / TAU))),
     5e-4,
     "integral of the error: closed form",
   );
-  // 3. the clamped copy holds its integral while saturated and the plain one adds it up
-  for (let t = 1.3; t <= 2.7; t += 0.05)
-    near(rd(IA, t), rd(IA, 1.3), 5e-3, "clamped integral stays flat");
+  // the clamped copy holds its integral while saturated, the plain one adds it up
+  for (let t = 7.2; t <= 9.0; t += 0.05)
+    near(rd(IA, t), rd(IA, 7.2), 5e-3, "clamped integral stays flat");
   const Ipk = Math.max(...IP);
   if (!(Ipk > 12)) fail("the plain integral should wind up far: " + Ipk);
-  if (!(Math.max(...IA) < 0.6)) fail("the clamped integral stays small");
-  // 4. the recovery: when the plain loop leaves saturation and when each output is back within 0.03 of r
+  if (!(Math.max(...IA) < 0.9)) fail("the clamped integral stays small: " + Math.max(...IA));
+  // the small step (0.5 -> 0.8) is not saturated: both copies behave alike and settle
+  for (let t = 0; t < 6.5; t += 0.05) {
+    if (uRaw(rd(yP, t), rd(IP, t), t) > 1) fail("the small step must not saturate: " + t);
+    near(rd(yP, t), rd(yA, t), 1e-9, "copies agree before saturation");
+  }
+  near(rd(yP, 4.2), 0.6, 2e-3, "small step settles");
   const first = (f, a, b) => {
     for (let t = a; t < b; t += 0.005) if (f(t)) return Math.round(t * 1000) / 1000;
     fail("event not found");
   };
-  const tFall = first((t) => rd(yP, t) < 0.98, 4, 11);
-  const tBackP = first((t) => Math.abs(rd(yP, t) - R0) < 0.03, tFall, 11.5);
-  const tBackA = first((t) => Math.abs(rd(yA, t) - R0) < 0.03 && rOf(t) === R0, DN[1], 11.5);
+  const tFall = first((t) => rd(yP, t) < 0.98, 10, 17);
+  const tBackP = first((t) => Math.abs(rd(yP, t) - R0) < 0.03, tFall, 17.5);
+  const tBackA = first((t) => Math.abs(rd(yA, t) - R0) < 0.03, 9.2, 17.5);
   console.log(
-    `maths ok: ${t0}..${t1} s saturated: y and the integral of the error follow the closed forms; plain integral peaks at ${Ipk.toFixed(1)}, clamped stays below ${Math.max(...IA).toFixed(2)}; blue is back within 0.03 of r at ${tBackA.toFixed(2)} s, red only at ${tBackP.toFixed(2)} s (leaves saturation at ${tFall.toFixed(2)} s); rest tail ${tailDev.toExponential(1)}`,
+    `maths ok: saturated 7.6..8.6 s follows the closed forms; plain integral peaks at ${Ipk.toFixed(1)}, clamped stays below ${Math.max(...IA).toFixed(2)}; the small step never saturates; blue is back within 0.03 of r at ${tBackA.toFixed(2)} s, red leaves saturation at ${tFall.toFixed(2)} s and is back at ${tBackP.toFixed(2)} s; rest tail ${tailDev.toExponential(1)}; ${NTURN} turns of the motor mark`,
   );
   globalThis.__EV = { tFall, tBackP, tBackA };
 })();
 const { tFall, tBackP, tBackA } = globalThis.__EV;
 
-// ------------------------------------------------------------------ the camera: four poses, never still
+// ------------------------------------------------------------------ the camera: five poses, never still
 const POSES = {
-  wide: [540, 690, 1.0], // [centre x, centre y (canvas px), zoom]: both scopes and gauges
-  g: [690, 690, 1.15], // the gauges on the right
-  a: [520, 540, 1.15], // the plain loop
-  b: [520, 830, 1.15], // the clamped loop
+  ov: [540, 850, 0.82], // [centre x, centre y (canvas px), zoom]: the whole diagram and the three plots
+  r1: [380, 480, 1.15], // row 1 of the diagram: setpoint, error, P and I
+  r2: [660, 700, 1.15], // row 2: the supply limit and the motor
+  p: [540, 1110, 1.1], // the three plots
 };
 const HOLDS = [
-  ["wide", 0, 0.8],
-  ["g", 1.6, 3.0],
-  ["wide", 3.8, 4.6],
-  ["a", 5.4, 7.4],
-  ["b", 8.4, 8.8],
-  ["wide", 9.8, 12.0],
+  ["ov", 0, 1.2],
+  ["r1", 2.0, 5.2],
+  ["r2", 6.0, 7.4],
+  ["r1", 8.2, 10.4],
+  ["p", 11.2, 13.0],
+  ["r1", 13.8, 15.2],
+  ["ov", 16.2, 18.0],
 ];
 const ezE = (x) => {
   const g = (u) => (u < 0.5 ? Math.pow(2, 12 * u - 6) / 2 : 1 - Math.pow(2, -12 * u + 6) / 2);
@@ -158,11 +170,12 @@ const ezE = (x) => {
 };
 const EASE = { ez, ezE };
 const MOVES = [
-  ["wide", "g", 0.8, 1.6, "ez"],
-  ["g", "wide", 3.0, 3.8, "ez"],
-  ["wide", "a", 4.6, 5.4, "ez"],
-  ["a", "b", 7.4, 8.4, "ez"],
-  ["b", "wide", 8.8, 9.8, "ez"],
+  ["ov", "r1", 1.2, 2.0, "ez"],
+  ["r1", "r2", 5.2, 6.0, "ez"],
+  ["r2", "r1", 7.4, 8.2, "ez"],
+  ["r1", "p", 10.4, 11.2, "ez"],
+  ["p", "r1", 13.0, 13.8, "ez"],
+  ["r1", "ov", 15.2, 16.2, "ez"],
 ];
 const baseCam = (t) => {
   const x = wrap(t);
@@ -174,7 +187,7 @@ const baseCam = (t) => {
   for (const [p, t0, t1] of HOLDS) if (x >= t0 && x <= t1) return POSES[p].slice();
   throw new Error("no camera state at " + x);
 };
-const DRIFT = { ax: 20, fx: 3, px: 0.6, ay: 14, fy: 4, py: 1.9, az: 0.04, fz: 3, pz: 2.6 };
+const DRIFT = { ax: 18, fx: 4, px: 0.6, ay: 12, fy: 5, py: 1.9, az: 0.035, fz: 4, pz: 2.6 };
 const cam = (t) => {
   const b = baseCam(t);
   return [
@@ -184,13 +197,24 @@ const cam = (t) => {
   ];
 };
 
-// ------------------------------------------------------------------ the stages: caption ids by time
+// ------------------------------------------------------------------ the stages: caption ids by time, and what is highlighted under each
 const SWAPS = [
-  [1.4, 2],
-  [3.2, 3],
-  [7.0, 4],
-  [9.4, 1],
+  [1.2, 2],
+  [4.0, 3],
+  [6.0, 4],
+  [7.8, 5],
+  [9.4, 6],
+  [11.0, 7],
+  [16.4, 1],
 ]; // [time, caption id]; the last one returns to the first caption
+const HL = {
+  err: [1.4, 3.8], // setpoint box, junction, error wire
+  pi: [4.2, 5.4], // the P lane and the I tank
+  sat: [6.2, 7.2], // the supply limit
+  tank: [8.2, 10.8], // the red tank
+  frz: [13.9, 15.2], // the freeze switch and the blue tank
+};
+const BLUEON = [11.2, 16.2]; // the blue traces are on screen
 
 (function assertFilm() {
   const fail = (m) => {
@@ -235,29 +259,52 @@ const SWAPS = [
     if (SWAPS[s][0] - SWAPS[s - 1][0] < 1.0) fail("two swaps are less than 1.0 s apart");
   if (SWAPS[SWAPS.length - 1][1] !== 1) fail("the last swap must return to the first caption");
   if (SWAPS[SWAPS.length - 1][0] > DUR - 0.8) fail("the last swap leaves no time to settle");
-  // the captions tell the truth about what is on screen (settled 0.4 s after each swap)
   const sw = Object.fromEntries(SWAPS.map(([t, g]) => [g, t]));
-  // caption 2 (saturated, the integral keeps counting): the plain actuator is saturated and its integral rises
-  for (let t = sw[2] + 0.4; t < DN[0]; t += 0.05) {
-    if (!(uRaw(rd(yP, t), rd(IP, t), t) > 1)) fail("caption 2: plain u not saturated at " + t);
-    if (!(rd(IP, t + 0.05) > rd(IP, t)))
-      fail("caption 2: the plain integral is not rising at " + t);
+  const settle = 0.4;
+  // each highlight sits inside the caption that names it
+  const inside = (h, g, g2, what) => {
+    if (!(h[0] >= sw[g] + 0.2 - 1e-9 && h[1] <= (g2 === 1 ? SWAPS[SWAPS.length - 1][0] : sw[g2])))
+      fail("the highlight of " + what + " is outside its caption");
+  };
+  inside(HL.err, 2, 3, "the error");
+  inside(HL.pi, 3, 4, "P and I");
+  inside(HL.sat, 4, 5, "the limit");
+  inside(HL.tank, 5, 7, "the tank");
+  inside(HL.frz, 7, 1, "the freeze");
+  // caption 2 (error = r - y): the setpoint steps and the error is visible inside it
+  let emax = 0;
+  for (let t = sw[2] + settle; t < sw[3]; t += 0.05)
+    emax = Math.max(emax, Math.abs(rOf(t) - rd(yP, t)));
+  if (!(emax > 0.1)) fail("caption 2: no visible error: " + emax);
+  // caption 3 (P and I): both terms are non-zero inside it
+  let pmax = 0;
+  for (let t = sw[3] + settle; t < sw[4]; t += 0.05)
+    pmax = Math.max(pmax, Math.abs(KP * (rOf(t) - rd(yP, t))));
+  if (!(pmax > 0.2)) fail("caption 3: the P term is not visible");
+  // caption 4 (the limit): the big step arrives inside it and u saturates
+  if (!(EV[2][1] > sw[4] + settle && EV[2][1] < sw[5]))
+    fail("caption 4: the big step must come inside it");
+  // caption 5 (windup): u stuck and I growing while it is on screen
+  for (let t = sw[5] + settle; t < EV[3][0]; t += 0.05) {
+    if (!(uRaw(rd(yP, t), rd(IP, t), t) > 1)) fail("caption 5: u not saturated at " + t);
+    if (!(rd(IP, t + 0.05) > rd(IP, t))) fail("caption 5: I is not growing at " + t);
   }
-  // caption 3 (the setpoint dropped, red must unwind first, blue is already back): red is still saturated and above r, blue is within 0.03 of r
-  for (let t = sw[3] + 0.4; t < sw[4]; t += 0.05) {
-    if (t < tFall - 0.3) {
-      if (!(uRaw(rd(yP, t), rd(IP, t), t) > 1))
-        fail("caption 3: red must still be saturated at " + t);
-      if (!(rd(yP, t) > rOf(t) + 0.4)) fail("caption 3: red must still be far above r at " + t);
-    }
-    if (t >= tBackA && !(Math.abs(rd(yA, t) - R0) < 0.05))
-      fail("caption 3: blue should be back at " + t);
+  // caption 6 (the setpoint dropped, red must empty first)
+  for (let t = sw[6] + settle; t < sw[7]; t += 0.05) {
+    if (!(uRaw(rd(yP, t), rd(IP, t), t) > 1)) fail("caption 6: red u not saturated at " + t);
+    if (!(rd(yP, t) > rOf(t) + 0.4)) fail("caption 6: red still far above r at " + t);
+    if (!(rd(IP, t + 0.05) < rd(IP, t))) fail("caption 6: red I is not emptying at " + t);
   }
-  if (!(tBackA < sw[3] + 0.4 + 0.3)) fail("blue should be back soon after the drop");
-  if (!(tFall > sw[3] + 2)) fail("red must stay stuck for a while under caption 3: " + tFall);
-  // caption 4 (anti-windup): the clamped integral stays flat while saturated: asserted above; red is back by the time caption 4 has settled
-  if (!(tBackP < sw[4] + 1.0)) fail("red should be back soon after caption 4 appears");
-  if (!(sw[4] > tFall)) fail("caption 4 must follow red leaving saturation");
+  if (!(sw[7] < tFall)) fail("caption 7 must start before red leaves saturation");
+  // caption 7 (the freeze): the blue integral stays small and blue is back on target while red is still stuck
+  for (let t = sw[7] + settle; t < tFall - 0.3; t += 0.05) {
+    if (!(rd(IA, t) < 0.9)) fail("caption 7: blue I grew at " + t);
+    if (!(Math.abs(rd(yA, t) - R0) < 0.03)) fail("caption 7: blue not on target at " + t);
+  }
+  if (!(tBackA < sw[6] + 1.0)) fail("blue should be back soon after the drop");
+  if (!(tBackP < SWAPS[SWAPS.length - 1][0])) fail("red should be back before the last swap");
+  if (!(BLUEON[0] >= sw[7] + 0.2 - 1e-9 && BLUEON[1] <= SWAPS[SWAPS.length - 1][0]))
+    fail("blue traces outside caption 7");
   console.log(
     "film ok: camera closes and is never still (" +
       vmin.toFixed(2) +
@@ -265,7 +312,7 @@ const SWAPS = [
       vmax.toFixed(1) +
       " px per frame, zoom <= 1.15); swaps at " +
       SWAPS.map((x) => x[0].toFixed(1)).join(", ") +
-      " s; saturation, unwinding and the clamp each under the caption that names them",
+      " s; error, P and I, limit, windup, emptying and freeze each under the caption that names them",
   );
 })();
 
@@ -296,15 +343,15 @@ const BN = { x: 130, y: 1450, w: 820, h: 96 };
 // ------------------------------------------------------------------ header and labels
 const header = `
 ${box({ id: "h-title", cx: 540, cy: 180, w: 1020, h: 90, size: 54, color: C.red, html: tx("\\textbf{\\textit{INTEGRAL WINDUP}}"), style: "text-shadow:0 0 22px rgba(255,0,68,.35)" })}
-${box({ id: "h-sub", cx: 540, cy: 236, w: 1000, h: 50, size: 35, color: C.purple, html: tx(it("WHY A SATURATED PI RECOVERS SO SLOWLY")) })}
+${box({ id: "h-sub", cx: 540, cy: 236, w: 1000, h: 50, size: 35, color: C.purple, html: tx(it("A PI CONTROLLER THAT CANNOT KEEP UP")) })}
 <div id="h-rule" style="position:absolute;left:480px;top:274px;width:120px;height:3px;border-radius:2px;background:linear-gradient(90deg,${C.red},${C.purple},${C.blue})"></div>
 ${box({ id: "wm", cx: 540, cy: 780, w: 1000, h: 160, size: 130, color: "rgba(255,0,68,.12)", html: tx(it("@MAE.Academy")), cls: "wm" }).replace('class="t wm"', 'class="t wm" data-layout-ignore')}`;
 const lab = (id, cx, cy, w, size, tex, color = C.white, style = "") =>
   box({ id, cx, cy, w, h: 40, size, color, html: tx(tex), style });
 const labels = [
   lab("lK", 240, 1138, 290, 24, it("SETPOINT ") + "r", C.white),
-  lab("lSg", 540, 1138, 290, 24, it("I, PLAIN (RED)"), C.white),
-  lab("lMg", 840, 1138, 290, 24, it("I, CLAMPED (BLUE)"), C.white),
+  lab("lSg", 540, 1138, 290, 24, it("SPEED ") + "y", C.red),
+  lab("lMg", 840, 1138, 290, 24, it("STORED ") + "I", C.red),
 ].join("\n");
 
 // ------------------------------------------------------------------ the captions of the four stages (the first is on screen in the first frame)
@@ -340,27 +387,48 @@ const bn = (id, l1, l2, op) =>
   `<div id="${id}" class="ba" style="opacity:${op}"><div class="l1">${tx(l1)}</div><div class="l2">${tx(l2)}</div></div>`;
 const CAP = {
   1: {
-    c: [it("SAME FAULT: WHY IS RED SO SLOW?"), C.red, 36],
-    f: ["u=K_p\\,e+I,\\ \\ \\dot I=K_i\\,e", 52],
-    b: [it("TWO COPIES OF THE SAME PI LOOP"), it("WATCH WHICH ONE RECOVERS FIRST")],
+    c: [it("A PI LOOP HOLDS A MOTOR AT ITS TARGET SPEED"), C.red, 33],
+    f: ["u=K_p\\,e+K_i\\!\\int e\\,dt", 52],
+    b: [it("PI = PROPORTIONAL + INTEGRAL"), it("IT ACTS ON THE ERROR SIGNAL")],
   },
   2: {
-    c: [it("SATURATED: THE INTEGRAL KEEPS GROWING"), C.blue, 34],
-    f: ["u_s=\\min(u,1),\\ \\ y\\le 1<r", 52],
-    b: [it("THE ACTUATOR IS AT ITS LIMIT"), it("BUT RED KEEPS ADDING UP THE ERROR")],
+    c: [it("ERROR ") + "e" + it(" = SETPOINT ") + "r" + it(" MINUS SPEED ") + "y", C.blue, 34],
+    f: ["e=r-y", 56],
+    b: [it("THE SETPOINT STEPS, THE MOTOR FOLLOWS"), it("THE ERROR IS THE GAP BETWEEN THEM")],
   },
   3: {
-    c: [it("THE SETPOINT DROPS: RED UNWINDS FIRST"), C.purple, 36],
-    f: ["e<0\\ \\Rightarrow\\ \\dot I=K_i\\,e<0", 52],
-    b: [it("THE STORED INTEGRAL MUST BE EMPTIED"), it("BEFORE THE OUTPUT CAN COME DOWN")],
+    c: [it("P PUSHES BY ") + "e" + it(", I ADDS ") + "e" + it(" UP OVER TIME"), C.purple, 34],
+    f: ["u=K_p\\,e+I,\\ \\ \\dot I=K_i\\,e", 52],
+    b: [it("P ACTS NOW, I REMEMBERS THE PAST"), it("THEIR SUM IS THE CONTROL VARIABLE ") + "u"],
   },
   4: {
-    c: [it("ANTI-WINDUP: FREEZE WHEN SATURATED"), C.red, 36],
-    f: ["u>1\\ \\wedge\\ e>0\\ \\Rightarrow\\ \\dot I=0", 50],
-    b: [it("BLUE FREEZES ITS INTEGRAL AT THE LIMIT"), it("SO IT HAS NOTHING TO UNWIND")],
+    c: [it("THE VOLTAGE HAS A LIMIT: 2 IS OUT OF REACH"), C.red, 33],
+    f: ["u_s=\\min(u,1),\\ \\ y\\le 1<r", 52],
+    b: [it("THE MOTOR CANNOT GO ABOVE 1"), it("BUT THE SETPOINT ASKS FOR 2")],
+  },
+  5: {
+    c: [it("WINDUP: ") + "I" + it(" KEEPS FILLING WHILE ") + "u" + it(" IS STUCK"), C.blue, 33],
+    f: ["u>1,\\ e>0\\ \\Rightarrow\\ \\dot I=K_i\\,e>0", 48],
+    b: [
+      it("THE ERROR STAYS BIG, ") + "I" + it(" KEEPS GROWING"),
+      it("THE TANK FILLS UP FOR NOTHING"),
+    ],
+  },
+  6: {
+    c: [it("THE TARGET DROPS: ") + "I" + it(" MUST EMPTY FIRST"), C.purple, 34],
+    f: ["e<0\\ \\Rightarrow\\ \\dot I=K_i\\,e<0", 50],
+    b: [
+      it("STORED ") + "I" + it(" STILL DEMANDS FULL VOLTAGE"),
+      it("THE SPEED STAYS HIGH UNTIL IT EMPTIES"),
+    ],
+  },
+  7: {
+    c: [it("THE FIX: FREEZE ") + "I" + it(" WHILE SATURATED (BLUE)"), C.red, 33],
+    f: ["u>1\\ \\wedge\\ e>0\\ \\Rightarrow\\ \\dot I=0", 48],
+    b: [it("BLUE STOPS ADDING UP AT THE LIMIT"), it("NOTHING TO EMPTY: BACK AT ONCE")],
   },
 };
-const GS = [1, 2, 3, 4];
+const GS = [1, 2, 3, 4, 5, 6, 7];
 const counters = GS.map((g) => mkC("c" + g, CAP[g].c[0], CAP[g].c[1], CAP[g].c[2], g !== 1)).join(
   "",
 );
@@ -378,8 +446,10 @@ for (const [t, g] of SWAPS) {
 // window (the jump), and the taper at half way
 const r05 = (x) => Math.round(x * 20) / 20;
 const NOTES = [
-  [1.0, 0], // the setpoint starts to rise
-  [2.8, 1], // and starts to fall
+  [1.8, 0], // the small step: the loop copes
+  [4.6, 1],
+  [6.8, 0], // the big step
+  [9.0, 1], // the drop
   [r05(tFall), 2], // red leaves saturation
   [r05(tBackP), 3], // red is back
 ];
@@ -442,13 +512,15 @@ const CFG = {
   KP,
   KI,
   R0,
-  R1,
-  UP,
-  DN,
+  EV,
+  HL,
+  BLUEON,
+  ROT: ROTq,
   yP,
   IP,
   yA,
   IA,
+  CUM,
   POSES,
   HOLDS,
   MOVES,

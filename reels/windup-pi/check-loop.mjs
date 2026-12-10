@@ -139,15 +139,16 @@ let scanned = 0,
 const bad = [];
 for (let t = 0; t < DUR; t += 0.05) {
   await seek(t);
-  const op = await page.evaluate(() => {
+  const NG = Math.max(...swaps.map((x) => x[1]));
+  const op = await page.evaluate((NG) => {
     const r = {};
     for (const fam of ["bn", "c", "f"]) {
-      r[fam] = [1, 2, 3, 4].map((g) =>
+      r[fam] = Array.from({ length: NG }, (_, i) => i + 1).map((g) =>
         Number(getComputedStyle(document.getElementById(fam + g)).opacity),
       );
     }
     return r;
-  });
+  }, NG);
   scanned++;
   // inside a crossfade (from the swap to 0.9 s after it) only the sum and the new one are constrained
   const dist = swapT.map((s) => t - s).filter((d) => d >= -0.02 && d < 0.95);
