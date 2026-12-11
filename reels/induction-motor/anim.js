@@ -1,4 +1,4 @@
-// Timeline for "INDUCTION MOTOR" (36.0 s, a seamless loop).
+// Timeline for "INDUCTION MOTOR" (30.0 s, a seamless loop).
 // A three.js scene (the motor, its parts, the winding currents, the rotating field, the bars) drawn from the time alone (hf-seek protocol) on a WebGL canvas,
 // with a 2D overlay (labels, scope, readouts) on top; the captions are GSAP. The shared maths is MM (maths.js).
 (function () {
@@ -508,9 +508,10 @@
       cones[j].scale.set(1, i >= 0 ? Math.max(0.05, Math.abs(i)) : -Math.max(0.05, Math.abs(i)), 1);
       cones[j].material.opacity = 0.35 + 0.65 * Math.abs(i);
     }
-    shaftUp.scale.y = 1 - 0.82 * smoothstep((x - 17.6) / 1.2) * (1 - smoothstep((x - 33.3) / 1.2));
+    shaftUp.scale.y =
+      1 - 0.82 * smoothstep((x - M.TT.RUN_ON) / 1.2) * (1 - smoothstep((x - M.TT.RUN_OFF) / 1.2));
     // the bars: colour = direction of the current, strength = size (only while the motor runs and the cage is home)
-    const run = smoothstep((x - 17.6) / 1.2) * (1 - smoothstep((x - 33.3) / 1.2));
+    const run = smoothstep((x - M.TT.RUN_ON) / 1.2) * (1 - smoothstep((x - M.TT.RUN_OFF) / 1.2));
     for (let b = 0; b < M.NBAR; b++) {
       const i = M.iBar(x, b) * run;
       const base = tmpC.setRGB(0.66, 0.69, 0.78);
@@ -520,7 +521,7 @@
     }
     bars.instanceColor.needsUpdate = true;
     // the ring of B bars (only in the stages that talk about the field)
-    const aF = winf(x, 25.0, 34.0, 0.5);
+    const aF = winf(x, M.WIN.rotf[0], M.WIN.slip[1], 0.5);
     ringBars.visible = aF > 0.01;
     ringBars.material.opacity = 0.9 * aF;
     if (ringBars.visible) {
@@ -539,7 +540,7 @@
       ringBars.instanceColor.needsUpdate = true;
     }
     // flux loops through the rotor and round the stator yoke, turning with the field
-    const aL = winf(x, 25.2, 27.8, 0.4);
+    const aL = winf(x, M.WIN.rotf[0], M.WIN.rotf[1] + 0.4, 0.4);
     const thF = M.thetaF(x);
     for (const lp of loops) {
       lp.ln.visible = aL > 0.01;
@@ -578,9 +579,9 @@
       });
     }
     // phase arrows: one per winding on its own axis (stage 7), added tip to tail (stage 8), then the sum alone (it is the rotating field)
-    const aAx = winf(x, 22.6, 34.2, 0.35);
-    const merge = M.ez((x - 25.0) / 1.2);
-    const fade = 1 - smoothstep((x - 27.4) / 0.6);
+    const aAx = winf(x, M.TT.S7, M.WIN.slip[1] + 0.2, 0.35);
+    const merge = M.ez((x - M.TT.S8) / 1.2);
+    const fade = 1 - smoothstep((x - M.WIN.rotf[1]) / 0.6);
     const U = 0.6;
     let tipPos = new T.Vector3(0, 1.05, 0);
     const origin = new T.Vector3(0, 1.05, 0);
@@ -592,9 +593,9 @@
       tipPos = from.clone().add(v);
     }
     const sumV = polar(1.5 * U, thF, 0);
-    setArrow(sumArrow, origin, sumV, aAx * smoothstep((x - 26.0) / 0.8));
+    setArrow(sumArrow, origin, sumV, aAx * smoothstep((x - (M.TT.S8 + 1.0)) / 0.8));
     // force cones on the bars (stage 10): along the motion of the field, length ~ i_b * B
-    const aFo = winf(x, 29.6, 31.6, 0.4);
+    const aFo = winf(x, M.TT.S10, M.TT.S11, 0.4);
     forceCones.visible = aFo > 0.01;
     forceCones.material.opacity = aFo;
     if (forceCones.visible) {

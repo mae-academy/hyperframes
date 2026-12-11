@@ -3,7 +3,7 @@
 // (r cos phi, y, -r sin phi). All angles of the machine (phase axes, slots, bars, the field) use that phi.
 // oxlint-disable-next-line no-unused-vars
 var MM = (function () {
-  const DUR = 36.0;
+  const DUR = 30.0;
   const TWO_PI = 2 * Math.PI;
   const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
   const ss = (x) => {
@@ -29,8 +29,8 @@ var MM = (function () {
   const F_REAL = 50;
   const POLES = 2;
   const WS = TWO_PI * F_SHOWN; // synchronous angular speed of the field on the screen (rad/s)
-  const NFIELD = F_SHOWN * DUR; // turns of the field in the film (18)
-  const NROT = 17; // turns of the rotor in the film: the slip is 1/18
+  const NFIELD = F_SHOWN * DUR; // turns of the field in the film (15)
+  const NROT = 14; // turns of the rotor in the film: the slip is 1/15
   const WR = (TWO_PI * NROT) / DUR;
   const SLIP = 1 - WR / WS;
   const NS_RPM = (120 * F_REAL) / POLES;
@@ -84,57 +84,58 @@ var MM = (function () {
   const iBar = (t, b) => Math.cos(thetaF(t) - barAngle(t, b)); // in phase with B at the bar (rotor reactance neglected: small at small slip)
   const fBar = (t, b) => iBar(t, b) * iBar(t, b); // force on the bar ~ i * B, always along the field's motion
   // ------------------------------------------------------------ the parts and how they come apart (y offsets in world units, x offsets)
+  // everything comes apart at 0.5 s (hook): shields, frame, the rotor and its three pieces; at 3.2-4.4 s the housing goes further away for the close-ups
   const TOP = [
     [0, 0],
-    [3.0, 0],
-    [5.6, 3.6],
-    [7.4, 3.6],
-    [9.2, 7.0],
-    [33.2, 7.0],
-    [35.8, 0],
+    [0.5, 0],
+    [1.9, 2.8],
+    [2.8, 2.8],
+    [4.4, 7.0],
+    [24.4, 7.0],
+    [27.0, 0],
     [DUR, 0],
   ];
   const BOT = TOP.map(([t, v]) => [t, -v]);
   const FRAME = [
     [0, 0],
-    [3.0, 0],
-    [5.6, 2.0],
-    [7.4, 2.0],
-    [9.2, 5.0],
-    [33.2, 5.0],
-    [35.8, 0],
+    [0.5, 0],
+    [1.9, 1.8],
+    [2.8, 1.8],
+    [4.4, 5.0],
+    [24.4, 5.0],
+    [27.0, 0],
     [DUR, 0],
   ];
   const ROTOR_DY = [
     [0, 0],
-    [3.0, 0],
-    [5.6, -1.4],
-    [16.0, -1.4],
-    [18.6, 0],
+    [0.5, 0],
+    [1.9, -1.6],
+    [10.6, -1.6],
+    [12.0, 0],
     [DUR, 0],
   ];
   const SHAFT_DY = [
     [0, 0],
-    [12.0, 0],
-    [13.6, -1.5],
-    [15.0, -1.5],
-    [16.4, 0],
+    [0.5, 0],
+    [1.9, -1.0],
+    [9.6, -1.0],
+    [10.8, 0],
     [DUR, 0],
   ];
   const CAGE_DX = [
     [0, 0],
-    [12.0, 0],
-    [13.6, 1.3],
-    [15.0, 1.3],
-    [16.8, 0],
+    [0.5, 0],
+    [1.9, 1.3],
+    [9.6, 1.3],
+    [10.8, 0],
     [DUR, 0],
   ];
   const CORE_DX = [
     [0, 0],
-    [12.0, 0],
-    [13.6, -1.0],
-    [15.0, -1.0],
-    [16.8, 0],
+    [0.5, 0],
+    [1.9, -1.0],
+    [9.6, -1.0],
+    [10.8, 0],
     [DUR, 0],
   ];
   const parts = (t) => ({
@@ -160,30 +161,30 @@ var MM = (function () {
   // ------------------------------------------------------------ the camera: [azimuth deg, elevation deg, distance, target y, view offset px]
   const POSES = {
     W0: [35, 18, 9.0, 0.0, 0],
-    X1: [50, 12, 13.0, -0.1, 0],
+    X1: [50, 12, 15.0, -0.4, 0],
     ST: [30, 34, 6.2, 0.2, 0],
     RT: [20, 14, 7.8, -1.9, 0],
     OP1: [0, 84, 6.0, 0.2, 38],
     OP2: [22, 66, 6.2, 0.3, 38],
   };
   const HOLDS = [
-    ["W0", 0, 2.6],
-    ["X1", 4.8, 7.4],
-    ["ST", 8.8, 11.2],
-    ["RT", 12.6, 15.4],
-    ["OP1", 17.6, 26.8],
-    ["OP2", 28.4, 30.8],
-    ["OP1", 32.0, 33.0],
-    ["W0", 35.4, DUR],
+    ["W0", 0, 0.4],
+    ["X1", 2.0, 2.8],
+    ["ST", 4.4, 6.2],
+    ["RT", 7.4, 9.4],
+    ["OP1", 12.4, 19.2],
+    ["OP2", 20.2, 22.8],
+    ["OP1", 23.6, 24.2],
+    ["W0", 27.0, DUR],
   ];
   const MOVES = [
-    ["W0", "X1", 2.6, 4.8],
-    ["X1", "ST", 7.4, 8.8],
-    ["ST", "RT", 11.2, 12.6],
-    ["RT", "OP1", 15.4, 17.6],
-    ["OP1", "OP2", 26.8, 28.4],
-    ["OP2", "OP1", 30.8, 32.0],
-    ["OP1", "W0", 33.0, 35.4],
+    ["W0", "X1", 0.4, 2.0],
+    ["X1", "ST", 2.8, 4.4],
+    ["ST", "RT", 6.2, 7.4],
+    ["RT", "OP1", 9.4, 12.4],
+    ["OP1", "OP2", 19.2, 20.2],
+    ["OP2", "OP1", 22.8, 23.6],
+    ["OP1", "W0", 24.2, 27.0],
   ];
   const baseCam = (t) => {
     const x = wrap(t);
@@ -219,31 +220,47 @@ var MM = (function () {
     ];
   };
   // ------------------------------------------------------------ the stages (caption swaps) and the windows of the overlays
+  // key instants (s): the stages of the film
+  const TT = {
+    S2: 0.8,
+    S3: 3.6,
+    S4: 6.8,
+    S5: 10.0,
+    S6: 12.6,
+    S7: 15.6,
+    S8: 17.8,
+    S9: 20.2,
+    S10: 22.0,
+    S11: 23.8,
+    S1: 26.4,
+    RUN_ON: 11.4,
+    RUN_OFF: 24.4,
+  };
   const SWAPS = [
-    [3.0, 2],
-    [8.0, 3],
-    [12.0, 4],
-    [16.0, 5],
-    [19.0, 6],
-    [22.6, 7],
-    [25.0, 8],
-    [27.6, 9],
-    [29.6, 10],
-    [31.6, 11],
-    [34.4, 1],
+    [TT.S2, 2],
+    [TT.S3, 3],
+    [TT.S4, 4],
+    [TT.S5, 5],
+    [TT.S6, 6],
+    [TT.S7, 7],
+    [TT.S8, 8],
+    [TT.S9, 9],
+    [TT.S10, 10],
+    [TT.S11, 11],
+    [TT.S1, 1],
   ];
   const WIN = {
-    parts: [4.6, 7.8],
-    stator: [8.6, 11.8],
-    rotor: [12.8, 15.7],
-    noconn: [17.0, 19.0],
-    scope: [19.2, 31.4],
-    ph: [19.3, 22.4],
-    axes: [22.8, 24.8],
-    rotf: [25.2, 27.4],
-    bars: [27.8, 29.4],
-    force: [29.8, 31.4],
-    slip: [31.8, 34.0],
+    parts: [1.0, 3.5],
+    stator: [3.8, 6.6],
+    rotor: [7.0, 9.8],
+    noconn: [10.3, 12.4],
+    scope: [12.8, 23.6],
+    ph: [12.9, 15.4],
+    axes: [15.8, 17.6],
+    rotf: [18.0, 20.0],
+    bars: [20.4, 21.8],
+    force: [22.2, 23.6],
+    slip: [24.0, 26.2],
   };
   return {
     DUR,
@@ -287,5 +304,6 @@ var MM = (function () {
     camera,
     SWAPS,
     WIN,
+    TT,
   };
 })();

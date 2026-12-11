@@ -1,10 +1,10 @@
-// HOW A 3-PHASE SQUIRREL-CAGE INDUCTION MOTOR WORKS, IN 3D (36.0 s, a seamless loop).
+// HOW A 3-PHASE SQUIRREL-CAGE INDUCTION MOTOR WORKS, IN 3D (30.0 s, a seamless loop).
 //   node build.mjs  ->  index.html (GSAP from cdnjs) + dist/ (GSAP and the 3D engine vendored, for offline render)
 // The motor is shown assembled, taken apart (end shields, frame, stator with its three windings, rotor core, cage of bars and end rings, shaft),
 // put back without the housing, and then run: the three phase currents i_k = cos(w t - alpha_k) (alpha = 0, 120, 240 degrees) flow in 12 slots,
 // their fields add up to one field of constant size 3/2 that turns at w (the build checks it against the slot currents), the field sweeps the 20 bars
 // (emf and current i_b = cos(theta_f - theta_b), force ~ i_b B >= 0, the sum over the bars is constant = N/2), and the rotor, which has to lag, makes
-// 17 turns while the field makes 18 (slip 1/18). Everything is a closed-form function of the wrapped time: the film is exactly periodic.
+// 14 turns while the field makes 15 (slip 1/15). Everything is a closed-form function of the wrapped time: the film is exactly periodic.
 // The shared maths is in maths.js (asserted here, drawn in the page). The 3D scene is three.js, bundled to vendor/three/three.iife.js by build.sh.
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -90,18 +90,18 @@ const TAU2 = 2 * Math.PI;
     near(sF, NB / 2, 1e-12, "the torque (sum of i_b B) is constant");
   }
   // speeds and slip
-  near(MM.NFIELD, 18, 1e-12, "18 field turns in the film");
-  near(MM.WS * MM.DUR, TAU2 * 18, 1e-9, "the field makes whole turns");
-  near(MM.WR * MM.DUR, TAU2 * 17, 1e-9, "the rotor makes whole turns");
+  near(MM.NFIELD, 15, 1e-12, "15 field turns in the film");
+  near(MM.WS * MM.DUR, TAU2 * 15, 1e-9, "the field makes whole turns");
+  near(MM.WR * MM.DUR, TAU2 * 14, 1e-9, "the rotor makes whole turns");
   near(
     (MM.WS * MM.DUR - MM.WR * MM.DUR) / TAU2,
     1,
     1e-9,
     "the field laps the rotor once in the film",
   );
-  near(MM.SLIP, 1 / 18, 1e-12, "slip = 1/18");
+  near(MM.SLIP, 1 / 15, 1e-12, "slip = 1/15");
   near(MM.NS_RPM, 3000, 1e-12, "ns = 120 f / p = 3000 rpm");
-  near(MM.N_RPM, (3000 * 17) / 18, 1e-9, "n = ns (1 - s)");
+  near(MM.N_RPM, (3000 * 14) / 15, 1e-9, "n = ns (1 - s)");
   // closure
   const p0 = MM.parts(0),
     p1 = MM.parts(DUR);
@@ -111,9 +111,9 @@ const TAU2 = 2 * Math.PI;
     near(Math.cos(MM.barAngle(0, b)), Math.cos(MM.barAngle(DUR, b)), 1e-9, "the rotor closes");
   // no part passes through another: sorted y extents of the shells
   const overlap = (a, b) => a[0] < b[1] - 1e-9 && b[0] < a[1] - 1e-9;
-  for (let t = 3.0; t < DUR - 0.4; t += 0.05) {
+  for (let t = 0.5; t < DUR - 0.4; t += 0.05) {
     const e = MM.extents(t);
-    const asm = t >= 35.5 || t <= 3.0 + 1e-9;
+    const asm = t >= 27.2 || t <= 0.5 + 1e-9;
     if (!asm) {
       const names = ["top", "frame", "stator", "rotor", "bot"];
       for (let i = 0; i < names.length; i++)
@@ -124,13 +124,13 @@ const TAU2 = 2 * Math.PI;
           if (a === "stator" && b === "rotor" && MM.parts(t).rotorDy > -1.03) continue;
           // the frame wraps the stator and the rotor while they go in and out of it
           const nest = ["frame", "stator", "rotor"];
-          if (nest.includes(a) && nest.includes(b) && (t < 6.0 || t > 33.2)) continue;
+          if (nest.includes(a) && nest.includes(b) && (t < 2.1 || t > 24.8)) continue;
           if (overlap(e[a], e[b])) fail(`${a} and ${b} overlap at t = ${t.toFixed(2)}`);
         }
     }
   }
   // the housing is far away while the motor runs, and the rotor is home
-  for (let t = 18.7; t <= 33.0; t += 0.05) {
+  for (let t = 12.1; t <= 24.3; t += 0.05) {
     const p = MM.parts(t);
     if (!(p.top > 3 && p.bot < -3 && p.frame > 2.5))
       fail("the housing should be out of the way while it runs: t = " + t);
@@ -147,7 +147,7 @@ const TAU2 = 2 * Math.PI;
   console.log(
     "maths ok: i_a+i_b+i_c=0; the 12 slot currents give a field of constant size pointing at w t; B(theta,t)=3/2 cos(theta-w t); bar currents follow i_b=cos(theta_f-theta_b), torque constant N/2=" +
       NB / 2 +
-      "; slip 1/18 (ns " +
+      "; slip 1/15 (ns " +
       MM.NS_RPM +
       " rpm, n " +
       MM.N_RPM.toFixed(0) +
@@ -362,7 +362,7 @@ const CAP = {
   },
   11: {
     c: [it("SLIP: THE ROTOR ALWAYS LAGS THE FIELD"), C.blue, 33],
-    f: ["s=\\frac{n_s-n}{n_s}=\\frac{1}{18}", 48],
+    f: ["s=\\frac{n_s-n}{n_s}=\\frac{1}{15}", 48],
     b: [it("AT ") + "n=n_s" + it(" THE BARS SEE NO CHANGE"), it("NO EMF, NO CURRENT, NO TORQUE")],
   },
 };
@@ -391,21 +391,21 @@ const NOTES = [];
     !cues.some((b) => Math.abs(b - te) < 0.25) &&
     !NOTES.some(([x]) => Math.abs(x - te) < 0.25);
   const chimes = [
-    [3.8, 3],
-    [4.8, 4],
-    [5.6, 5],
-    [12.9, 6],
-    [13.7, 7],
-    [17.2, 8],
-    [18.3, 9],
-    [33.9, 3],
-    [35.1, 4],
+    [1.4, 3],
+    [1.8, 4],
+    [2.2, 5],
+    [4.7, 6],
+    [7.6, 7],
+    [10.6, 8],
+    [11.4, 9],
+    [25.0, 3],
+    [25.6, 4],
   ];
   for (const [te, i] of chimes) if (ok(r05(te))) NOTES.push([r05(te), i]);
-  for (let m = 0; m < 20; m++)
+  for (let m = 0; m < 16; m++)
     for (let k = 0; k < 3; k++) {
       const te = r05(((MM.ALPHA[k] / TAU2 + m) * 1) / MM.F_SHOWN);
-      if (te >= 19.2 && te <= 31.4 && ok(te)) NOTES.push([te, k]);
+      if (te >= 13.0 && te <= 23.6 && ok(te)) NOTES.push([te, k]);
     }
   NOTES.sort((a, b) => a[0] - b[0]);
   if (NOTES.length < 18) throw new Error("too few notes: " + NOTES.length);
