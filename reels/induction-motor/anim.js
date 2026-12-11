@@ -283,6 +283,7 @@
     gStator.add(cone);
     cones.push(cone);
   }
+  const coilCurves = []; // {curve, k, dir}: the path of the current of every coil end (dir +1 on top, -1 at the bottom)
   const apex = [null, null, null]; // top end-turn apex of the first coil of each phase (for the labels)
   for (let j = 0; j < 12; j++) {
     const sl = M.SLOT[j];
@@ -306,6 +307,7 @@
         polar(0.7, th1 + Math.PI, 0.62 * side),
       );
       const curve = new T.CatmullRomCurve3(pts);
+      coilCurves.push({ curve, k, dir: side });
       gStator.add(new T.Mesh(new T.TubeGeometry(curve, 90, 0.022, 6), condMat[k]));
       if (side === 1 && idx === 0) apex[k] = polar(rr, th1 + Math.PI / 2, yy + 0.08);
     }
@@ -354,6 +356,15 @@
   // the shaft: lower half fixed, upper half (the free end) shrinks while the motor runs so that it does not hide the bars
   const shaftUp = new T.Group();
   shaftSpin.add(shaftUp);
+  const keyBar = new T.Mesh(
+    new T.BoxGeometry(0.05, 0.5, 0.05),
+    new T.MeshBasicMaterial({ color: 0xffffff }),
+  );
+  keyBar.position.set(0.14, 1.65, 0);
+  shaftUp.add(keyBar);
+  const keyBar2 = keyBar.clone();
+  keyBar2.position.set(0.14, -1.65, 0);
+  shaftSpin.add(keyBar2);
   const shLo = addMesh(shaftSpin, new T.CylinderGeometry(0.14, 0.14, 1.9, 32), steel(), 0.25);
   shLo.position.y = -0.95;
   const shUp = addMesh(shaftUp, new T.CylinderGeometry(0.14, 0.14, 1.9, 32), steel(), 0.25);
@@ -482,6 +493,19 @@
   );
   scene.add(forceCones);
 
+  // moving dots on the coils: the current is an alternating flow, so the charge slides to and fro by the integral of i = A sin(wt - alpha)
+  const NDOT = 4;
+  const dots = new T.InstancedMesh(
+    new T.SphereGeometry(0.05, 10, 10),
+    new T.MeshBasicMaterial({ color: 0xffffff }),
+    coilCurves.length * NDOT,
+  );
+  scene.add(dots);
+  coilCurves.forEach((c, i) => {
+    for (let q = 0; q < NDOT; q++) dots.setColorAt(i * NDOT + q, PHC[c.k]);
+  });
+  dots.instanceColor.needsUpdate = true;
+  const dotPts = coilCurves.map((c) => c.curve.getSpacedPoints(120));
   // ================================================================ the scene as a function of time
   const cur = { p: M.parts(0) };
   const lerp3 = (a, b, f) => a.clone().lerp(b, f);
@@ -610,6 +634,23 @@
         forceCones.setMatrixAt(b, tmpM);
       }
       forceCones.instanceMatrix.needsUpdate = true;
+    }
+    // the current dots (stages with the three currents)
+    const aD = winf(x, M.WIN.ph[0] - 0.1, M.WIN.rotf[1], 0.5);
+    dots.visible = aD > 0.01;
+    if (dots.visible) {
+      coilCurves.forEach((c, i) => {
+        const cur_ = M.iPh(x, c.k),
+          sw = 0.075 * Math.sin(M.WS * M.wrap(x) - M.ALPHA[c.k]) * c.dir;
+        for (let q = 0; q < NDOT; q++) {
+          const u = Math.min(0.99, Math.max(0.01, 0.12 + (0.76 * q) / (NDOT - 1) + sw));
+          const p = dotPts[i][Math.round(u * 120)];
+          const s = aD * (0.45 + 0.9 * Math.abs(cur_));
+          tmpM.compose(p, new T.Quaternion(), new T.Vector3(s, s, s));
+          dots.setMatrixAt(i * NDOT + q, tmpM);
+        }
+      });
+      dots.instanceMatrix.needsUpdate = true;
     }
     // the camera
     const [az, el, d, ty, vo] = M.camera(x);
@@ -935,6 +976,76 @@
     numText(String(Math.round(M.N_RPM)), " rpm", 540, 1226, 46, RED, 1);
     numText((M.SLIP * 100).toFixed(1), "%", 840, 1226, 46, PURPLE, 1);
   }
+  // the chain of cause and effect, lit step by step (the film has no voice: the picture has to carry it)
+  const CHAIN = [
+    ["3 CURRENTS", RED, [M.TT.S6, M.TT.S7]],
+    ["ROTATING FIELD", BLUE, [M.TT.S7, M.TT.S9]],
+    ["BAR CURRENTS", PURPLE, [M.TT.S9, M.TT.S10]],
+    ["FORCE", RED, [M.TT.S10, M.TT.S11]],
+    ["ROTOR TURNS", BLUE, [M.TT.S11, M.TT.S1]],
+  ];
+  function drawChain(t) {
+    const a = winf(t, M.WIN.scope[0], M.TT.S1 - 0.3, 0.4);
+    if (a < 0.01) return;
+    ctx.save();
+    ctx.font = "italic 23px KaTeX_Math";
+    const ws = CHAIN.map((c) => ctx.measureText(c[0]).width + 30),
+      gap = 30,
+      total = ws.reduce((p, q) => p + q, 0) + gap * (CHAIN.length - 1);
+    ctx.restore();
+    let x0 = 540 - total / 2;
+    const cy = 292;
+    CHAIN.forEach(([txt, col, [s0, s1]], i) => {
+      const done = smoothstep((t - s1) / 0.5),
+        on = Math.max(0, smoothstep((t - s0) / 0.5) - done);
+      const al = a * (0.4 + 0.6 * on + 0.35 * done);
+      ctx.save();
+      ctx.globalAlpha = al * (0.1 + 0.25 * on);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.roundRect(x0, cy - 20, ws[i], 40, 20);
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = al;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.5 + 1.5 * on;
+      if (on > 0.01) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 14 * on;
+      }
+      ctx.beginPath();
+      ctx.roundRect(x0, cy - 20, ws[i], 40, 20);
+      ctx.stroke();
+      ctx.restore();
+      glyphL(txt, x0 + 15, cy, 23, WHITE, al);
+      if (i < CHAIN.length - 1) {
+        const ax = x0 + ws[i] + 6;
+        line(
+          [
+            [ax, cy],
+            [ax + gap - 12, cy],
+          ],
+          WHITE,
+          2,
+          a * 0.7,
+          0,
+        );
+        line(
+          [
+            [ax + gap - 20, cy - 6],
+            [ax + gap - 12, cy],
+            [ax + gap - 20, cy + 6],
+          ],
+          WHITE,
+          2,
+          a * 0.7,
+          0,
+        );
+      }
+      x0 += ws[i] + gap;
+    });
+  }
   function draw(t) {
     cur.t = M.wrap(t);
     updateScene(t);
@@ -949,6 +1060,7 @@
     drawLegend(cur.t);
     drawSlipNumber(cur.t);
     ctx.restore();
+    drawChain(cur.t);
     drawReadouts();
   }
 
