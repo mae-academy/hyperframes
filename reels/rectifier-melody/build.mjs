@@ -163,7 +163,7 @@ const lab = (id, cx, cy, w, size, tex, color = C.white, style = "") =>
 const labels = [
   lab("lK", 240, 1166, 290, 24, "\\alpha" + it(" FIRING ANGLE"), C.white),
   lab("lSg", 540, 1166, 290, 24, "V_{dc}/V_{dc0}" + it(" AVERAGE"), C.red),
-  lab("lMg", 840, 1166, 290, 24, it("PULSES PER CYCLE"), C.purple),
+  lab("lMg", 840, 1166, 290, 24, "v_o/V_{LL,pk}" + it(" NOW"), "#FFFFFF"),
 ].join("\n");
 const CY_CNT = 1305,
   CY_FM = 1390;

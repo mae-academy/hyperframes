@@ -506,7 +506,7 @@
       glyphL("SIX THYRISTORS", LEGX[0] - 10, 342, 24, WHITE, aS1);
       glyphL("DC LOAD", LX - 52, 408, 24, WHITE, aS1);
     }
-    glyphL("50 HZ SHOWN 150 TIMES SLOWER", PA[0] + PA[2] - 20 - 372, 345, 18, WHITE, 0.55);
+    glyphL("50 HZ SHOWN 150 TIMES SLOWER", PA[0] + PA[2] - 20 - 372, 352, 18, WHITE, 0.55);
     void aS1;
   }
 
@@ -692,6 +692,25 @@
     ctx.beginPath();
     ctx.rect(PA[0] + 2, PA[1] + 2, PA[2] - 4, PA[3] - 4);
     ctx.clip();
+    // the camera never rests: a push-in every 6 s, a drift between the circuit and the plot every 9 s, a small punch on every gate pulse
+    // (all periodic in the loop; zoom 1 and no pan at t = 0; the stage-1 labels sit near the window edge, so they limit the push)
+    const bob = 0.5 - 0.5 * Math.cos((TWO_PI * x) / 6);
+    const drift = Math.sin((TWO_PI * x) / 9);
+    const free = 1 - aS1;
+    let kick = 0;
+    for (let i = 0; i < 6; i++)
+      kick = Math.max(
+        kick,
+        smoothstep(S.age[i] / 0.2) * Math.exp(-S.age[i] / 0.3) * (S.age[i] < 1.2 ? 1 : 0),
+      );
+    const zoom = 1 + (0.012 + 0.045 * free) * bob + 0.007 * kick;
+    const cy = 724;
+    // the left edge of the wheels stays inside the window: the pan follows the push, plus a slow sway; the drift moves the scene down only
+    const px = 440 * (zoom - 1) + 10 * free * drift;
+    const dy = 30 * free * (0.5 - 0.5 * Math.cos((TWO_PI * x) / 9));
+    ctx.translate(540 + px, cy + dy);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-540, -cy);
     drawCircuit(S, aS1);
     drawPlot(S, aTick, aLine, aAl);
     // the bracket "6 humps" in stage 3
@@ -713,7 +732,7 @@
     // readouts
     numText(String(Math.round(S.al)), "°", 240, 1226, 46, WHITE, 1);
     numText(Math.cos(S.al * D2R).toFixed(2), "", 540, 1226, 46, RED, 1);
-    numText("6", "", 840, 1226, 46, PURPLE, 1);
+    numText((Math.max(0, S.vo) / Math.sqrt(3)).toFixed(2), "", 840, 1226, 46, PURPLE, 1);
   }
 
   window.__state = (t) => ({ al: M.alphaDeg(t) });
