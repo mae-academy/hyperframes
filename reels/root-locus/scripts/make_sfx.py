@@ -63,7 +63,7 @@ def bell(f0, length=1.4):
 KA = sched["KA"]; KSEG = sched["KSEG"]
 def ez(x): return (1 - np.cos(np.pi * np.clip(x, 0, 1))) / 2
 def Kof(tt):
-    k = np.full_like(tt, KA)
+    k = np.full_like(tt, KSEG[0][2])
     for t0, t1, a_, b_ in KSEG:
         k = np.where(tt >= t1, b_, np.where(tt > t0, a_ + (b_ - a_) * ez((tt - t0) / (t1 - t0)), k))
     return k

@@ -2,7 +2,7 @@
 // The s-plane, the poles and the step response are drawn on a canvas from the time alone (hf-seek protocol) under a moving camera; the captions are GSAP.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, KA, KSEG, KC, KD, SPL, PLOT, POSES, HOLDS, MOVES, DRIFT, SWAPS, PA } = CFG;
+  const { INIT, DUR, KSEG, KC, KD, SPL, PLOT, POSES, HOLDS, MOVES, DRIFT, SWAPS, PA } = CFG;
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
     tl.fromTo(target, from, Object.assign({ immediateRender: false }, to), at);
@@ -16,9 +16,9 @@
     EXPORT.push({ t, kind, sel });
     return t;
   }
-  let curBanner = "#bn1",
-    curCount = "#c1",
-    curForm = "#f1";
+  let curBanner = "#bn" + INIT,
+    curCount = "#c" + INIT,
+    curForm = "#f" + INIT;
   function bnSwap(n, t) {
     ft(curBanner, { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "power1.in" }, t);
     ft(n, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power1.out" }, t + 0.08);
@@ -140,7 +140,7 @@
   const EASE = { ez, ezE };
   const Kof = (t) => {
     const x = ((t % DUR) + DUR) % DUR;
-    let level = KA;
+    let level = KSEG[0][2];
     for (const [t0, t1, a, b] of KSEG) {
       if (x >= t1) level = b;
       else if (x > t0) return a + (b - a) * ez((x - t0) / (t1 - t0));
@@ -269,8 +269,6 @@
     return f < 0.5 ? lerpc(BLUE, PURPLE, f * 2) : lerpc(PURPLE, RED, (f - 0.5) * 2);
   };
 
-  const P_ = PLOT;
-  const DISP = (v) => 1 + 1.8 * Math.tanh((v - 1) / 1.8); // the vertical axis of the step plot: linear near 0..1.5, softly compressed beyond, so a growing oscillation stays on the chart
   function tick(txt, x, y) {
     ctx.save();
     ctx.globalAlpha = 0.75;
@@ -347,7 +345,6 @@
     for (let s = -3; s <= 1; s++) tick((s < 0 ? "−" : "") + Math.abs(s), sx(s), sy(0) + 24);
     tick("1", sx(0) - 16, sy(1));
     tick("−1", sx(0) - 20, sy(-1));
-    tick("2", P_.x0 - 18, P_.y0 - DISP(2) * P_.sc);
     // the whole locus (dashed), the part already travelled (bright), the starting poles (crosses)
     for (let k = 0; k < 3; k++) {
       line(
@@ -389,33 +386,59 @@
       );
     }
     for (const p of rts) dot(sx(p[0]), sy(p[1]), 10 * w1, stabColor(p[0]), 1, 16);
-    // the step response of the closed loop at this gain, below the s-plane
+    // ripples round the complex poles: the pole pair rings, so it sends out rings (every 1.5 s, three staggered), a steady motion at K = 6
+    rts.forEach((p) => {
+      if (Math.abs(p[1]) < 0.05) return;
+      for (let q = 0; q < 3; q++) {
+        const f = (t / 1.5 + q / 3) % 1;
+        const al = 0.55 * (1 - f) * (1 - f);
+        ctx.save();
+        ctx.globalAlpha = al;
+        ctx.strokeStyle = stabColor(p[0]);
+        ctx.lineWidth = 3 * w1;
+        ctx.beginPath();
+        ctx.arc(sx(p[0]), sy(p[1]), (12 + 40 * f) * w1, 0, TWO_PI);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+    // the step response of the closed loop at this gain, below the s-plane. The axis is LINEAR and widens as the oscillation grows
+    // (its tick values follow), so a growing oscillation looks like growth, not like a ceiling.
     const P = PLOT;
+    const NX = 330;
+    const vals = [];
+    let amax = 0;
+    for (let n = 0; n <= NX; n++) {
+      const v = yStepRoots(K, rts, (n / NX) * P.T);
+      vals.push(v);
+      amax = Math.max(amax, Math.abs(v - 1));
+    }
+    const sc = Math.min(1, 1.7 / amax); // 1 for the quiet cases, then the axis shrinks so that every curve fits with room to spare
+    const yc = P.y0 - P.sc; // the level y = 1 (centre of the window)
+    const Yv = (v) => yc - (v - 1) * P.sc * sc;
+    const half = 1.8 / sc; // the half range of the window, in units of y
+    const steps = [1, 2, 5, 10, 20, 50, 100, 200, 500];
+    let stp = 1;
+    for (const s_ of steps) if (s_ <= half) stp = s_;
     ctx.save();
     ctx.beginPath();
     ctx.rect(P.x0 - 6, P.top, P.w + 12, P.h);
     ctx.clip();
-    line(
-      [
-        [P.x0, P.y0 - DISP(0) * P.sc],
-        [P.x0 + P.w, P.y0 - DISP(0) * P.sc],
-      ],
-      WHITE,
-      2 * w1,
-      0.25,
-      0,
-    );
-    line(
-      [
-        [P.x0, P.y0 - P.sc],
-        [P.x0 + P.w, P.y0 - P.sc],
-      ],
-      WHITE,
-      2 * w1,
-      0.3,
-      0,
-      [10 * w1, 9 * w1],
-    );
+    const kmax = Math.floor(half / stp + 1e-9);
+    for (let k = -kmax; k <= kmax; k++) {
+      const yy = Yv(1 + k * stp);
+      line(
+        [
+          [P.x0, yy],
+          [P.x0 + P.w, yy],
+        ],
+        WHITE,
+        2 * w1,
+        k === 0 ? 0.32 : 0.22,
+        0,
+        k === 0 ? [10 * w1, 9 * w1] : undefined,
+      );
+    }
     line(
       [
         [P.x0, P.top],
@@ -426,18 +449,54 @@
       0.25,
       0,
     );
-    const NX = 330;
-    const pts = [];
-    for (let n = 0; n <= NX; n++) {
-      const tau = (n / NX) * P.T;
-      pts.push([P.x0 + (n / NX) * P.w, P.y0 - DISP(yStepRoots(K, rts, tau)) * P.sc]);
+    // the envelope of the oscillation of the complex pair, 1 +- 2|r| e^(sigma t): constant at K = 6, growing above it
+    const cp = rts.filter((p) => p[1] > 0.05)[0];
+    if (cp) {
+      const rc = cdv([K, 0], cm(cp, Qd(cp)));
+      const mag = 2 * Math.hypot(rc[0], rc[1]);
+      const ea = Math.min(1, Math.max(0, (cp[0] + 0.08) / 0.1));
+      if (ea > 0.01) {
+        const up = [],
+          dn = [];
+        for (let n = 0; n <= NX; n += 3) {
+          const e = mag * Math.exp(cp[0] * (n / NX) * P.T);
+          up.push([P.x0 + (n / NX) * P.w, Yv(1 + e)]);
+          dn.push([P.x0 + (n / NX) * P.w, Yv(1 - e)]);
+        }
+        line(up, stabColor(cp[0]), 3 * w1, 0.75 * ea, 0, [14 * w1, 9 * w1]);
+        line(dn, stabColor(cp[0]), 3 * w1, 0.75 * ea, 0, [14 * w1, 9 * w1]);
+      }
     }
+    const pts = vals.map((v, n) => [P.x0 + (n / NX) * P.w, Yv(v)]);
     line(pts, col, 5.5 * w1, 1, 12);
+    // a probe sweeps along the curve every 3 s, with a comet tail: the oscillation is always moving, whatever the gain
+    const tc = (t / 3) % 1;
+    const nc = Math.round(tc * NX);
+    for (let q = 24; q >= 1; q--) {
+      const n1 = nc - q;
+      if (n1 < 0) continue;
+      line([pts[n1], pts[n1 + 1]], WHITE, 7 * w1, 0.5 * (1 - q / 25), 10);
+    }
+    const pcx = pts[nc][0],
+      pcy = pts[nc][1];
+    line(
+      [
+        [pcx, Yv(1)],
+        [pcx, pcy],
+      ],
+      WHITE,
+      2 * w1,
+      0.4,
+      0,
+    );
+    dot(pcx, pcy, 10 * w1, WHITE, 1, 18);
     ctx.restore();
     glyph("y", P.x0 + 16, P.top + 14, 28, WHITE, 0.9);
     glyph("t", P.x0 + P.w - 12, P.y0 + 18, 26, WHITE, 0.9);
-    tick("1", P.x0 - 18, P.y0 - P.sc);
-    tick("0", P.x0 - 18, P.y0 - DISP(0) * P.sc);
+    for (let k = -kmax; k <= kmax; k++) {
+      const v = 1 + k * stp;
+      tick((v < 0 ? "−" : "") + Math.abs(v), P.x0 - 18, Yv(v));
+    }
   }
 
   function drawNumbers(t) {

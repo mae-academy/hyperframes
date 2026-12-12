@@ -22,19 +22,19 @@ const ez = (x) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2; // 
 const KC = 6; // the critical gain: s^3 + 3 s^2 + 2 s + K has a pair on the imaginary axis at K = 6
 const KBREAK = 0.3849; // the breakaway gain (K = 2 / (3 sqrt 3))
 
-// ------------------------------------------------------------------ the gain knob: low, up to 2.5, up to the critical 6 (hold), up to 10, back to low
+// ------------------------------------------------------------------ the gain knob: the film OPENS on the critical gain K = 6 (a steady oscillation), goes up to 10 (it blows up), down to low (calm), up to 2.5 (rings) and back to 6
 const KA = 0.25,
   KB = 2.5,
   KD = 10;
 const KSEG = [
-  [2.0, 3.8, KA, KB],
-  [5.2, 7.6, KB, KC],
-  [9.2, 11.2, KC, KD],
-  [12.6, 16.2, KD, KA],
-]; // [t0, t1, from, to]: a sine ease inside each, a hold between
+  [1.2, 3.2, KC, KD],
+  [4.4, 7.2, KD, KA],
+  [8.6, 10.6, KA, KB],
+  [12.0, 16.6, KB, KC],
+]; // [t0, t1, from, to]: a sine ease inside each, a hold between; before the first the knob rests at its 'from' (K = 6), after the last at K = 6 again: the loop closes on a hold
 const Kof = (t) => {
   const x = ((t % DUR) + DUR) % DUR;
-  let level = KA;
+  let level = KSEG[0][2];
   for (const [t0, t1, a, b] of KSEG) {
     if (x >= t1) level = b;
     else if (x > t0) return a + (b - a) * ez((x - t0) / (t1 - t0));
@@ -98,18 +98,18 @@ const sigmaMax = (K) => Math.max(...rootsK(K).map((p) => p[0]));
 
 // ------------------------------------------------------------------ the camera: four poses, never still
 const POSES = {
-  wide: [540, 627, 1.15], // [centre x, centre y (canvas px), zoom]: the s-plane above, the step response below, both always in view
+  wide: [540, 627, 1.15], // [centre x, centre y (canvas px), zoom]: the s-plane above, the step response below; the top edge (y = 297) keeps the pole pair of K = 10 (omega = 1.6, y = 348) in view
+  wideB: [600, 640, 1.12],
   splane: [560, 600, 1.25],
-  cross: [660, 590, 1.3], // the poles at the imaginary axis
   step: [540, 690, 1.2], // the step response
 };
 const HOLDS = [
-  ["wide", 0, 1.2],
-  ["splane", 2.4, 5.2],
-  ["cross", 6.4, 9.2],
-  ["step", 10.4, 12.0],
-  ["splane", 13.2, 15.0],
-  ["wide", 16.2, 18.0],
+  ["wide", 0, 1.0],
+  ["wideB", 2.4, 5.8],
+  ["splane", 7.0, 8.6],
+  ["step", 9.8, 11.4],
+  ["splane", 12.6, 14.2],
+  ["wide", 15.4, 18.0],
 ];
 const ezE = (x) => {
   // exponential in-out, renormalised to run exactly 0..1
@@ -119,11 +119,11 @@ const ezE = (x) => {
 };
 const EASE = { ez, ezE };
 const MOVES = [
-  ["wide", "splane", 1.2, 2.4, "ez"],
-  ["splane", "cross", 5.2, 6.4, "ezE"],
-  ["cross", "step", 9.2, 10.4, "ez"],
-  ["step", "splane", 12.0, 13.2, "ezE"],
-  ["splane", "wide", 15.0, 16.2, "ez"],
+  ["wide", "wideB", 1.0, 2.4, "ez"],
+  ["wideB", "splane", 5.8, 7.0, "ezE"],
+  ["splane", "step", 8.6, 9.8, "ez"],
+  ["step", "splane", 11.4, 12.6, "ezE"],
+  ["splane", "wide", 14.2, 15.4, "ez"],
 ];
 const baseCam = (t) => {
   const x = ((t % DUR) + DUR) % DUR;
@@ -135,7 +135,7 @@ const baseCam = (t) => {
   for (const [p, t0, t1] of HOLDS) if (x >= t0 && x <= t1) return POSES[p].slice();
   throw new Error("no camera state at " + x);
 };
-const DRIFT = { ax: 14, fx: 2, px: 0.6, ay: 10, fy: 3, py: 1.9, az: 0.03, fz: 2, pz: 2.6 };
+const DRIFT = { ax: 26, fx: 2, px: 0.6, ay: 18, fy: 3, py: 1.9, az: 0.04, fz: 2, pz: 2.6 };
 const cam = (t) => {
   const b = baseCam(t);
   return [
@@ -146,13 +146,14 @@ const cam = (t) => {
 };
 
 // ------------------------------------------------------------------ the stages of the captions (by time)
+const INIT = 3; // the caption on screen in the first frame: K = 6
 const SWAPS = [
-  [2.1, 2],
-  [7.6, 3],
-  [9.6, 4],
-  [14.0, 5],
-  [16.4, 1],
-]; // [time, caption id]: 2 once the poles have left the real axis, 3 at K = 6, 4 once K > 6, 5 once K < 6 again, 1 once the loop is home
+  [1.6, 4],
+  [5.5, 5],
+  [7.6, 1],
+  [8.8, 2],
+  [16.3, 3],
+]; // [time, caption id]: 4 once K > 6 (the poles cross), 5 as K falls below 6, 1 at the low gain, 2 once the poles leave the real axis, 3 once K = 6 again (the loop is home)
 
 (function assertMath() {
   const fail = (m) => {
@@ -240,7 +241,7 @@ const SWAPS = [
     if (!regime[g](Kof(t + 0.4)))
       fail(`caption ${g} (settled, ${t + 0.4} s) does not match K = ${Kof(t + 0.4)}`);
   for (let t = 0; t < DUR; t += 0.05) {
-    const g = SWAPS.reduce((k, [ts, gg]) => (t >= ts + 0.4 ? gg : k), 1);
+    const g = SWAPS.reduce((k, [ts, gg]) => (t >= ts + 0.4 ? gg : k), INIT);
     // the caption in force (settled) must be right for K, except the stages the film keeps (K between the stages): only check the settled hold levels
     if (SWAPS.some(([ts]) => t >= ts && t <= ts + 0.5)) continue; // inside a crossfade
     const K = Kof(t);
@@ -288,7 +289,7 @@ const SWAPS = [
   for (let s = 1; s < SWAPS.length; s++)
     if (SWAPS[s][0] - SWAPS[s - 1][0] < 1.0) fail("two swaps are less than 1.0 s apart");
   if (SWAPS[0][0] < 0.7) fail("the first swap comes too early");
-  if (SWAPS[SWAPS.length - 1][1] !== 1) fail("the last swap must return to the first caption");
+  if (SWAPS[SWAPS.length - 1][1] !== INIT) fail("the last swap must return to the first caption");
   if (SWAPS[SWAPS.length - 1][0] > DUR - 0.8)
     fail("the last swap leaves no time to settle before the seam");
   console.log(
@@ -329,6 +330,55 @@ const PB = [90, 1110, 900, 150]; // the three readouts
 const SPL = { x0: 680, y0: 500, sc: 95 }; // the s-plane: sigma = 0 at x0, omega = 0 at y0, 120 px a unit
 const PLOT = { x0: 130, w: 820, y0: 889, sc: 62, T: 12, top: 715, h: 224 }; // the step response (tau in 0..12)
 const BN = { x: 130, y: 1450, w: 820, h: 96 };
+
+(function assertView() {
+  // both complex poles (and the real one) stay inside the camera window at every instant, and so does the whole step plot while K > 6
+  const fail = (m) => {
+    throw new Error(m);
+  };
+  const m = 30;
+  let tight = 1e9;
+  for (let t = 0; t < DUR; t += 0.05) {
+    const c = cam(t),
+      K = Kof(t);
+    const scr = (x, y) => [
+      (x - c[0]) * c[2] + PA[0] + PA[2] / 2,
+      (y - c[1]) * c[2] + PA[1] + PA[3] / 2,
+    ];
+    for (const p of rootsK(K)) {
+      const [X, Y] = scr(SPL.x0 + SPL.sc * p[0], SPL.y0 - SPL.sc * p[1]);
+      const d = Math.min(X - PA[0], PA[0] + PA[2] - X, Y - PA[1], PA[1] + PA[3] - Y);
+      tight = Math.min(tight, d);
+      if (d < m)
+        fail(
+          `a pole leaves the camera window at ${t.toFixed(2)} s (K = ${K.toFixed(2)}, margin ${d.toFixed(0)} px)`,
+        );
+    }
+    if (K > KC) {
+      const [, Yt] = scr(0, PLOT.top);
+      const [, Yb] = scr(0, PLOT.top + PLOT.h);
+      if (Yt < PA[1] + 5 || Yb > PA[1] + PA[3] - 5)
+        fail(`the step plot is cut at ${t.toFixed(2)} s with K = ${K.toFixed(2)}`);
+    }
+  }
+  // the growth: at K = 10 the oscillation of the step response follows the envelope 1 +- 2|r| e^(sigma tau) of the complex pair
+  const p = rootsK(KD).filter((q) => q[1] > 0)[0];
+  const r = cdv([KD, 0], cm(p, Qd(p)));
+  const env = (tau) => 2 * Math.hypot(r[0], r[1]) * Math.exp(p[0] * tau);
+  if (!(p[0] > 0)) fail("at K = 10 the complex pair is in the right half plane");
+  for (let tau = 6; tau <= 12; tau += 0.01) {
+    const d = Math.abs(yStep(KD, tau) - 1);
+    if (d > env(tau) * 1.0001 + 4 * Math.exp(-3 * tau))
+      fail("the step response leaves its envelope at tau = " + tau);
+  }
+  let peak = 0;
+  for (let tau = 11; tau <= 12; tau += 0.01) peak = Math.max(peak, Math.abs(yStep(KD, tau) - 1));
+  if (!(peak > 0.9 * env(12) * Math.exp(-p[0])))
+    fail("the envelope does not touch the oscillation");
+  console.log(
+    `view ok: every pole stays at least ${tight.toFixed(0)} px inside the camera window (K up to ${KD}); the growth at K = 10 follows the envelope 1 +- ${(2 * Math.hypot(r[0], r[1])).toFixed(3)} e^(${p[0].toFixed(3)} t) (pair at ${p[0].toFixed(3)} +- ${p[1].toFixed(3)}j)`,
+  );
+})();
 
 // ------------------------------------------------------------------ header and labels
 const header = `
@@ -403,11 +453,13 @@ const CAP = {
   },
 };
 const GS = [1, 2, 3, 4, 5];
-const counters = GS.map((g) => mkC("c" + g, CAP[g].c[0], CAP[g].c[1], CAP[g].c[2], g !== 1)).join(
-  "",
+const counters = GS.map((g) =>
+  mkC("c" + g, CAP[g].c[0], CAP[g].c[1], CAP[g].c[2], g !== INIT),
+).join("");
+const formulas = GS.map((g) => mkF("f" + g, CAP[g].f[0], CAP[g].f[1], g !== INIT)).join("");
+const banners = GS.map((g) => bn("bn" + g, CAP[g].b[0], CAP[g].b[1], g === INIT ? 1 : 0)).join(
+  "\n",
 );
-const formulas = GS.map((g) => mkF("f" + g, CAP[g].f[0], CAP[g].f[1], g !== 1)).join("");
-const banners = GS.map((g) => bn("bn" + g, CAP[g].b[0], CAP[g].b[1], g === 1 ? 1 : 0)).join("\n");
 const banner = `<div id="banner">${banners}</div>`;
 
 // ------------------------------------------------------------------ the cues: a banner and a counter at every swap
@@ -459,7 +511,7 @@ console.log("music-box notes at the gain crossings: " + EDGES.length);
 fs.mkdirSync(new URL("./assets/", import.meta.url), { recursive: true });
 fs.writeFileSync(
   new URL("./assets/sched.json", import.meta.url),
-  JSON.stringify({ dur: DUR, KA, KSEG, KBREAK, KC, EDGES, swaps: SWAPS, cues: CUES }),
+  JSON.stringify({ init: INIT, dur: DUR, KA, KSEG, KBREAK, KC, EDGES, swaps: SWAPS, cues: CUES }),
 );
 
 // ------------------------------------------------------------------ css
@@ -485,7 +537,24 @@ html,body{background:#0A0A10;width:${W}px;height:${H}px;overflow:hidden}
 `;
 
 const anim = fs.readFileSync(new URL("./anim.js", import.meta.url), "utf8");
-const CFG = { DUR, KA, KSEG, KC, KD, SPL, PLOT, POSES, HOLDS, MOVES, DRIFT, SWAPS, CUES, PA, PB };
+const CFG = {
+  INIT,
+  DUR,
+  KA,
+  KSEG,
+  KC,
+  KD,
+  SPL,
+  PLOT,
+  POSES,
+  HOLDS,
+  MOVES,
+  DRIFT,
+  SWAPS,
+  CUES,
+  PA,
+  PB,
+};
 function page(gsapSrc) {
   return `<!doctype html>
 <html lang="en">
