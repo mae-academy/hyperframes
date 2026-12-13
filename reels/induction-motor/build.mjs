@@ -113,7 +113,7 @@ const TAU2 = 2 * Math.PI;
   const overlap = (a, b) => a[0] < b[1] - 1e-9 && b[0] < a[1] - 1e-9;
   for (let t = 0.5; t < DUR - 0.4; t += 0.05) {
     const e = MM.extents(t);
-    const asm = t >= 27.2 || t <= 0.5 + 1e-9;
+    const asm = t >= 29.2 || t <= 0.5 + 1e-9;
     if (!asm) {
       const names = ["top", "frame", "stator", "rotor", "bot"];
       for (let i = 0; i < names.length; i++)

@@ -92,7 +92,7 @@ var MM = (function () {
     [2.8, 2.8],
     [4.4, 11.0],
     [24.4, 11.0],
-    [27.0, 0],
+    [29.0, 0],
     [DUR, 0],
   ];
   // the lower shield goes further away than the upper one: seen from above it would otherwise show below the stator and run behind the scope panel
@@ -104,7 +104,7 @@ var MM = (function () {
     [2.8, 1.8],
     [4.4, 9.0],
     [24.4, 9.0],
-    [27.0, 0],
+    [29.0, 0],
     [DUR, 0],
   ];
   const ROTOR_DY = [
@@ -176,7 +176,7 @@ var MM = (function () {
     ["OP1", 12.4, 19.2],
     ["OP2", 20.2, 22.8],
     ["OP1", 23.6, 24.2],
-    ["W0", 27.0, DUR],
+    ["W0", 29.0, DUR],
   ];
   const MOVES = [
     ["W0", "X1", 0.4, 2.2],
@@ -185,7 +185,7 @@ var MM = (function () {
     ["RT", "OP1", 9.4, 12.4],
     ["OP1", "OP2", 19.2, 20.2],
     ["OP2", "OP1", 22.8, 23.6],
-    ["OP1", "W0", 24.2, 27.0],
+    ["OP1", "W0", 24.2, 29.0],
   ];
   const baseCam = (t) => {
     const x = wrap(t);
