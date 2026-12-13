@@ -172,10 +172,10 @@ const jumpOf = (c, b) => (1 - b) * Math.abs(1 - Math.cos(TAU2 * c));
 
 // ------------------------------------------------------------------ the camera: four poses, never still
 const POSES = {
-  wide: [540, 700, 1.0], // [centre x, centre y (canvas px), zoom]: the signal and the spectrum
-  spec: [540, 880, 1.1], // the spectrum
-  tl: [400, 540, 1.15], // the left end of the window
-  tr: [680, 540, 1.15], // the right end of the window
+  wide: [512, 722, 0.85], // [centre x, centre y (canvas px), zoom]: every pose shows the whole signal, the whole spectrum and their axis labels
+  spec: [512, 750, 0.8],
+  tl: [500, 700, 0.83],
+  tr: [524, 700, 0.83],
 };
 const HOLDS = [
   ["wide", 0, 0.5],
@@ -266,6 +266,20 @@ const GHOST = [3.6, 9.0]; // the periodic repeat of the window (ghost copies and
   }
   if (!(vmin > 0.05)) fail("the camera is nearly still somewhere: " + vmin + " px per frame");
   if (!(vmax < 30)) fail("the camera moves too fast: " + vmax + " px per frame");
+  // framing: the whole content block (signal, spectrum, axes, labels) stays inside the camera window with a 10 px margin at every frame
+  const CONTENT = [50, 360, 975, 1085]; // x0, y0, x1, y1 in world pixels
+  for (let i = 0; i <= DUR * 60; i++) {
+    const [cx, cy, z] = cam(i / 60);
+    const hw = 900 / 2 / z,
+      hh = 760 / 2 / z;
+    if (
+      cx - hw > CONTENT[0] - 10 ||
+      cx + hw < CONTENT[2] + 10 ||
+      cy - hh > CONTENT[1] - 10 ||
+      cy + hh < CONTENT[3] + 10
+    )
+      fail("the content is clipped by the camera at frame " + i);
+  }
   for (const z of Object.values(POSES)) if (z[2] > 1.16) fail("zoom above 1.16");
   for (const [sw] of SWAPS)
     if (Math.abs(sw * 10 - Math.round(sw * 10)) > 1e-9) fail("swap off the 0.1 s grid: " + sw);
