@@ -355,7 +355,7 @@ const lab = (id, cx, cy, w, size, tex, color = C.white, style = "") =>
 const labels = [
   lab("lK", 240, 1138, 290, 24, it("CYCLES ") + "c", C.white),
   lab("lSg", 540, 1138, 290, 24, it("JUMP AT THE JOIN"), C.white),
-  lab("lMg", 840, 1138, 290, 24, it("FAR LEAK (DB)"), C.white),
+  lab("lMg", 840, 1138, 290, 24, it("FAR LEAK (dB)"), C.white),
 ].join("\n");
 
 // ------------------------------------------------------------------ the captions of the four stages (the first is on screen in the first frame)
