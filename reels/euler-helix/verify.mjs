@@ -72,6 +72,26 @@ const geo = await page.evaluate(() => {
   return r;
 });
 console.log("zones", JSON.stringify(geo));
+// framing: every axis label (theta, Re, Im) that is drawn sits wholly inside the camera window (90..990 x 330..1090) with a 12 px margin at every frame
+const fr = await page.evaluate(() => {
+  const worst = {};
+  for (let i = 0; i <= 18 * 60; i++) {
+    for (const [name, q, size, alpha] of window.__labels(i / 60)) {
+      if (!(alpha > 0)) continue; // not drawn (behind the camera or faded out at the window edge)
+      const hw = size * (name.length > 1 ? 0.8 : 0.45),
+        hh = size * 0.6;
+      const m = Math.min(q[0] - hw - 90, 990 - (q[0] + hw), q[1] - hh - 330, 1090 - (q[1] + hh));
+      if (!(name in worst) || m < worst[name][0]) worst[name] = [m, i];
+    }
+  }
+  return worst;
+});
+let frameBad = false;
+for (const [name, [m, i]] of Object.entries(fr)) {
+  console.log(`label ${name}: tightest margin ${m.toFixed(1)} px at frame ${i}`);
+  if (m < 12) frameBad = true;
+}
+if (frameBad) console.log("FRAMING FAIL: an axis label comes within 12 px of the window edge");
 console.log(errs.length ? "PAGE ERRORS: " + errs.join(" | ") : "no page errors");
 await browser.close();
-process.exit(bad || errs.length || !same ? 1 : 0);
+process.exit(bad || errs.length || !same || frameBad ? 1 : 0);

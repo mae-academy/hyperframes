@@ -225,10 +225,19 @@
     if (q[2] < 0.5) return;
     dot(q[0], q[1], r * Math.min(1.6, 12 / q[2] + 0.4), color, alpha, blur);
   }
+  // an axis label fades out before it touches the edge of the camera window (90..990 x 330..1090), so none is ever cut by it
+  function edgeAlpha(ch, q, size) {
+    const hw = size * (ch.length > 1 ? 0.8 : 0.45),
+      hh = size * 0.6;
+    const m = Math.min(q[0] - hw - 90, 990 - (q[0] + hw), q[1] - hh - 330, 1090 - (q[1] + hh));
+    const u = Math.min(1, Math.max(0, (m - 12) / 40));
+    return u * u * (3 - 2 * u);
+  }
   function label3(ch, p, size, color, a) {
     const q = P3(p);
     if (q[2] < 0.5) return;
-    glyph(ch, q[0], q[1], size, color, a);
+    const e = edgeAlpha(ch, q, size);
+    if (e > 0) glyph(ch, q[0], q[1], size, color, a * e);
   }
 
   function drawScene(t) {
@@ -292,7 +301,7 @@
       () => 0.5,
       0,
     );
-    label3("θ", [XL + 0.35, 0, 0], 34, WHITE, 0.9);
+    label3("θ", [XL - 0.8, 0.28, 0], 34, WHITE, 0.9);
     label3("Re", [0, 0, 1.95], 32, PURPLE, 1);
     label3("Im", [0, 1.95, 0], 32, RED, 1);
     // the unit circle at the now plane
@@ -378,6 +387,20 @@
     drawNumbers(t);
   }
 
+  // the screen positions of the three axis labels (theta, Re, Im), for the framing check in verify.mjs
+  window.__labels = (t) => {
+    setCam(t);
+    return [
+      ...[
+        ["θ", [XL - 0.8, 0.28, 0], 34],
+        ["Re", [0, 0, 1.95], 32],
+        ["Im", [0, 1.95, 0], 32],
+      ].map(([ch, p, size]) => {
+        const q = P3(p);
+        return [ch, q, size, q[2] < 0.5 ? 0 : edgeAlpha(ch, q, size)];
+      }),
+    ];
+  };
   window.__SCHED = { DUR };
   window.__draw = draw;
   window.__timelines = window.__timelines || {};
