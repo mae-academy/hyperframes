@@ -70,6 +70,29 @@ const geo = await page.evaluate(() => {
   return r;
 });
 console.log("zones", JSON.stringify(geo));
+// framing: the whole drawing (circuit, plot, ticks, labels: world box 70..985 x 325..1120) stays inside the window (92..988 x 320..1128) with a 10 px margin at every frame
+const camWorst = await page.evaluate(() => {
+  const C = [70, 325, 985, 1120];
+  let worst = 1e9,
+    at = 0;
+  for (let i = 0; i <= 18 * 60; i++) {
+    window.__draw(i / 60);
+    const { zoom, px, dy, cy } = window.__camNow;
+    const sx0 = 540 + px + (C[0] - 540) * zoom,
+      sx1 = 540 + px + (C[2] - 540) * zoom,
+      sy0 = cy + dy + (C[1] - cy) * zoom,
+      sy1 = cy + dy + (C[3] - cy) * zoom;
+    const m = Math.min(sx0 - 92, 988 - sx1, sy0 - 320, 1128 - sy1);
+    if (m < worst) {
+      worst = m;
+      at = i;
+    }
+  }
+  return [worst, at];
+});
+console.log(`framing: tightest margin ${camWorst[0].toFixed(1)} px at frame ${camWorst[1]}`);
+const frameBad = camWorst[0] < 10;
+if (frameBad) console.log("FRAMING FAIL: the drawing comes within 10 px of the window edge");
 console.log(errs.length ? "PAGE ERRORS: " + errs.join(" | ") : "no page errors");
 await browser.close();
-process.exit(bad || errs.length || !same ? 1 : 0);
+process.exit(bad || errs.length || !same || frameBad ? 1 : 0);

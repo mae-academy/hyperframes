@@ -693,21 +693,20 @@
     ctx.rect(PA[0] + 2, PA[1] + 2, PA[2] - 4, PA[3] - 4);
     ctx.clip();
     // the camera never rests: a push-in every 6 s, a drift between the circuit and the plot every 9 s, a small punch on every gate pulse
-    // (all periodic in the loop; zoom 1 and no pan at t = 0; the stage-1 labels sit near the window edge, so they limit the push)
+    // (all periodic in the loop). The whole drawing (circuit, plot, ticks, labels) stays inside the window at every frame: zoom 0.86..0.91.
     const bob = 0.5 - 0.5 * Math.cos((TWO_PI * x) / 6);
     const drift = Math.sin((TWO_PI * x) / 9);
-    const free = 1 - aS1;
     let kick = 0;
     for (let i = 0; i < 6; i++)
       kick = Math.max(
         kick,
         smoothstep(S.age[i] / 0.2) * Math.exp(-S.age[i] / 0.3) * (S.age[i] < 1.2 ? 1 : 0),
       );
-    const zoom = 1 + (0.012 + 0.045 * free) * bob + 0.007 * kick;
+    const zoom = 0.86 + 0.04 * bob + 0.007 * kick;
     const cy = 724;
-    // the left edge of the wheels stays inside the window: the pan follows the push, plus a slow sway; the drift moves the scene down only
-    const px = 440 * (zoom - 1) + 10 * free * drift;
-    const dy = 30 * free * (0.5 - 0.5 * Math.cos((TWO_PI * x) / 9));
+    const px = 11 + 8 * drift;
+    const dy = 12 * (0.5 - 0.5 * Math.cos((TWO_PI * x) / 9));
+    window.__camNow = { zoom, px, dy, cy };
     ctx.translate(540 + px, cy + dy);
     ctx.scale(zoom, zoom);
     ctx.translate(-540, -cy);
