@@ -295,6 +295,9 @@
     ctx.stroke();
     ctx.restore();
     arrowHead(xX - lr * 0.2 - 2, cyl + lr * 0.98, Math.PI + 0.3, 11 * w1 + 3, col, 1);
+    // the branch is a gain with a one-step delay: L z^-1
+    glyph("L z", xX + lr + 30, cyl - 6, 22, WHITE, 0.9);
+    glyph("−1", xX + lr + 56, cyl - 14, 14, WHITE, 0.9);
     // the signal circling the loop: its size is the size of this lap, L^n
     const a_n = Math.pow(Math.abs(L), n);
     const rad = 5 + 8 * Math.min(1, a_n);
@@ -397,7 +400,7 @@
         stab2,
         "left",
       );
-    if (stab2 < 0.999) glyph("∞", NL.x0 + 82, top + 24, 34, RED, 1 - stab2);
+    if (stab2 < 0.999) glyph("diverges", NL.x0 + 112, top + 24, 26, RED, 1 - stab2);
   }
   function drawWorld(t, z) {
     const w1 = 1 / z; // one screen pixel in world units

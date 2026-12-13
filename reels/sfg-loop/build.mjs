@@ -383,17 +383,17 @@ const CAP = {
   3: {
     c: ["|L|<1" + it(": THE SUM SETTLES AT ") + "1/(1-L)", C.purple, 40],
     f: ["\\sum_{n=0}^{\\infty}L^{n}=\\tfrac{1}{1-L}", 52],
-    b: [it("THE DASHED LINE IS THE CLOSED-LOOP GAIN"), it("THE ARCS SHRINK AND LAND ON IT")],
+    b: [it("THE DASHED LINE IS THE DC GAIN 1/(1-L)"), it("THE ARCS SHRINK AND LAND ON IT")],
   },
   4: {
-    c: ["|L|\\ge1" + it(": THE ARCS GROW, NO SUM"), C.red, 40],
-    f: ["|L|\\ge1\\ \\Rightarrow\\ \\infty", 54],
+    c: ["|L|\\ge1" + it(": THE ARCS NEVER SHRINK: NO SUM"), C.red, 40],
+    f: ["|L|\\ge1\\ \\Rightarrow\\ " + it("DIVERGES"), 54],
     b: [it("THE SIGNAL GAINS ON EVERY LAP"), it("THAT LOOP IS UNSTABLE")],
   },
   5: {
-    c: [it("THE SAME ANSWER AS MASON: ") + "1/\\Delta", C.blue, 40],
-    f: ["\\tfrac{C}{R}=\\tfrac{1}{\\Delta},\\ \\Delta=1-L", 50],
-    b: [it("ONE LOOP, ONE FORMULA"), it("STABLE EXACTLY WHEN ") + "|L|<1"],
+    c: [it("MASON: POLE AT ") + "z=L", C.blue, 40],
+    f: ["\\tfrac{C}{R}=\\tfrac{1}{1-Lz^{-1}}", 54],
+    b: [it("MASON: C/R = 1/(1 - ") + "Lz^{-1}" + it(")"), it("STABLE EXACTLY WHEN ") + "|L|<1"],
   },
 };
 const GS = [1, 2, 3, 4, 5];
