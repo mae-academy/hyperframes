@@ -159,6 +159,21 @@
     ctx.restore();
   };
 
+  // a label with a subscript (base in italic math, subscript smaller and lowered), left aligned
+  const glyphSub = (base, sub, x, y, size, color, al) => {
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.fillStyle = color;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.font = `italic ${size}px KaTeX_Math`;
+    ctx.fillText(base, x, y);
+    const w = ctx.measureText(base).width;
+    ctx.font = `italic ${size * 0.7}px KaTeX_Math`;
+    ctx.fillText(sub, x + w + size * 0.04, y + size * 0.24);
+    ctx.restore();
+  };
+
   const smoothstep = M.ss;
   const winf = (t, a, b, r = 0.3) => smoothstep((t - a) / r) * smoothstep((b - t) / r);
   // a window that wraps over the loop point (caption 1 is on screen at both ends of the film): on for t < a and for t > b
@@ -553,7 +568,7 @@
       );
       numText(String(q * 60), "°", xx, PY0 + 24, 18, WHITE, 0.6);
     }
-    glyphL("v_o", PX0 + 6, Y(1.95), 22, WHITE, 0.8);
+    glyphSub("v", "o", PX0 + 6, Y(1.95), 22, WHITE, 0.8);
     // the six line voltages (faint): the output is the top of them
     for (let s = 0; s < 6; s++) {
       const pts = [];
@@ -607,7 +622,7 @@
       6,
       [14, 9],
     );
-    glyphL("V_dc", PX1 - 62, yv - 18, 24, WHITE, 0.95);
+    glyphSub("V", "dc", PX1 - 62, yv - 18, 24, WHITE, 0.95);
     // the gate pulses on the axis: a tick at 30 + alpha + 60 n, labelled with the thyristor and its note
     for (let n = 0; n < 6; n++) {
       const dg = 30 + al + 60 * n;
