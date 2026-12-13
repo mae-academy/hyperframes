@@ -842,8 +842,12 @@
       if (a < 0.01) continue;
       const v = L.at();
       const [sx, sy] = proj(v);
+      const size = L.big ? 44 : 22;
+      // the label stays wholly inside the window: above the scope panel while the scope is on, else above the window's bottom edge
+      const yMax =
+        (W.scope[0] - 0.3 <= t && t <= W.scope[1] + 0.3 ? 962 : PA[1] + PA[3]) - 16 - size / 2;
       const tx_ = sx + L.dx,
-        ty_ = sy + L.dy;
+        ty_ = Math.max(PA[1] + 16 + size / 2, Math.min(yMax, sy + L.dy));
       if (!L.big) {
         line(
           [
@@ -857,7 +861,6 @@
         );
         dot(sx, sy, 4, WHITE, a, 0);
       }
-      const size = L.big ? 44 : 22;
       ctx.save();
       ctx.font = `italic ${size}px KaTeX_Math`;
       const wd = ctx.measureText(L.txt).width;
@@ -942,14 +945,14 @@
       numText(
         (v >= 0 ? "+" : "-") + Math.abs(v).toFixed(2),
         "",
-        826,
+        818,
         1010 + 30 * k,
         20,
         cols[k],
         a,
         "left",
       );
-      glyph("i" + M.PHASE_NAMES[k], 855, 1010 + 30 * k, 20, cols[k], a);
+      glyph("i" + M.PHASE_NAMES[k], 925, 1010 + 30 * k, 20, cols[k], a);
     }
   }
   function drawLegend(t) {
@@ -988,9 +991,9 @@
     const a = winf(t, M.WIN.scope[0], M.TT.S1 - 0.3, 0.4);
     if (a < 0.01) return;
     ctx.save();
-    ctx.font = "italic 23px KaTeX_Math";
-    const ws = CHAIN.map((c) => ctx.measureText(c[0]).width + 30),
-      gap = 30,
+    ctx.font = "italic 19px KaTeX_Math";
+    const ws = CHAIN.map((c) => ctx.measureText(c[0]).width + 24),
+      gap = 26,
       total = ws.reduce((p, q) => p + q, 0) + gap * (CHAIN.length - 1);
     ctx.restore();
     let x0 = 540 - total / 2;
@@ -1018,7 +1021,7 @@
       ctx.roundRect(x0, cy - 20, ws[i], 40, 20);
       ctx.stroke();
       ctx.restore();
-      glyphL(txt, x0 + 15, cy, 23, WHITE, al);
+      glyphL(txt, x0 + 12, cy, 19, WHITE, al);
       if (i < CHAIN.length - 1) {
         const ax = x0 + ws[i] + 6;
         line(

@@ -95,7 +95,8 @@ var MM = (function () {
     [27.0, 0],
     [DUR, 0],
   ];
-  const BOT = TOP.map(([t, v]) => [t, -v]);
+  // the lower shield goes further away than the upper one: seen from above it would otherwise show below the stator and run behind the scope panel
+  const BOT = TOP.map(([t, v]) => [t, -(v > 5 ? 19.0 : v)]);
   const FRAME = [
     [0, 0],
     [0.5, 0],
@@ -161,15 +162,15 @@ var MM = (function () {
   // ------------------------------------------------------------ the camera: [azimuth deg, elevation deg, distance, target y, view offset px]
   const POSES = {
     W0: [35, 18, 9.0, 0.0, 0],
-    X1: [50, 12, 15.0, -0.4, 0],
-    ST: [30, 34, 6.2, 0.2, 0],
-    RT: [20, 14, 7.8, -1.9, 0],
-    OP1: [0, 84, 6.0, 0.2, 38],
-    OP2: [22, 66, 6.2, 0.3, 38],
+    X1: [50, 12, 18.5, 0.05, 0],
+    ST: [30, 34, 7.6, 0.2, 0],
+    RT: [20, 14, 12.5, -1.9, 0],
+    OP1: [0, 84, 6.6, 0.2, 89],
+    OP2: [22, 66, 8.0, 0.3, 89],
   };
   const HOLDS = [
     ["W0", 0, 0.4],
-    ["X1", 2.0, 2.8],
+    ["X1", 2.2, 2.6],
     ["ST", 4.4, 6.2],
     ["RT", 7.4, 9.4],
     ["OP1", 12.4, 19.2],
@@ -178,8 +179,8 @@ var MM = (function () {
     ["W0", 27.0, DUR],
   ];
   const MOVES = [
-    ["W0", "X1", 0.4, 2.0],
-    ["X1", "ST", 2.8, 4.4],
+    ["W0", "X1", 0.4, 2.2],
+    ["X1", "ST", 2.6, 4.4],
     ["ST", "RT", 6.2, 7.4],
     ["RT", "OP1", 9.4, 12.4],
     ["OP1", "OP2", 19.2, 20.2],
