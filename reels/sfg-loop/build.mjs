@@ -53,11 +53,11 @@ const Sn = (L, N) => {
 
 // ------------------------------------------------------------------ the camera: five poses, never still
 const POSES = {
-  wide: [540, 700, 1.0], // [centre x, centre y (canvas px), zoom]: three rows, the graph on the left and the laps on the right, all in view
-  graphs: [350, 700, 1.3], // the three graphs
-  laps: [740, 700, 1.3], // the three number lines
-  top: [540, 480, 1.12], // rows 1 and 2
-  bottom: [540, 900, 1.12], // rows 2 and 3
+  wide: [540, 690, 0.95], // [centre x, centre y (canvas px), zoom]: every pose shows all three graphs and all three number lines, labels and ticks included
+  graphs: [510, 680, 0.92],
+  laps: [570, 700, 0.92],
+  top: [540, 670, 0.94],
+  bottom: [540, 710, 0.94],
 };
 const HOLDS = [
   ["wide", 0, 1.2],
@@ -224,6 +224,20 @@ const solveSFG = (L) => {
       baseCam(t).forEach((v, i) =>
         near(v, POSES[p][i], 1e-12, `the base camera is flat in the hold at ${p}`),
       );
+  }
+  // framing: the whole content block (graphs, laps, labels, ticks) stays inside the camera window with a 10 px margin at every frame
+  const CONTENT = [120, 350, 960, 1030]; // x0, y0, x1, y1 in world pixels
+  for (let i = 0; i <= DUR * 60; i++) {
+    const [cx, cy, z] = cam(i / 60);
+    const hw = 900 / 2 / z,
+      hh = 760 / 2 / z;
+    if (
+      cx - hw > CONTENT[0] - 10 ||
+      cx + hw < CONTENT[2] + 10 ||
+      cy - hh > CONTENT[1] - 10 ||
+      cy + hh < CONTENT[3] + 10
+    )
+      fail("the content is clipped by the camera at frame " + i);
   }
   let vmin = 1e9,
     vmax = 0;

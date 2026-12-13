@@ -45,12 +45,13 @@ html,body{background:#0A0A10;width:1080px;height:1920px;overflow:hidden}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script>
-window.__CFG = {"DUR":18,"LP":{"A1":0.8,"n1":2,"p1":0.9,"A2":0.35,"n2":3,"p2":2.1},"CK":[0.65,-1.15,1.5],"LAP":0.6,"NLAP":10,"LAPOFF":3,"ROW":{"top":[372,592,812],"h":200,"base":152},"GRAPH":{"x0":170,"w":330,"nodeR":215,"nodeX":335,"nodeC":455,"dy":112,"loopR":32},"NL":{"x0":560,"w":370,"ox":620,"sc":58,"dy":112},"POSES":{"wide":[540,700,1],"graphs":[350,700,1.3],"laps":[740,700,1.3],"top":[540,480,1.12],"bottom":[540,900,1.12]},"HOLDS":[["wide",0,1.2],["graphs",2.2,4],["laps",5.2,8],["top",9.2,10.8],["bottom",12,13.8],["wide",15,18]],"MOVES":[["wide","graphs",1.2,2.2,"ez"],["graphs","laps",4,5.2,"ezE"],["laps","top",8,9.2,"ez"],["top","bottom",10.8,12,"ezE"],["bottom","wide",13.8,15,"ez"]],"DRIFT":{"ax":14,"fx":2,"px":0.6,"ay":10,"fy":3,"py":1.9,"az":0.03,"fz":2,"pz":2.6},"SWAPS":[[3.4,2],[6.4,3],[9.6,4],[11.6,5],[13.3,1]],"CUES":[[3.4,"click","#bn2"],[3.6,"snap","#c2"],[6.4,"click","#bn3"],[6.6,"snap","#c3"],[9.6,"click","#bn4"],[9.8,"snap","#c4"],[11.6,"click","#bn5"],[11.8,"snap","#c5"],[13.3,"click","#bn1"],[13.5,"snap","#c1"]],"PA":[90,330,900,760],"PB":[90,1110,900,150]};
+window.__CFG = {"DUR":18,"LP":{"A1":0.8,"n1":2,"p1":0.9,"A2":0.35,"n2":3,"p2":2.1},"CK":[0.65,-1.15,1.5],"LAP":0.6,"NLAP":10,"LAPOFF":3,"ROW":{"top":[372,592,812],"h":200,"base":152},"GRAPH":{"x0":170,"w":330,"nodeR":215,"nodeX":335,"nodeC":455,"dy":112,"loopR":32},"NL":{"x0":560,"w":370,"ox":620,"sc":58,"dy":112},"POSES":{"wide":[540,690,0.95],"graphs":[510,680,0.92],"laps":[570,700,0.92],"top":[540,670,0.94],"bottom":[540,710,0.94]},"HOLDS":[["wide",0,1.2],["graphs",2.2,4],["laps",5.2,8],["top",9.2,10.8],["bottom",12,13.8],["wide",15,18]],"MOVES":[["wide","graphs",1.2,2.2,"ez"],["graphs","laps",4,5.2,"ezE"],["laps","top",8,9.2,"ez"],["top","bottom",10.8,12,"ezE"],["bottom","wide",13.8,15,"ez"]],"DRIFT":{"ax":14,"fx":2,"px":0.6,"ay":10,"fy":3,"py":1.9,"az":0.03,"fz":2,"pz":2.6},"SWAPS":[[3.4,2],[6.4,3],[9.6,4],[11.6,5],[13.3,1]],"CUES":[[3.4,"click","#bn2"],[3.6,"snap","#c2"],[6.4,"click","#bn3"],[6.6,"snap","#c3"],[9.6,"click","#bn4"],[9.8,"snap","#c4"],[11.6,"click","#bn5"],[11.8,"snap","#c5"],[13.3,"click","#bn1"],[13.5,"snap","#c1"]],"PA":[90,330,900,760],"PB":[90,1110,900,150]};
 // Timeline for "A SIGNAL CHASING ITS TAIL" (18.0 s, a seamless loop).
 // The three signal flow graphs (R -> x -> C with a self-loop) and the arcs of the laps on a number line are drawn on a canvas from the time alone (hf-seek protocol) under a moving camera; the captions are GSAP.
 (function () {
   const CFG = window.__CFG;
-  const { DUR, LP, CK, LAP, NLAP, LAPOFF, ROW, GRAPH, NL, POSES, HOLDS, MOVES, DRIFT, SWAPS, PA } = CFG;
+  const { DUR, LP, CK, LAP, NLAP, LAPOFF, ROW, GRAPH, NL, POSES, HOLDS, MOVES, DRIFT, SWAPS, PA } =
+    CFG;
   const tl = gsap.timeline({ paused: true });
   const ft = (target, from, to, at) =>
     tl.fromTo(target, from, Object.assign({ immediateRender: false }, to), at);
@@ -187,7 +188,8 @@ window.__CFG = {"DUR":18,"LP":{"A1":0.8,"n1":2,"p1":0.9,"A2":0.35,"n2":3,"p2":2.
   };
   const EASE = { ez, ezE };
   const Lbase = (t) =>
-    LP.A1 * Math.sin((TWO_PI * LP.n1 * t) / DUR + LP.p1) + LP.A2 * Math.sin((TWO_PI * LP.n2 * t) / DUR + LP.p2);
+    LP.A1 * Math.sin((TWO_PI * LP.n1 * t) / DUR + LP.p1) +
+    LP.A2 * Math.sin((TWO_PI * LP.n2 * t) / DUR + LP.p2);
   const Lk = (k, t) => CK[k] * Lbase(t);
   const lapClock = (t) => ((((t % DUR) + DUR) % DUR) + LAPOFF) / LAP + 1e-9;
   const lapIndex = (t) => Math.floor(lapClock(t)) % NLAP;
@@ -287,13 +289,35 @@ window.__CFG = {"DUR":18,"LP":{"A1":0.8,"n1":2,"p1":0.9,"A2":0.35,"n2":3,"p2":2.
       xX = GRAPH.nodeX,
       xC = GRAPH.nodeC,
       rn = 15;
-    line([[xR + rn, yc], [xX - rn - 4, yc]], WHITE, 3 * w1, 0.8, 0);
+    line(
+      [
+        [xR + rn, yc],
+        [xX - rn - 4, yc],
+      ],
+      WHITE,
+      3 * w1,
+      0.8,
+      0,
+    );
     arrowHead(xX - rn - 2, yc, 0, 12 * w1 + 4, WHITE, 0.85);
-    line([[xX + rn, yc], [xC - rn - 4, yc]], WHITE, 3 * w1, 0.8, 0);
+    line(
+      [
+        [xX + rn, yc],
+        [xC - rn - 4, yc],
+      ],
+      WHITE,
+      3 * w1,
+      0.8,
+      0,
+    );
     arrowHead(xC - rn - 2, yc, 0, 12 * w1 + 4, WHITE, 0.85);
     tick("1", (xR + xX) / 2, yc + 20);
     tick("1", (xX + xC) / 2, yc + 20);
-    for (const [nx, nm] of [[xR, "R"], [xX, "x"], [xC, "C"]]) {
+    for (const [nx, nm] of [
+      [xR, "R"],
+      [xX, "x"],
+      [xC, "C"],
+    ]) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(nx, yc, rn, 0, TWO_PI);
@@ -332,9 +356,27 @@ window.__CFG = {"DUR":18,"LP":{"A1":0.8,"n1":2,"p1":0.9,"A2":0.35,"n2":3,"p2":2.
     const y = top + NL.dy;
     const xl = NL.x0,
       xr = NL.x0 + NL.w;
-    line([[xl, y], [xr, y]], WHITE, 2.5 * w1, 0.45, 0);
+    line(
+      [
+        [xl, y],
+        [xr, y],
+      ],
+      WHITE,
+      2.5 * w1,
+      0.45,
+      0,
+    );
     for (const v of [0, 1]) {
-      line([[NL.ox + NL.sc * v, y - 5], [NL.ox + NL.sc * v, y + 5]], WHITE, 2 * w1, 0.6, 0);
+      line(
+        [
+          [NL.ox + NL.sc * v, y - 5],
+          [NL.ox + NL.sc * v, y + 5],
+        ],
+        WHITE,
+        2 * w1,
+        0.6,
+        0,
+      );
       tick(String(v), NL.ox + NL.sc * v, y + 28);
     }
     ctx.save();
@@ -364,7 +406,18 @@ window.__CFG = {"DUR":18,"LP":{"A1":0.8,"n1":2,"p1":0.9,"A2":0.35,"n2":3,"p2":2.
     const stab = smoothstep((1 - Math.abs(L)) / 0.12); // 1 for a clearly stable loop, 0 once |L| reaches 1
     if (stab > 0.001) {
       const xT = NL.ox + NL.sc * (1 / (1 - Math.min(L, 0.999)));
-      if (xT <= xr - 4) line([[xT, y - 44], [xT, y + 44]], WHITE, 3 * w1, 0.85 * stab, 6, [7 * w1, 6 * w1]);
+      if (xT <= xr - 4)
+        line(
+          [
+            [xT, y - 44],
+            [xT, y + 44],
+          ],
+          WHITE,
+          3 * w1,
+          0.85 * stab,
+          6,
+          [7 * w1, 6 * w1],
+        );
       else arrowHead(xr - 4, y, 0, 14 * w1 + 4, WHITE, 0.8 * stab);
     }
     // the signal travelling along the current arc
@@ -373,14 +426,25 @@ window.__CFG = {"DUR":18,"LP":{"A1":0.8,"n1":2,"p1":0.9,"A2":0.35,"n2":3,"p2":2.
         b = S[n];
       const u = ph;
       const px = NL.ox + NL.sc * (a + (b - a) * ((1 - Math.cos(Math.PI * u)) / 2));
-      const py = y - (n % 2 === 0 ? 1 : -1) * ((Math.abs(b - a) * NL.sc) / 2) * Math.sin(Math.PI * u);
+      const py =
+        y - (n % 2 === 0 ? 1 : -1) * ((Math.abs(b - a) * NL.sc) / 2) * Math.sin(Math.PI * u);
       dot(px, py, 8 * w1 + 2, WHITE, F, 14);
       dot(px, py, 4 * w1 + 1, col, F, 0);
     }
     ctx.restore();
     glyph("Σ =", NL.x0 + 30, top + 22, 26, WHITE, 0.95);
     const stab2 = smoothstep((1 - Math.abs(L)) / 0.12);
-    if (stab2 > 0.001) numText((1 / (1 - Math.min(L, 0.999))).toFixed(2), "", NL.x0 + 58, top + 22, 28, col, stab2, "left");
+    if (stab2 > 0.001)
+      numText(
+        (1 / (1 - Math.min(L, 0.999))).toFixed(2),
+        "",
+        NL.x0 + 58,
+        top + 22,
+        28,
+        col,
+        stab2,
+        "left",
+      );
     if (stab2 < 0.999) glyph("∞", NL.x0 + 82, top + 24, 34, RED, 1 - stab2);
   }
   function drawWorld(t, z) {
@@ -400,7 +464,15 @@ window.__CFG = {"DUR":18,"LP":{"A1":0.8,"n1":2,"p1":0.9,"A2":0.35,"n2":3,"p2":2.
     for (let k = 0; k < 3; k++) if (Math.abs(Lk(k, t)) < 1) stable++;
     const Lb = Lbase(t);
     numText(fmtL(Lb), "", 240, 1200, 46, lcol(Lb), 1);
-    numText(stable + " / 3", "", 540, 1200, 46, stable === 3 ? BLUE : stable === 0 ? RED : PURPLE, 1);
+    numText(
+      stable + " / 3",
+      "",
+      540,
+      1200,
+      46,
+      stable === 3 ? BLUE : stable === 0 ? RED : PURPLE,
+      1,
+    );
     numText(String(lapIndex(t)), "", 840, 1200, 46, WHITE, 1);
   }
   function draw(t) {
