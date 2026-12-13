@@ -348,7 +348,7 @@ const lab = (id, cx, cy, w, size, tex, color = C.white, style = "") =>
 const labels = [
   lab("lK", 240, 1138, 290, 24, it("PULSE WIDTH ") + "\\tau", C.white),
   lab("lSg", 540, 1138, 290, 24, it("FIRST NULL ") + "1/\\tau", C.white),
-  lab("lMg", 840, 1138, 290, 24, it("AREA UNDER EACH ") + "X(f)", C.white),
+  lab("lMg", 830, 1138, 290, 20, it("AREA UNDER EACH ") + "X(f)", C.white),
 ].join("\n");
 
 // ------------------------------------------------------------------ the captions of the five stages (the first is on screen in the first frame)
@@ -384,7 +384,7 @@ const bn = (id, l1, l2, op) =>
   `<div id="${id}" class="ba" style="opacity:${op}"><div class="l1">${tx(l1)}</div><div class="l2">${tx(l2)}</div></div>`;
 const CAP = {
   1: {
-    c: [it("THREE PULSES, THREE SPECTRA"), C.red, 40],
+    c: [it("WHY DOES A SHORTER PULSE NEED MORE BANDWIDTH?"), C.red, 29],
     f: ["X(f)=\\int x(t)\\,e^{-j2\\pi ft}\\,dt", 50],
     b: [it("RECTANGLE, TRIANGLE, GAUSSIAN"), it("ONE WIDTH KNOB FOR ALL THREE")],
   },
