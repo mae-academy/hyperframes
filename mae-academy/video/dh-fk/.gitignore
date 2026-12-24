@@ -1,0 +1,5 @@
+assets/audio/*.wav
+assets/audio/*.mp3
+renders/
+.hyperframes/
+node_modules/
