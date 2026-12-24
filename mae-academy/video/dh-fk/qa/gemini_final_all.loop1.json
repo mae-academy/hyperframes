@@ -1,0 +1,23 @@
+{
+  "score": 82,
+  "passed": false,
+  "critical_errors": [
+    {
+      "timestamp": "04:34.800",
+      "issue": "PUMA frame {5} displays y_5 pointing upward instead of downward, violating the errata fix requirement that y_5 must point down.",
+      "fix": "Invert the y_5 axis in frame {5} to point downward in View A."
+    },
+    {
+      "timestamp": "02:47.000",
+      "issue": "In the NR planar DH table, row 1 under the alpha_{i-1} column displays 'a_{i-1}' instead of '0'.",
+      "fix": "Correct row 1 under the alpha_{i-1} column to display 0."
+    },
+    {
+      "timestamp": "00:18.000",
+      "issue": "The camera-view badge is missing from the top-left corner of the 3D viewport.",
+      "fix": "Add a top-left camera-view badge identifying the active viewpoint (e.g., 'View A', 'View B', 'Perspective')."
+    }
+  ],
+  "model": "gemini-3.8-flash",
+  "gate": "final"
+}
