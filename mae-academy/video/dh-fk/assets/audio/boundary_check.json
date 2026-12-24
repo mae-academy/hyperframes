@@ -1,0 +1,749 @@
+[
+  {
+    "symbol": "a_{i-1}",
+    "spoken": "a i minus one",
+    "block": "7:S3a",
+    "t0": 69.355,
+    "t1": 70.555,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{i-1}",
+    "spoken": "alpha i minus one",
+    "block": "7:S3a",
+    "t0": 71.255,
+    "t1": 72.405,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{i}",
+    "spoken": "d i",
+    "block": "7:S3a",
+    "t0": 73.945,
+    "t1": 74.635,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{i}",
+    "spoken": "theta i",
+    "block": "7:S3a",
+    "t0": 74.955,
+    "t1": 75.635,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\alpha_{i-1}",
+    "spoken": "alpha i minus one",
+    "block": "8:S3b",
+    "t0": 80.45,
+    "t1": 81.67,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{i}",
+    "spoken": "d i",
+    "block": "8:S3b",
+    "t0": 87.235,
+    "t1": 87.905,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{i-1}",
+    "spoken": "a i minus one",
+    "block": "8:S3b",
+    "t0": 89.53,
+    "t1": 90.81,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{i}",
+    "spoken": "theta i",
+    "block": "9:S3c",
+    "t0": 94.865,
+    "t1": 95.485,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{i-1}",
+    "spoken": "a i minus one",
+    "block": "9:S3c",
+    "t0": 99.245,
+    "t1": 100.275,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{i}",
+    "spoken": "theta i",
+    "block": "10:S3d",
+    "t0": 104.34,
+    "t1": 104.92,
+    "start_verified": false,
+    "end_verified": false
+  },
+  {
+    "symbol": "a_{i-1}",
+    "spoken": "a i minus one",
+    "block": "10:S3d",
+    "t0": 105.77,
+    "t1": 106.92,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{i-1}",
+    "spoken": "alpha i minus one",
+    "block": "10:S3d",
+    "t0": 107.65,
+    "t1": 108.9,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{i}",
+    "spoken": "d i",
+    "block": "10:S3d",
+    "t0": 109.19,
+    "t1": 109.74,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{i}",
+    "spoken": "d i",
+    "block": "10:S3d",
+    "t0": 112.24,
+    "t1": 112.72,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "a_{i-1}",
+    "spoken": "a i minus one",
+    "block": "10:S3d",
+    "t0": 113.71,
+    "t1": 114.93,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{i-1}",
+    "spoken": "alpha i minus one",
+    "block": "10:S3d",
+    "t0": 115.46,
+    "t1": 116.76,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{i}",
+    "spoken": "theta i",
+    "block": "10:S3d",
+    "t0": 117.01,
+    "t1": 117.74,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{0}",
+    "spoken": "alpha zero",
+    "block": "12:S4b",
+    "t0": 130.37,
+    "t1": 131.2,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{0}",
+    "spoken": "a zero",
+    "block": "12:S4b",
+    "t0": 131.57,
+    "t1": 132.35,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{1}",
+    "spoken": "d one",
+    "block": "12:S4b",
+    "t0": 132.82,
+    "t1": 133.34,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{1}",
+    "spoken": "theta one",
+    "block": "12:S4b",
+    "t0": 134.32,
+    "t1": 135.16,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{1}",
+    "spoken": "alpha one",
+    "block": "13:S4c",
+    "t0": 136.81,
+    "t1": 137.65,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{2}",
+    "spoken": "d two",
+    "block": "13:S4c",
+    "t0": 137.91,
+    "t1": 138.61,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{1}",
+    "spoken": "a one",
+    "block": "13:S4c",
+    "t0": 140.755,
+    "t1": 141.505,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{2}",
+    "spoken": "theta two",
+    "block": "13:S4c",
+    "t0": 142.995,
+    "t1": 143.745,
+    "start_verified": false,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\alpha_{2}",
+    "spoken": "alpha two",
+    "block": "14:S4d",
+    "t0": 145.42,
+    "t1": 146.3,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{2}",
+    "spoken": "a two",
+    "block": "14:S4d",
+    "t0": 147.5,
+    "t1": 148.3,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "d_{3}",
+    "spoken": "d three",
+    "block": "14:S4d",
+    "t0": 149.62,
+    "t1": 150.41,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{3}",
+    "spoken": "theta three",
+    "block": "14:S4d",
+    "t0": 151.635,
+    "t1": 152.465,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{3}",
+    "spoken": "alpha three",
+    "block": "15:S5a",
+    "t0": 158.375,
+    "t1": 158.985,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "a_{3}",
+    "spoken": "a three",
+    "block": "15:S5a",
+    "t0": 159.825,
+    "t1": 160.445,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{4}",
+    "spoken": "d four",
+    "block": "15:S5a",
+    "t0": 161.725,
+    "t1": 162.265,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\theta_{4}",
+    "spoken": "theta four",
+    "block": "15:S5a",
+    "t0": 162.765,
+    "t1": 163.785,
+    "start_verified": false,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{i-1}",
+    "spoken": "alpha i minus one",
+    "block": "15:S5a",
+    "t0": 167.0,
+    "t1": 168.56,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{i}",
+    "spoken": "d i",
+    "block": "15:S5a",
+    "t0": 169.15,
+    "t1": 169.83,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{1}",
+    "spoken": "a one",
+    "block": "15:S5a",
+    "t0": 171.165,
+    "t1": 171.855,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{N-1}",
+    "spoken": "a n minus one",
+    "block": "15:S5a",
+    "t0": 172.595,
+    "t1": 173.995,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{0}",
+    "spoken": "alpha zero",
+    "block": "17:S6b",
+    "t0": 188.015,
+    "t1": 188.985,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "a_{0}",
+    "spoken": "a zero",
+    "block": "17:S6b",
+    "t0": 189.245,
+    "t1": 189.985,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{1}",
+    "spoken": "d one",
+    "block": "17:S6b",
+    "t0": 192.15,
+    "t1": 192.89,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{1}",
+    "spoken": "theta one",
+    "block": "17:S6b",
+    "t0": 194.17,
+    "t1": 195.04,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{1}",
+    "spoken": "alpha one",
+    "block": "18:S6c",
+    "t0": 196.96,
+    "t1": 197.58,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{1}",
+    "spoken": "a one",
+    "block": "18:S6c",
+    "t0": 198.82,
+    "t1": 199.4,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{2}",
+    "spoken": "d two",
+    "block": "18:S6c",
+    "t0": 200.905,
+    "t1": 201.635,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{2}",
+    "spoken": "theta two",
+    "block": "18:S6c",
+    "t0": 202.985,
+    "t1": 203.765,
+    "start_verified": false,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\alpha_{2}",
+    "spoken": "alpha two",
+    "block": "19:S6d",
+    "t0": 210.655,
+    "t1": 211.345,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{3}",
+    "spoken": "d three",
+    "block": "19:S6d",
+    "t0": 212.51,
+    "t1": 213.13,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "a_{2}",
+    "spoken": "a two",
+    "block": "19:S6d",
+    "t0": 216.46,
+    "t1": 217.09,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\theta_{3}",
+    "spoken": "theta three",
+    "block": "19:S6d",
+    "t0": 218.53,
+    "t1": 219.38,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{3}",
+    "spoken": "alpha three",
+    "block": "20:S6e",
+    "t0": 223.305,
+    "t1": 223.965,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{3}",
+    "spoken": "a three",
+    "block": "20:S6e",
+    "t0": 225.16,
+    "t1": 225.9,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{4}",
+    "spoken": "d four",
+    "block": "20:S6e",
+    "t0": 226.14,
+    "t1": 226.74,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{4}",
+    "spoken": "theta four",
+    "block": "20:S6e",
+    "t0": 228.04,
+    "t1": 228.62,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\alpha_{0}",
+    "spoken": "alpha zero",
+    "block": "22:S7b",
+    "t0": 236.655,
+    "t1": 237.515,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{0}",
+    "spoken": "a zero",
+    "block": "22:S7b",
+    "t0": 237.845,
+    "t1": 238.585,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{1}",
+    "spoken": "d one",
+    "block": "22:S7b",
+    "t0": 239.015,
+    "t1": 239.445,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\theta_{1}",
+    "spoken": "theta one",
+    "block": "22:S7b",
+    "t0": 240.515,
+    "t1": 241.155,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{1}",
+    "spoken": "alpha one",
+    "block": "23:S7c",
+    "t0": 244.595,
+    "t1": 245.245,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{1}",
+    "spoken": "a one",
+    "block": "23:S7c",
+    "t0": 248.605,
+    "t1": 249.285,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{2}",
+    "spoken": "d two",
+    "block": "23:S7c",
+    "t0": 249.885,
+    "t1": 250.475,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{2}",
+    "spoken": "theta two",
+    "block": "23:S7c",
+    "t0": 251.785,
+    "t1": 252.405,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\alpha_{2}",
+    "spoken": "alpha two",
+    "block": "24:S7d",
+    "t0": 255.505,
+    "t1": 256.315,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "d_{3}",
+    "spoken": "d three",
+    "block": "24:S7d",
+    "t0": 257.64,
+    "t1": 258.48,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{2}",
+    "spoken": "a two",
+    "block": "24:S7d",
+    "t0": 260.97,
+    "t1": 261.58,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{3}",
+    "spoken": "theta three",
+    "block": "24:S7d",
+    "t0": 263.06,
+    "t1": 263.91,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\alpha_{3}",
+    "spoken": "alpha three",
+    "block": "25:S7e",
+    "t0": 265.405,
+    "t1": 266.135,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{4}",
+    "spoken": "d four",
+    "block": "25:S7e",
+    "t0": 267.76,
+    "t1": 268.33,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "a_{3}",
+    "spoken": "a three",
+    "block": "25:S7e",
+    "t0": 270.475,
+    "t1": 271.075,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\theta_{4}",
+    "spoken": "theta four",
+    "block": "25:S7e",
+    "t0": 272.045,
+    "t1": 273.005,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\alpha_{4}",
+    "spoken": "alpha four",
+    "block": "26:S7f",
+    "t0": 274.78,
+    "t1": 275.42,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\alpha_{5}",
+    "spoken": "alpha five",
+    "block": "26:S7f",
+    "t0": 278.32,
+    "t1": 279.09,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{4}",
+    "spoken": "a four",
+    "block": "26:S7f",
+    "t0": 281.03,
+    "t1": 281.7,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{5}",
+    "spoken": "a five",
+    "block": "26:S7f",
+    "t0": 281.96,
+    "t1": 282.59,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{5}",
+    "spoken": "d five",
+    "block": "26:S7f",
+    "t0": 282.98,
+    "t1": 283.76,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{6}",
+    "spoken": "d six",
+    "block": "26:S7f",
+    "t0": 283.97,
+    "t1": 284.45,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{5}",
+    "spoken": "theta five",
+    "block": "26:S7f",
+    "t0": 285.235,
+    "t1": 285.945,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "\\theta_{6}",
+    "spoken": "theta six",
+    "block": "26:S7f",
+    "t0": 286.145,
+    "t1": 286.695,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\alpha_{i-1}",
+    "spoken": "alpha i minus one",
+    "block": "28:S8a",
+    "t0": 296.855,
+    "t1": 298.425,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "a_{i-1}",
+    "spoken": "a i minus one",
+    "block": "28:S8a",
+    "t0": 301.655,
+    "t1": 303.125,
+    "start_verified": true,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\theta_{i}",
+    "spoken": "theta i",
+    "block": "28:S8a",
+    "t0": 305.995,
+    "t1": 306.815,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{i}",
+    "spoken": "d i",
+    "block": "28:S8a",
+    "t0": 309.4,
+    "t1": 310.19,
+    "start_verified": true,
+    "end_verified": true
+  },
+  {
+    "symbol": "d_{3}",
+    "spoken": "d three",
+    "block": "31:S9b",
+    "t0": 334.56,
+    "t1": 335.34,
+    "start_verified": false,
+    "end_verified": false
+  },
+  {
+    "symbol": "\\theta_{1}",
+    "spoken": "theta one",
+    "block": "31:S9b",
+    "t0": 337.54,
+    "t1": 338.21,
+    "start_verified": true,
+    "end_verified": true
+  }
+]

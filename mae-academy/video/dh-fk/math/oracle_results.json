@@ -1,0 +1,68 @@
+{
+  "E6_3R_0_3": {
+    "symbolic": true,
+    "max_numeric_error": 0.0
+  },
+  "E7_SCARA_2_3": {
+    "symbolic": true,
+    "max_numeric_error": 0.0
+  },
+  "E7_SCARA_3_4": {
+    "symbolic": true,
+    "max_numeric_error": 0.0
+  },
+  "E7_SCARA_2_4": {
+    "symbolic": true,
+    "max_numeric_error": 0.0
+  },
+  "E7_SCARA_0_4": {
+    "symbolic": true,
+    "max_numeric_error": 0.0
+  },
+  "E8_PUMA_4_6": {
+    "symbolic": true,
+    "max_numeric_error": 0.0
+  },
+  "E8_PUMA_3_6": {
+    "symbolic": true,
+    "max_numeric_error": 0.0
+  },
+  "E8_PUMA_1_3": {
+    "symbolic": true,
+    "max_numeric_error": 0.0
+  },
+  "E8_PUMA_1_6": {
+    "symbolic": true,
+    "max_numeric_error": 5.213711136108912e-17
+  },
+  "E8_PUMA_0_6_from_1_6": {
+    "symbolic": true
+  },
+  "E6_planar_N3": {
+    "symbolic": true
+  },
+  "E6_planar_N4": {
+    "symbolic": true
+  },
+  "scene10_scara": {
+    "p": [0.43301270189221935, 0.65, 0.25],
+    "phi_deg": 135.0,
+    "matches_script": true
+  },
+  "scene10_puma": {
+    "p": [-0.3, 2.0, 0.1],
+    "X6": [0.0, 0.0, 1.0],
+    "Y6": [1.0, -0.0, 0.0],
+    "Z6": [0.0, 1.0, -0.0],
+    "matches_script": true
+  },
+  "puma_frame5": {
+    "X5": [1.0, 0.0, 0.0],
+    "Y5": [0.0, 0.0, -1.0],
+    "Z5": [0.0, 1.0, 0.0],
+    "Y5_down": true
+  },
+  "scara_frame4_rh": {
+    "ok": true
+  }
+}
