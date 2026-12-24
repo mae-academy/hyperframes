@@ -1,5 +1,5 @@
 import { Robot, Dim } from "../rig.js";
-import { pairAnnos, camMove, camSet, isolate, ledger, viewFor } from "../macros.js";
+import { pairAnnos, camMove, camSet, isolate, ledger, viewFor, closeScene } from "../macros.js";
 import { autoHL } from "../ui.js";
 import { orbitQ, tex } from "../world.js";
 import { scene, params, snaps, phrase, win } from "../sync.js";
@@ -36,7 +36,7 @@ export function s4({ T, world, ui, add }) {
   // ---- panel
   ui.pel(
     "s4.title",
-    `<div class="ptitle">Scene 4 &middot; 3R planar &middot; Example 3.1</div>`,
+    `<div class="ptitle">Scene 4 &middot; 3R planar</div>`,
     "left:28px;top:22px;width:520px",
   );
   ui.table("s4.tbl", ROWS.R3, "left:28px;top:96px;width:512px");
@@ -63,9 +63,9 @@ export function s4({ T, world, ui, add }) {
   T.to("r3.L1.o", l1.t0, l1.t0 + 0.4, 1);
   T.to("r3.L2.o", l2.t0, l2.t0 + 0.4, 1);
   const jl = world.label(tex("\\text{joint }3"), "color:#E6EDF7");
-  add({ update: (t) => world.place(jl, R.O(3), T.get("s4.j3", t, 0) * R.frameOp(3), 0, 44) });
-  T.to("s4.j3", j3.t0, j3.t0 + 0.3, 1);
-  T.to("s4.j3", j3.t1 + 2.0, j3.t1 + 2.3, 0);
+  add({ update: (t) => world.place(jl, R.O(3), T.get("s4.j3.o", t, 0) * R.frameOp(3), 0, 44) });
+  T.to("s4.j3.o", j3.t0, j3.t0 + 0.3, 1);
+  T.to("s4.j3.o", j3.t1 + 2.0, j3.t1 + 2.3, 0);
   for (let i = 0; i <= 3; i++) {
     T.def(`r3.lb${i}`, 0);
     T.to(`r3.lb${i}`, zz.t0, zz.t0 + 0.4, 1);
@@ -153,8 +153,16 @@ export function s4({ T, world, ui, add }) {
   T.to("r3.p3.Bdim.o", wB3.t0 + 0.1, wB3.t1, 1);
   T.to("r3.p3.Bdot.o", wB3.t1, wB3.t1 + 0.3, 1);
   const xy = world.label(tex("(x,\\,y)"), "color:#F5B83D");
-  add({ update: (t) => world.place(xy, R.O(3), T.get("s4.xy", t, 0), 0, 46) });
-  T.to("s4.xy", p3.th.start_sec + 1.0, p3.th.start_sec + 1.3, 1);
+  add({ update: (t) => world.place(xy, R.O(3), T.get("s4.xy.o", t, 0), 0, 46) });
+  T.to("s4.xy.o", p3.th.start_sec + 1.0, p3.th.start_sec + 1.3, 1);
   T.to("r3.q3", p3.th.start_sec, p3.th.start_sec + 1.0, 50 * D);
   T.to("r3.p3.Barc.o", p3.th.start_sec, p3.th.start_sec + 0.2, 1);
+  closeScene(
+    T,
+    ui,
+    "s4.",
+    [...A.slice(1).flatMap((a) => a.all), ...["r3.L1", "r3.L2"].map((id) => ({ id }))],
+    ["s4.xy", "s4.j3"],
+    t1,
+  );
 }

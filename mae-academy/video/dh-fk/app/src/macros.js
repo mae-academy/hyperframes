@@ -219,3 +219,17 @@ export function pairSeq(T, R, ann, i, P) {
   }
   return id;
 }
+// fade every panel element / annotation of a scene out over the last 0.5 s
+export function closeScene(T, ui, prefix, annos, extra, t1) {
+  const ids = [
+    ...[...ui.els.keys()].filter((k) => k.startsWith(prefix)),
+    ...annos.map((a) => a.id),
+    ...extra,
+  ];
+  for (const id of ids) {
+    const k = id + ".o";
+    if (T.lastT(k) <= t1 - 0.5 && T.last(k) > 0.003) T.to(k, t1 - 0.5, t1, 0);
+    else if (T.lastT(k) > t1 - 0.5 && T.last(k) > 0.003)
+      console.warn("closeScene: late key", k, T.lastT(k), t1);
+  }
+}
