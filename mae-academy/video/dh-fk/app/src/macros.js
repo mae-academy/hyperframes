@@ -192,7 +192,7 @@ export function pairSeq(T, R, ann, i, P) {
     reset(w);
     camMove(T, w.t0, w.t1, { ...viewFor(R, i, "A"), bump: P.bump ?? 0.25 });
     isolate(T, R.id, R.n, [i - 1, i], w.t0, w.t1);
-    T.to(`${id}.Adot.o`, w.t1, w.t1 + 0.3, 1);
+    T.to(`${id}.Adot.o`, P.A.dotT ?? w.t1, (P.A.dotT ?? w.t1) + 0.3, 1);
   }
   if (P.A?.alphaT !== undefined) {
     T.to(`${id}.Aarc.o`, P.A.alphaT, P.A.alphaT + 0.2, 1);
