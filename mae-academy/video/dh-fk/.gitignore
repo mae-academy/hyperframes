@@ -3,3 +3,6 @@ assets/audio/*.mp3
 renders/
 .hyperframes/
 node_modules/
+dist/
+output/
+qa/frames/

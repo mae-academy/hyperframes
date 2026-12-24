@@ -1,0 +1,12 @@
+{
+  "name": "dh-fk-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.1.0",
+    "@fontsource/inter": "^5.1.0",
+    "gsap": "3.12.5",
+    "katex": "0.16.11",
+    "three": "0.171.0"
+  }
+}
