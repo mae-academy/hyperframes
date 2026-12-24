@@ -6,4 +6,7 @@ import { s4 } from "./scenes/s4.js";
 import { s5 } from "./scenes/s5.js";
 import { s6 } from "./scenes/s6.js";
 import { s7 } from "./scenes/s7.js";
-start([s1, s2, s3, s4, s5, s6, s7]);
+import { s8 } from "./scenes/s8.js";
+import { s9 } from "./scenes/s9.js";
+import { s10, sC } from "./scenes/s10.js";
+start([s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, sC]);
