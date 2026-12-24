@@ -154,6 +154,8 @@ export function s2({ T, world, ui, add }) {
     "card",
   );
   T.to("s2.c.o", sn.t1, sn.t1 + 0.3, 1);
+  const wz = win(50.75, 0.6, 51.45);
+  camMove(T, wz.t0, wz.t1, { q: orbitQ(-55, 30), tgt: [1.0, 0, 0.1], h: 1.75, p: 1 });
   // (4) zero pose and the ghost frame {n+1}
   const z = phrase("6:S2d", "zero"),
     f01 = phrase("6:S2d", "frame zero"),
@@ -167,16 +169,21 @@ export function s2({ T, world, ui, add }) {
   const a0 = [30, -40, 50];
   a0.forEach((v, k) => T.to(`s2f.q${k + 1}`, sn.t1 + 1.0, sn.t1 + 2.2, v * D));
   a0.forEach((v, k) => T.to(`s2f.q${k + 1}`, z.t0, z.t0 + 1.0, 0));
-  ui.pel(
-    "s2.zero",
-    `<div class="ptitle" style="margin-bottom:8px">Zero pose</div><div style="font-size:30px;line-height:1.6">${tex("q_1=\\dots=q_n=0")}<br>${tex("\\{0\\}\\equiv\\{1\\}")}<br>${tex("X_n \\parallel X_{n-1}")}<br>${tex("\\{n+1\\}\\ \\text{closes link } n")}</div>`,
-    "left:28px;top:96px;width:512px",
-    "card",
-  );
-  T.to("s2.zero.o", z.t0 - 0.2, z.t0 + 0.3, 1);
+  [
+    ["q_1=\\dots=q_n=0", z.t0],
+    ["\\{0\\}\\equiv\\{1\\}", f01.t0],
+    ["X_n \\parallel X_{n-1}", xn.t0],
+    ["\\{n+1\\}\\ \\text{closes link } n", gh.t0],
+  ].forEach(([e, tt], k) => {
+    ui.pel(
+      `s2.zero${k}`,
+      `<div style="font-size:30px">${tex(e)}</div>`,
+      `left:28px;top:${96 + k * 74}px;width:512px`,
+      "card",
+    );
+    T.to(`s2.zero${k}.o`, tt, tt + 0.3, 1);
+  });
   T.to("s2f.fg", gh.t0, gh.t0 + 0.4, 1);
-  void f01;
-  void xn;
   closeScene(T, ui, "s2.", [...rc, rh], ["s2.axZ", "s2.axX", "s2.axY"], t1);
   T.to("s2f.vis", t1 - 0.5, t1, 0);
 }

@@ -182,6 +182,15 @@ export function tblRows(T, tid, n, plist) {
 export function pairSeq(T, R, ann, i, P) {
   const D = Math.PI / 180,
     id = ann.id;
+  R._pairs = R._pairs || new Map();
+  R._pairs.set(i, ann);
+  const clearOthers = (w) => {
+    for (const [k, a] of R._pairs)
+      if (k !== i)
+        for (const x of a.all)
+          if (T.last(x.id + ".o") > 0.003 && T.lastT(x.id + ".o") <= w.t0)
+            T.to(x.id + ".o", w.t0, w.t0 + 0.2, 0);
+  };
   const reset = (w) => {
     for (const a of ann.all) T.to(a.id + ".o", w.t0, w.t0 + 0.2, 0);
     for (let k = 1; k <= R.n; k++)
@@ -189,6 +198,7 @@ export function pairSeq(T, R, ann, i, P) {
   };
   if (P.A?.w) {
     const w = P.A.w;
+    clearOthers(w);
     reset(w);
     camMove(T, w.t0, w.t1, { ...viewFor(R, i, "A"), bump: P.bump ?? 0.25 });
     isolate(T, R.id, R.n, [i - 1, i], w.t0, w.t1);
@@ -204,6 +214,7 @@ export function pairSeq(T, R, ann, i, P) {
   }
   if (P.B?.w) {
     const w = P.B.w;
+    if (!P.A?.w) clearOthers(w);
     if (P.A?.w || P.A)
       for (const k of ["Aarc", "Adim", "Adot"]) T.to(`${id}.${k}.o`, w.t0, w.t0 + 0.2, 0);
     camMove(T, w.t0, w.t1, { ...viewFor(R, i, P.B.view), bump: P.bump ?? 0.25 });

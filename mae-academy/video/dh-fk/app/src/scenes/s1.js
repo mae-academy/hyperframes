@@ -43,7 +43,6 @@ export function s1({ T, world, ui, add }) {
     }),
   );
   T.to("s1.trace.o", t0 + 0.4, t0 + 0.8, 1);
-  T.to("s1.trace.o", t1 - 0.5, t1, 0);
   const rows = [1, 2, 3, 4, 5, 6]
     .map(
       (k) =>
@@ -81,7 +80,8 @@ export function s1({ T, world, ui, add }) {
   T.to("s1.out.o", po.t0 - 0.05, po.t0 + 0.3, 1);
   // title card and flow line
   const ch = phrase("2:S1b", "chapter three");
-  T.to("s1.vis", ch.t0 - 0.5, ch.t0 - 0.1, 0.25);
+  T.to("s1.vis", ch.t0 - 0.5, ch.t0 - 0.1, 0.08);
+  T.to("s1.trace.o", ch.t0 - 0.5, ch.t0 - 0.1, 0);
   T.to("s1.ro.o", ch.t0 - 0.5, ch.t0 - 0.1, 0);
   T.to("s1.out.o", ch.t0 - 0.5, ch.t0 - 0.1, 0);
   ui.el(

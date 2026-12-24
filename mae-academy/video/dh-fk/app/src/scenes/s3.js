@@ -106,7 +106,7 @@ export function s3({ T, world, ui, add }) {
       document.getElementById("s3_sym").innerHTML = sym ? tex(sym) : "";
     },
   });
-  autoHL(T, "s3.tbl", [...pa, ...params("8:S3b"), ...params("9:S3c")]);
+  autoHL(T, "s3.tbl", [...pa, ...params("8:S3b"), ...params("9:S3c")], { generic: true });
   // View A and B pair annotations for {3},{4}
   const ann = pairAnnos(world, T, R, 4, { r: 0.2 });
   ann.all.forEach(add);

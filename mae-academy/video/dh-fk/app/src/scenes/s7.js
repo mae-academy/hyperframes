@@ -92,7 +92,7 @@ export function s7({ T, world, ui, add }) {
   );
   // camera: handout viewpoint (camera on +X0,-Y0 side, above)
   const w0 = win(t0, 0.6, t0 + 1.4);
-  camMove(T, w0.t0, w0.t1, { q: orbitQ(-38, 26), tgt: [0.55, 0.15, -0.5], h: 1.25, p: 1 });
+  camMove(T, w0.t0, w0.t1, { q: orbitQ(-70, 26), tgt: [0.55, 0.15, -0.5], h: 1.25, p: 1 });
   T.to("pm.vis", t0 - 0.01, t0 + 0.4, 1);
   T.to("pm.vis", t1 - 0.5, t1, 0);
   for (const k of ["s7.title", "s7.tbl"]) T.to(k + ".o", t0 + 0.3, t0 + 0.8, 1);
@@ -188,7 +188,7 @@ export function s7({ T, world, ui, add }) {
   T.to("s7.led5.o", wP.t0, wP.t0 + 0.3, 0);
   for (const a of A[6].all) T.to(a.id + ".o", wP.t0, wP.t0 + 0.2, 0);
   T.to("s7.led6.o", wP.t0, wP.t0 + 0.3, 0);
-  camMove(T, wP.t0, wP.t1, { q: orbitQ(-38, 26), tgt: R.O(4).toArray(), h: 0.9, p: 1 });
+  camMove(T, wP.t0, wP.t1, { q: orbitQ(-70, 26), tgt: R.O(4).toArray(), h: 0.9, p: 1 });
   for (let i = 0; i <= 6; i++) T.to(`pm.f${i}`, wP.t0, wP.t1, i >= 3 ? 1 : 0.15);
   T.to("pm.lb4", wP.t0, wP.t1, 1);
   T.to("pm.lb5", wP.t0, wP.t1, 1);

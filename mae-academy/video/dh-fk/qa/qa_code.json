@@ -1,0 +1,137 @@
+[
+  {
+    "name": "R3 det R = +1 (200 poses)",
+    "pass": true,
+    "info": "4.4e-16"
+  },
+  {
+    "name": "R3 Y = Z x X",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "R3 (alpha,a,d,theta) recovered from world transforms == table",
+    "pass": true,
+    "info": "4.4e-16"
+  },
+  {
+    "name": "R4 det R = +1 (200 poses)",
+    "pass": true,
+    "info": "6.7e-16"
+  },
+  {
+    "name": "R4 Y = Z x X",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "R4 (alpha,a,d,theta) recovered from world transforms == table",
+    "pass": true,
+    "info": "5.6e-16"
+  },
+  {
+    "name": "SCARA det R = +1 (200 poses)",
+    "pass": true,
+    "info": "5.6e-16"
+  },
+  {
+    "name": "SCARA Y = Z x X",
+    "pass": true,
+    "info": "1.2e-31"
+  },
+  {
+    "name": "SCARA (alpha,a,d,theta) recovered from world transforms == table",
+    "pass": true,
+    "info": "4.4e-16"
+  },
+  {
+    "name": "PUMA det R = +1 (200 poses)",
+    "pass": true,
+    "info": "6.7e-16"
+  },
+  {
+    "name": "PUMA Y = Z x X",
+    "pass": true,
+    "info": "4.5e-16"
+  },
+  {
+    "name": "PUMA (alpha,a,d,theta) recovered from world transforms == table",
+    "pass": true,
+    "info": "4.4e-16"
+  },
+  {
+    "name": "eq 3.2 product == eq 3.8 closed form == film transform",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "on-screen eq 3.8 rows match the verified closed form",
+    "pass": true,
+    "info": ""
+  },
+  {
+    "name": "on-screen eq 3.2/3.4-3.7 operator order RX DX RZ DZ",
+    "pass": true,
+    "info": ""
+  },
+  {
+    "name": "R3 View A: projected Z_{i-1}->Z_i angle == alpha_{i-1} (CCW +) within 0.1 deg",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "R3 View B: projected X_{i-1}->X_i angle == theta_i (CCW +) within 0.1 deg",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "R4 View A: projected Z_{i-1}->Z_i angle == alpha_{i-1} (CCW +) within 0.1 deg",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "R4 View B: projected X_{i-1}->X_i angle == theta_i (CCW +) within 0.1 deg",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "SCARA View A: projected Z_{i-1}->Z_i angle == alpha_{i-1} (CCW +) within 0.1 deg",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "SCARA View B: projected X_{i-1}->X_i angle == theta_i (CCW +) within 0.1 deg",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "PUMA View A: projected Z_{i-1}->Z_i angle == alpha_{i-1} (CCW +) within 0.1 deg",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "PUMA View B: projected X_{i-1}->X_i angle == theta_i (CCW +) within 0.1 deg",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "Scene 10 SCARA p=(0.433,0.650,0.250), phi=135",
+    "pass": true,
+    "info": "0.4330,0.6500,0.2500 phi=135.00"
+  },
+  {
+    "name": "Scene 10 PUMA p=(-0.3,2.0,0.1)",
+    "pass": true,
+    "info": "-0.3000,2.0000,0.1000"
+  },
+  {
+    "name": "Scene 10 PUMA X6=+Z0, Y6=+X0, Z6=+Y0",
+    "pass": true,
+    "info": ""
+  },
+  {
+    "name": "oracle results file reports all checks passed",
+    "pass": true,
+    "info": "E6_3R_0_3,E7_SCARA_2_3,E7_SCARA_3_4,E7_SCARA_2_4,E7_SCARA_0_4,E8_PUMA_4_6,E8_PUMA_3_6,E8_PUMA_1_3,E8_PUMA_1_6,E8_PUMA_0_6_from_1_6,E6_planar_N3,E6_planar_N4,scene10_scara,scene10_puma,puma_frame5,scara_frame4_rh"
+  }
+]

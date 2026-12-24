@@ -1,0 +1,177 @@
+{
+  "moves": [
+    [0, 17.76],
+    [36.65, 37.25],
+    [47.63, 48.23],
+    [50.75, 51.35],
+    [63.425, 64.025],
+    [77.47, 78.07],
+    [92.65, 93.25],
+    [102.55, 103.15],
+    [119.26, 130.415],
+    [134.04, 134.31],
+    [136.245, 136.845],
+    [139.805, 140.405],
+    [144.34, 144.94],
+    [151.01, 151.595],
+    [155.925, 156.48],
+    [159.49, 159.79],
+    [164.17, 164.77],
+    [177.41, 177.96],
+    [186.79, 187.39],
+    [191.02, 191.62],
+    [196.12, 196.72],
+    [198.29, 198.79],
+    [208.02, 208.62],
+    [215.715, 216.315],
+    [222.85, 223.255],
+    [224.51, 225.11],
+    [230.105, 230.63],
+    [235.62, 236.22],
+    [239.99, 240.505],
+    [243.89, 244.49],
+    [247.715, 248.315],
+    [254.88, 255.48],
+    [260.115, 260.715],
+    [264.835, 265.435],
+    [269.8, 270.4],
+    [274.18, 274.78],
+    [277.325, 277.925],
+    [284.96, 285.225],
+    [287.17, 287.77],
+    [294.125, 294.625],
+    [320.515, 321],
+    [339.58, 340.18],
+    [357.595, 358.145],
+    [370.3, 370.9]
+  ],
+  "speechInMove": [
+    {
+      "t0": 0,
+      "t1": 17.76,
+      "words": "kinematics is motion without forces or torques joint values go in one position and orientation come out chapter three links frames d h parameters transforms verified two ways"
+    },
+    {
+      "t0": 77.47,
+      "t1": 78.07,
+      "words": "down"
+    },
+    {
+      "t0": 92.65,
+      "t1": 93.25,
+      "words": "down"
+    },
+    {
+      "t0": 119.26,
+      "t1": 130.41,
+      "words": "three r planar two links l one and l two joint three sits at the end of l two all z axes point out of the plane alpha"
+    },
+    {
+      "t0": 136.24,
+      "t1": 136.84,
+      "words": "alpha"
+    },
+    {
+      "t0": 155.93,
+      "t1": 156.48,
+      "words": "four"
+    },
+    {
+      "t0": 208.02,
+      "t1": 208.62,
+      "words": "z"
+    },
+    {
+      "t0": 224.51,
+      "t1": 225.11,
+      "words": "pi"
+    },
+    {
+      "t0": 264.83,
+      "t1": 265.43,
+      "words": "alpha"
+    },
+    {
+      "t0": 339.58,
+      "t1": 340.18,
+      "words": "only"
+    }
+  ],
+  "hl": {
+    "keys": 70,
+    "offManifest": [],
+    "uncovered": [
+      {
+        "block": "10:S3d",
+        "spoken": "theta i",
+        "t": 104.34
+      },
+      {
+        "block": "10:S3d",
+        "spoken": "a i minus one",
+        "t": 105.77
+      },
+      {
+        "block": "10:S3d",
+        "spoken": "alpha i minus one",
+        "t": 107.65
+      },
+      {
+        "block": "10:S3d",
+        "spoken": "d i",
+        "t": 109.19
+      },
+      {
+        "block": "10:S3d",
+        "spoken": "d i",
+        "t": 112.24
+      },
+      {
+        "block": "10:S3d",
+        "spoken": "a i minus one",
+        "t": 113.71
+      },
+      {
+        "block": "10:S3d",
+        "spoken": "alpha i minus one",
+        "t": 115.46
+      },
+      {
+        "block": "10:S3d",
+        "spoken": "theta i",
+        "t": 117.01
+      },
+      {
+        "block": "28:S8a",
+        "spoken": "alpha i minus one",
+        "t": 296.86
+      },
+      {
+        "block": "28:S8a",
+        "spoken": "a i minus one",
+        "t": 301.65
+      },
+      {
+        "block": "28:S8a",
+        "spoken": "theta i",
+        "t": 306
+      },
+      {
+        "block": "28:S8a",
+        "spoken": "d i",
+        "t": 309.4
+      },
+      {
+        "block": "31:S9b",
+        "spoken": "d three",
+        "t": 334.56
+      },
+      {
+        "block": "31:S9b",
+        "spoken": "theta one",
+        "t": 337.54
+      }
+    ]
+  },
+  "notSilent": []
+}

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Robot } from "../rig.js";
+import { Robot, Poly } from "../rig.js";
 import { worldFrames, ROBOTS } from "../kin.js";
 import { orbitQ, tex } from "../world.js";
 import { camMove, isolate } from "../macros.js";
@@ -158,6 +158,24 @@ export function s9({ T, world, ui, add }) {
     "left:28px;top:320px;width:512px",
     "card",
   );
+  const org = (fn) => new THREE.Vector3().setFromMatrixPosition(fn());
+  const pt = (id, a, b, col) => {
+    add(
+      new Poly(world, T, id, {
+        color: col,
+        w: 4,
+        dashed: true,
+        pts: () => [org(fr[a][2]), org(fr[b][2])],
+      }),
+    );
+  };
+  pt("s9.pw1", 0, 1, 0x38bdf8);
+  pt("s9.pw2", 1, 3, 0x38bdf8);
+  pt("s9.ps1", 0, 2, 0xf5b83d);
+  pt("s9.ps2", 2, 3, 0xf5b83d);
+  for (const k of ["s9.pw1", "s9.pw2"]) T.to(k + ".o", ta.t0, ta.t0 + 0.4, 1);
+  for (const k of ["s9.ps1", "s9.ps2"]) T.to(k + ".o", ta.t0 + 0.8, ta.t0 + 1.2, 1);
+  for (const k of ["s9.pw1", "s9.pw2", "s9.ps1", "s9.ps2"]) T.to(k + ".o", t1 - 0.4, t1, 0);
   T.to("s9.e310a.o", ta.t0, ta.t0 + 0.3, 1);
   T.to("s9.e310b.o", tb.t0, tb.t0 + 0.3, 1);
   T.to("s9.tm", tg.t0 + 0.4, tg.t0 + 2.0, 1);
