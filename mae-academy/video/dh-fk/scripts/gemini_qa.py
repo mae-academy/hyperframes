@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Gemini multimodal audit = SECOND examiner (code checks in tools/ + math/ stay the primary gate).
+Usage: python scripts/gemini_qa.py audio|scene|final <file> [--scene N] [--model NAME]
+Strict JSON verdict: {score, passed, critical_errors:[{timestamp, issue, fix}]}; pass = score>=95 and no critical errors.
+Fix loop (max 4 per gate) is driven by the caller: re-run after fixes; exit code 0=passed, 1=failed, 2=pending (no key/network).
+Never use Gemini for sync/clicks/frame geometry: video is sampled at VIDEO_FPS (raised below), audio at ~1 kbps mono."""
+import argparse, json, os, sys, time, pathlib
+HERE = pathlib.Path(__file__).resolve().parent.parent
+PDF = os.environ.get("DHFK_SCRIPT_PDF", "/root/.claude/uploads/9b6279f2-9f51-57e7-a9d3-367bef8dfdb4/c373f264-DH_parameters_and_forward_kinematics_video_script.pdf")
+VIDEO_FPS = 5
+INVARIANTS = """INVARIANTS (violation = critical error):
+- Modified DH (Abu Hammour Ch.3): parameters a_{i-1}, alpha_{i-1}, d_i, theta_i; never a bare a/alpha/d/theta label.
+- Axis colours: X blue #3B82F6, Y red #EF4444, Z green #22C55E, on every frame/diagram.
+- Frame isolation: the pair under discussion 100% opacity, other frames ~15%.
+- Camera snaps (diamond): true orthographic, silent window ~0.6 s; View A on +X0 (Z0 up, Y0 right); View B Top/Bottom/Left per script table.
+- Errata fixed: PUMA r11=(c4c5c6-s4s6) with s23 s5 c6; SCARA frame {4} right-handed (X4 up-right, Y4 up-left at theta4=0); PUMA {5} has Y5 pointing down.
+- Scene 10: SCARA p=(0.433,0.650,0.250), phi=135 deg; PUMA p=(-0.3,2.0,0.1), X6=+Z0, Y6=+X0, Z6=+Y0.
+- Visuals: dark blueprint bg #0A0E17, 3D viewport left ~68%, DH table/equations right ~30%, camera-view badge top-left, 1920x1080."""
+SCHEMA = {"type": "object", "properties": {"score": {"type": "integer"}, "passed": {"type": "boolean"},
+  "critical_errors": {"type": "array", "items": {"type": "object", "properties": {"timestamp": {"type": "string"}, "issue": {"type": "string"}, "fix": {"type": "string"}}, "required": ["timestamp", "issue", "fix"]}}},
+  "required": ["score", "passed", "critical_errors"]}
+GATES = {
+ "audio": "You are an examiner of an engineering lecture voice-over. Compare the audio to the attached script. List every wrong, missing or extra word, wrong index/sign (alpha_i-1 vs alpha_i, plus/minus pi over two), mispronounced symbol, rushed or rising-tone zero, audible click/noise. Timestamps mm:ss.",
+ "scene": "You are an examiner of one scene of an engineering video. Compare video+audio to the matching scene of the attached script and the invariants. Check: displayed text/equations/indices vs script, axis colours, frame isolation, correct view for each diamond snap, DH table row/cell highlighted when the matching parameter is spoken (approximate only), arcs/dimensions drawn on the stated quantity, nothing overlapping or cut off.",
+ "final": "You are the final examiner of the complete engineering video. Check every scene against the attached script and the invariants, continuity between scenes, ending, and that visuals never contradict narration.",
+}
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("gate", choices=GATES); ap.add_argument("file"); ap.add_argument("--scene", default=""); ap.add_argument("--model", default=os.environ.get("GEMINI_MODEL", ""))
+    a = ap.parse_args()
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "proxy-injected"   # a network secret may inject the real header
+    try:
+        from google import genai; from google.genai import types
+        c = genai.Client(api_key=key)
+        names = [m.name for m in c.models.list()]
+    except Exception as e:
+        print(json.dumps({"status": "pending", "reason": f"Gemini unreachable or key missing: {type(e).__name__}: {str(e)[:160]}"})); return 2
+    model = a.model or "gemini-3.8-flash"   # newest stable generateContent model offered by the API (it recommends this one); override with --model/GEMINI_MODEL
+    def up(p):
+        f = c.files.upload(file=str(p))
+        while f.state and f.state.name == "PROCESSING": time.sleep(3); f = c.files.get(name=f.name)
+        return f
+    parts = [up(PDF), up(a.file)]
+    prompt = f"{GATES[a.gate]}\nScene filter: {a.scene or 'all'}\n{INVARIANTS}\nReturn ONLY JSON per schema. passed=true only if score>=95 and critical_errors is empty. Do not judge frame-accurate sync, clicks or pixel geometry (you cannot see them at your sampling rate)."
+    cfg = types.GenerateContentConfig(response_mime_type="application/json", response_schema=SCHEMA, temperature=0)
+    if a.gate != "audio":
+        parts[1] = types.Part(file_data=types.FileData(file_uri=parts[1].uri, mime_type=parts[1].mime_type), video_metadata=types.VideoMetadata(fps=VIDEO_FPS))
+    r = None; errs = []
+    for m in dict.fromkeys([model, "gemini-3.7-flash", "gemini-3.6-flash"] if not a.model else [model]):
+        for attempt in range(4):
+            try: r = c.models.generate_content(model=m, contents=[*parts, prompt], config=cfg); model = m; break
+            except Exception as e:
+                errs.append(f"{m}: {str(e)[:90]}")
+                if "503" in str(e) or "429" in str(e): time.sleep(20 * (attempt + 1)); continue
+                break
+        if r: break
+    if r is None: print(json.dumps({"status": "pending", "reason": "Gemini call failed", "errors": errs[-4:]})); return 2
+    v = json.loads(r.text); v["passed"] = bool(v["score"] >= 95 and not v["critical_errors"]); v["model"] = model; v["gate"] = a.gate
+    out = HERE / "qa" / f"gemini_{a.gate}_{a.scene or 'all'}.json"; out.parent.mkdir(exist_ok=True); out.write_text(json.dumps(v, indent=1, ensure_ascii=False))
+    print(json.dumps(v, indent=1, ensure_ascii=False)); return 0 if v["passed"] else 1
+if __name__ == "__main__": sys.exit(main())
