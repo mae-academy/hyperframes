@@ -102,7 +102,7 @@ export function s4({ T, world, ui, add, H }) {
   const q = (b, w, n) => phrase(b, w, n).t0,
     w1 = win(133.9, 0.45);
   H.pair(R, an[0], 1, {
-    A: { w: { t0: s1.t0, t1: s1.t0 + 0.6 }, back: 0.6 },
+    A: { w: { t0: s1.t0, t1: s1.t0 + 0.6 }, back: 1.05 }, // the whole base stays above the caption
     B: { w: w1, view: "Btop", thT: q("12:S4b", "theta one"), sweep: 40 },
   });
   H.pair(R, an[1], 2, {

@@ -127,7 +127,7 @@ export function s1({ T, ui, add, H, world }) {
   const p2 = (w) => phrase("2:S1b", w).t0,
     ch = p2("chapter three");
   ui.el("s1.bk", book(), "left:120px;top:176px");
-  H.show("s1.bk", TC - 0.05, 0.4);
+  H.show("s1.bk", TC + 0.05, 0.4);
   const RX = 760,
     RW = 1100;
   ui.el(
@@ -145,8 +145,8 @@ export function s1({ T, ui, add, H, world }) {
     y: 478,
     css: "padding:18px 34px;border-radius:999px;background:rgba(255,255,255,.72)",
   });
-  H.show("s1.eb", TC - 0.05, 0.4);
-  H.show("s1.title", TC - 0.05, 0.4);
+  H.show("s1.eb", TC + 0.22, 0.35);
+  H.show("s1.title", TC + 0.22, 0.35);
   H.show("s1.lk", ch - 0.1, 0.5);
   const ic = {
     joint: `<circle cx="22" cy="58" r="11"/><circle cx="58" cy="26" r="11"/><path d="M30 50 50 34M66 18a28 28 0 0 1 10 26"/>`,

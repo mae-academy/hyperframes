@@ -14,9 +14,12 @@ export function s8({ T, world, ui, add, H }) {
   G.tags(1, "XZ", nm("i"));
   T.def("s8g.a1", 0.22);
   const pts = [...robotPts(G), [1.32, 0, 0], [1, 0, 0.32]],
-    lf = [-40, 80, 1266, 918];
-  H.cut(t0, fit(pts, orbitQ(-66, 22), lf), { vis: ["s8g"], gnd: -0.42, view: "" });
-  H.orbit(t0 + 0.3, 312.0, -66, -50, 22, pts, lf);
+    lf = [-125, 60, 1330, 930],
+    al = G.row(1).al,
+    // {R}: Z after the first rotation leans out to the left; padded so the arrow head clears the frame edge
+    mp = [...pts, [0, -0.47 * Math.sin(al), 0.47 * Math.cos(al)]];
+  H.cut(t0, fit(mp, orbitQ(-66, 22), lf), { vis: ["s8g"], gnd: -0.42, view: "" });
+  H.orbit(t0 + 0.3, 312.0, -66, -50, 22, mp, lf);
   H.labs(G, t0 + 0.4, [0]);
   const p = (w) => phrase("28:S8a", w).t0,
     row = () => G.row(1);
@@ -67,12 +70,12 @@ export function s8({ T, world, ui, add, H }) {
     "s8.k",
     st.map(
       (s, k) =>
-        `<div style="display:grid;grid-template-columns:290px 1fr;align-items:center;height:92px"><span style="font-size:25px">${tex(s[3])}</span><span style="font-size:21px;white-space:normal;line-height:1.35">${s[4]}<br><span class="dim" style="font-size:18px">Eq. 3.${k + 4}</span></span></div>`,
+        `<div style="display:grid;grid-template-columns:266px 1fr;align-items:center;height:92px"><span style="font-size:25px">${tex(s[3])}</span><span style="font-size:21px;white-space:normal;line-height:1.35">${s[4]}<br><span class="dim" style="font-size:18px">Eq. 3.${k + 4}</span></span></div>`,
     ),
     {
-      x: 1230,
+      x: 1308,
       y: 170,
-      w: 650,
+      w: 586,
       t: `<span style="text-transform:none">${tex("\\{i-1\\}\\to\\{R\\}\\to\\{Q\\}\\to\\{P\\}\\to\\{i\\}")}</span><em>Fig. 3.4</em>`,
       css: "padding-left:34px",
     },

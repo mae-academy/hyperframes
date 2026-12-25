@@ -175,7 +175,7 @@ export function s10({ T, world, ui, add, H }) {
   ui.card(
     "s10.q",
     `<div style="white-space:normal;font-size:27px;line-height:1.45"><span id="s10_q1">The simulation checks the numbers;</span> <span id="s10_q2" style="font-weight:600;color:#B45309">the trigonometric identities prove them for every $q$.</span></div>`,
-    { x: 50, y: 588, w: 870, t: "What each check proves" },
+    { x: 50, y: 566, w: 870, t: "What each check proves" },
   );
   H.show("s10.q", tq - 0.1);
   H.end(["s10."], tE);
