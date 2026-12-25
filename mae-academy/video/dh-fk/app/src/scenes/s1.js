@@ -1,127 +1,198 @@
 import * as THREE from "three";
-import { Robot, Poly } from "../rig.js";
+import { Robot, Trail } from "../rig.js";
 import { worldFrames, ROBOTS } from "../kin.js";
-import { orbitQ } from "../world.js";
-import { camSet } from "../macros.js";
-import { scene, phrase } from "../sync.js";
-const D = Math.PI / 180;
-// Scene 1 - the question: PUMA 560 orbit, six joint readouts, tool-tip path, title card and flow line
-export function s1({ T, world, ui, add }) {
-  const S = scene("S1"),
-    t0 = S.start_sec,
-    t1 = S.end_sec;
-  const R = add(new Robot(world, T, "s1", "PUMA", { ax: 0.16 }));
-  camSet(T, { q: orbitQ(-55, 24), tgt: [0.6, 0.2, -0.62], h: 1.75, p: 1 });
-  T.to("cam.q", t0, t1, orbitQ(-25, 24), "lin"); // slow 30 degree orbit
-  T.to("s1.vis", t0, t0 + 0.4, 1);
-  const amp = [50, 28, 30, 60, 35, 80],
-    per = [7, 5.2, 6, 4.3, 3.5, 3];
-  const qa = (k, t) => amp[k] * D * Math.sin((2 * Math.PI * t) / per[k]);
-  for (let t = t0 + 0.25; t <= t1 - 0.4; t += 0.25) {
-    for (let k = 0; k < 6; k++) T.to(`s1.q${k + 1}`, t - 0.25, t, qa(k, t), "lin");
+import { fit, robotPts, RECT, D } from "../macros.js";
+import { orbitQ, ptx } from "../world.js";
+import { book, lockup } from "../brand.js";
+import { phrase } from "../sync.js";
+// Scene 1 - the question: PUMA 560 in motion, joint values in / pose out, then the title and the flow line
+export function s1({ T, ui, add, H, world }) {
+  const TC = 9.1,
+    TE = 17.25;
+  const R = add(new Robot(world, T, "s1", "PUMA", { ax: 0.3 }));
+  for (const i of [1, 2, 3, 4, 5]) T.def(`s1.a${i}`, 0);
+  const amp = [26, 13, 16, 45, 35, 70],
+    per = [9, 6.5, 7.5, 5, 4.2, 6],
+    q = (k, t) => amp[k] * D * Math.sin((2 * Math.PI * (t + 0.6)) / per[k]);
+  for (let k = 0; k < 6; k++) {
+    T.def(`s1.q${k + 1}`, q(k, 0));
+    for (let t = 0; t < TC; t += 0.1) T.to(`s1.q${k + 1}`, t, t + 0.1, q(k, t + 0.1), "lin");
   }
-  const def = ROBOTS.PUMA;
-  const tip = (t) => {
-    const W = worldFrames(
-      def,
-      Array.from({ length: 6 }, (_, k) => T.get(`s1.q${k + 1}`, t, 0)),
-    );
-    return [W[6][0][3], W[6][1][3], W[6][2][3]];
-  };
+  const poses = [...Array(24).keys()].map((n) => amp.map((_, k) => q(k, n * 0.4))),
+    pts = robotPts(R, poses),
+    wide = [200, 60, 1720, 918];
+  const jv = phrase("1:S1a", "joint values"),
+    po = phrase("1:S1a", "one position");
+  H.cut(-1, fit(pts, orbitQ(-66, 16), wide), { vis: ["s1"], gnd: -1.3, wipe: false });
+  H.orbit(0, 3.65, -66, -54, 16, pts, wide);
+  const lf = [60, 100, 1310, 905],
+    b = fit(pts, orbitQ(-54, 16), lf);
+  H.glide(3.65, 4.6, b);
+  H.orbit(4.6, TC, -54, -36, 16, pts, lf);
   add(
-    new Poly(world, T, "s1.trace", {
-      color: 0xf5b83d,
-      w: 2.6,
+    new Trail(world, T, "s1.trace", {
       pts: () => {
-        const out = [],
-          e = R.t;
-        for (let t = Math.max(0, e - 6); t < e; t += 0.1) out.push(new THREE.Vector3(...tip(t)));
-        out.push(new THREE.Vector3(...tip(e)));
-        if (out.length < 2) out.push(out[0].clone());
+        const e = R.t,
+          out = [];
+        for (let i = 0; i <= 60; i++) {
+          const t = Math.max(e - 3.6 + (3.6 * i) / 60, -0.4 + i * 0.001),
+            W = worldFrames(
+              ROBOTS.PUMA,
+              amp.map((_, k) => q(k, Math.min(t, TC))),
+            ),
+            z = 0.13;
+          out.push(
+            new THREE.Vector3(
+              W[6][0][3] + z * W[6][0][2],
+              W[6][1][3] + z * W[6][1][2],
+              W[6][2][3] + z * W[6][2][2],
+            ),
+          );
+        }
         return out;
       },
     }),
   );
-  T.to("s1.trace.o", t0 + 0.4, t0 + 0.8, 1);
+  T.to("s1.trace.o", 0, 0.5, 1);
   const rows = [1, 2, 3, 4, 5, 6]
     .map(
       (k) =>
-        `<div style="display:flex;justify-content:space-between;font:500 30px 'IBM Plex Sans';padding:3px 0"><span style="color:#8AA0C0">q<sub>${k}</sub></span><span id="s1_q${k}" style="font-variant-numeric:tabular-nums">+0.0&deg;</span></div>`,
+        `<div style="display:grid;grid-template-columns:44px 1fr 96px;align-items:center;gap:14px;padding:5px 0"><span>${ptx(`\\theta_${k}`)}</span><span style="height:8px;border-radius:4px;background:#E2E8F0;position:relative"><span id="s1_b${k}" style="position:absolute;top:0;height:8px;border-radius:4px;background:#0EA5E9"></span></span><span id="s1_q${k}" class="num" style="text-align:right"></span></div>`,
     )
     .join("");
-  ui.pel(
-    "s1.ro",
-    `<div class="ptitle" style="margin-bottom:8px">Joint values in</div>${rows}`,
-    "left:28px;top:96px;width:512px",
-    "card",
-  );
-  ui.pel(
+  ui.card("s1.in", rows, { x: 1400, y: 150, w: 440, t: "Joint values in", css: "font-size:25px" });
+  ui.card(
     "s1.out",
-    `<div class="ptitle" style="margin-bottom:8px">Pose out</div><div id="s1_pos" style="font:500 28px 'IBM Plex Sans';font-variant-numeric:tabular-nums;line-height:1.5"></div>`,
-    "left:28px;top:470px;width:512px",
-    "card",
+    `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 26px"><span class="dim" style="font-size:21px">position ${ptx("(x,\\,y,\\,z)")}</span><span class="dim" style="font-size:21px">angles ${ptx("(R,\\,P,\\,Y)")}</span>${[
+      0, 1, 2,
+    ]
+      .map(
+        (r) =>
+          `<span class="num" style="white-space:nowrap;line-height:1.75">${ptx(["x=", "y=", "z="][r])} <span id="s1_p${r}"></span> m${r < 2 ? "," : ""}</span><span class="num" style="white-space:nowrap;line-height:1.75">${ptx(["R=", "P=", "Y="][r])} <span id="s1_r${r}"></span>${r < 2 ? "," : ""}</span>`,
+      )
+      .join("")}</div>`,
+    {
+      x: 1400,
+      y: 555,
+      w: 440,
+      t: "Pose out",
+      css: "font-size:25px",
+    },
   );
+  H.show("s1.in", jv.t0 - 0.1);
+  H.show("s1.out", po.t0 - 0.05);
   add({
     update: (t) => {
       for (let k = 1; k <= 6; k++) {
-        const v = T.get(`s1.q${k}`, t, 0) / D;
+        const v = R.q[k - 1] / D,
+          f = v / 90,
+          bar = document.getElementById(`s1_b${k}`);
         document.getElementById(`s1_q${k}`).textContent =
-          `${v >= 0 ? "+" : "\u2212"}${Math.abs(v).toFixed(1)}\u00b0`;
+          `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}°`;
+        bar.style.left = `${(50 + Math.min(f, 0) * 50).toFixed(2)}%`;
+        bar.style.width = `${(Math.abs(f) * 50).toFixed(2)}%`;
       }
-      const p = tip(t);
-      document.getElementById("s1_pos").innerHTML =
-        `p = (${p.map((x) => x.toFixed(3)).join(", ")}) m<br>R &isin; SO(3)`;
+      const W = R.W[6],
+        f = (x) => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(3),
+        yaw = Math.atan2(W[1][0], W[0][0]) / D,
+        pit = Math.atan2(-W[2][0], Math.hypot(W[2][1], W[2][2])) / D,
+        rol = Math.atan2(W[2][1], W[2][2]) / D,
+        g = (x) => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(1) + "°";
+      const pv = [0, 1, 2].map((r) => f(W[r][3])),
+        rv = [rol, pit, yaw].map(g);
+      for (let r = 0; r < 3; r++) {
+        document.getElementById(`s1_p${r}`).textContent = pv[r];
+        document.getElementById(`s1_r${r}`).textContent = rv[r];
+      }
+      void t;
     },
   });
-  T.to("s1.ro.o", t0 + 0.6, t0 + 1.0, 1);
-  const pj = phrase("1:S1a", "joint values"),
-    po = phrase("1:S1a", "one position");
-  T.to("s1.ro.o", pj.t0 - 0.05, pj.t0 + 0.2, 1);
-  T.to("s1.out.o", po.t0 - 0.05, po.t0 + 0.3, 1);
-  // title card and flow line
-  const ch = phrase("2:S1b", "chapter three");
-  T.to("s1.vis", ch.t0 - 0.5, ch.t0 - 0.1, 0.08);
-  T.to("s1.trace.o", ch.t0 - 0.5, ch.t0 - 0.1, 0);
-  T.to("s1.ro.o", ch.t0 - 0.5, ch.t0 - 0.1, 0);
-  T.to("s1.out.o", ch.t0 - 0.5, ch.t0 - 0.1, 0);
+  H.end(["s1."], TC);
+  // academic co-production title card
+  H.cut(
+    TC,
+    {
+      ...fit(
+        [
+          [-1, -1, 0],
+          [1, 1, 0.6],
+        ],
+        orbitQ(-60, 22),
+        RECT.full,
+      ),
+      p: 1,
+    },
+    { gnd: 0 },
+  );
+  const p2 = (w) => phrase("2:S1b", w).t0,
+    ch = p2("chapter three");
+  ui.el("s1.bk", book(), "left:120px;top:176px");
+  H.show("s1.bk", TC - 0.05, 0.4);
+  const RX = 760,
+    RW = 1100;
+  ui.el(
+    "s1.eb",
+    `<span style="display:inline-block;padding:11px 26px;border-radius:999px;background:#E0F2FE;border:1px solid #BAE6FD;color:#075985;font-size:21px;font-weight:600;letter-spacing:.08em">CHAPTER 3 · ROBOTICS MANIPULATORS (1ST ED.)</span>`,
+    `left:${RX}px;top:206px`,
+  );
   ui.el(
     "s1.title",
-    `<div style="font:600 64px Inter;letter-spacing:-0.01em;color:#E6EDF7;text-align:center;line-height:1.15">Forward Kinematics of Robotic Manipulators</div><div style="font:500 34px 'IBM Plex Sans';color:#38BDF8;text-align:center;margin-top:18px">Chapter 3</div>`,
-    "position:absolute;left:60px;top:250px;width:1180px",
+    `<div style="font-size:70px;font-weight:600;letter-spacing:-.015em;line-height:1.14">Forward Kinematics<br>of Robotic Manipulators</div>`,
+    `left:${RX}px;top:280px;width:${RW}px`,
   );
-  T.to("s1.title.o", ch.t0, ch.t0 + 0.4, 1);
-  const chips = [
-    ["joint space", phrase("2:S1b", "links").t0],
-    ["D-H parameters", phrase("2:S1b", "d h").t0],
-    ["transforms", phrase("2:S1b", "transforms").t0],
-    ["task space", phrase("2:S1b", "verified").t0],
-  ];
-  ui.el(
-    "s1.flow",
-    chips
-      .map(
-        ([c], k) =>
-          `<span id="s1_chip${k}" style="padding:14px 22px;border:2px solid #2A3A57;border-radius:10px;font:500 30px 'IBM Plex Sans';color:#8AA0C0">${c}</span>`,
-      )
-      .join(`<span style="color:#38BDF8;font:600 34px Inter;padding:0 14px">&rarr;</span>`),
-    "position:absolute;left:30px;top:560px;width:1240px;display:flex;align-items:center;justify-content:center",
-  );
-  T.to("s1.flow.o", ch.t0 + 0.4, ch.t0 + 0.8, 1);
-  chips.forEach(([, tt], k) => {
-    T.def(`s1.chip${k}`, 0);
-    T.to(`s1.chip${k}`, tt, tt + 0.2, 1);
+  ui.card("s1.lk", lockup(62, 30), {
+    x: RX,
+    y: 478,
+    css: "padding:18px 34px;border-radius:999px;background:rgba(255,255,255,.72)",
   });
+  H.show("s1.eb", TC - 0.05, 0.4);
+  H.show("s1.title", TC - 0.05, 0.4);
+  H.show("s1.lk", ch - 0.1, 0.5);
+  const ic = {
+    joint: `<circle cx="22" cy="58" r="11"/><circle cx="58" cy="26" r="11"/><path d="M30 50 50 34M66 18a28 28 0 0 1 10 26"/>`,
+    dh: `<rect x="10" y="14" width="64" height="54" rx="6"/><path d="M10 32h64M31 14v54M53 14v54M10 50h64"/>`,
+    tf: `<path d="M24 12h-10v58h10M60 12h10v58H60"/><path d="M28 28h10M46 28h10M28 41h10M46 41h10M28 54h10M46 54h10"/>`,
+    task: `<path d="M20 64V18M20 64h46M20 64l26-20"/><circle cx="60" cy="26" r="9"/>`,
+  };
+  const chips = [
+    ["Joint Space", ic.joint, p2("links")],
+    ["D-H Parameters", ic.dh, p2("d h")],
+    ["Transforms", ic.tf, p2("transforms")],
+    ["Task Space", ic.task, p2("verified")],
+  ];
+  const G = 44,
+    W = (RW - 3 * G) / 4;
+  chips.forEach(([name, svg, tt], k) => {
+    const x = RX + k * (W + G);
+    ui.card(
+      `s1.c${k}`,
+      `<svg width="66" height="66" viewBox="0 0 84 84" fill="none" stroke="#0369A1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${svg}</svg><div style="font-size:23px;font-weight:600;margin-top:10px;white-space:nowrap">${name}</div>`,
+      { x, y: 640, w: W, css: "text-align:center;padding:24px 6px 22px" },
+    );
+    H.show(`s1.c${k}`, ch + 0.45 + k * 0.16, 0.5);
+    T.def(`s1.g${k}`, 0);
+    T.to(`s1.g${k}`, tt, tt + 0.25, 1);
+    if (k) {
+      ui.el(
+        `s1.a${k}`,
+        `<svg width="${G}" height="40" viewBox="0 0 ${G} 40"><path d="M6 20H${G - 8}M${G - 18} 10l11 10-11 10" fill="none" stroke="#0EA5E9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        `left:${x - G}px;top:697px`,
+      );
+      H.show(`s1.a${k}`, ch + 0.6 + k * 0.16, 0.4);
+    }
+  });
+  T.def("s1.gls", 0);
+  T.to("s1.gls", TC + 1.6, TC + 3.4, 1, "io");
   add({
     update: (t) => {
       chips.forEach((_, k) => {
-        const v = T.get(`s1.chip${k}`, t, 0),
-          e = document.getElementById(`s1_chip${k}`);
-        e.style.borderColor = v > 0.5 ? "#F5B83D" : "#2A3A57";
-        e.style.color = v > 0.5 ? "#F5B83D" : "#8AA0C0";
+        const v = T.get(`s1.g${k}`, t, 0);
+        document.getElementById(`s1_c${k}`).style.borderColor =
+          `rgba(3,105,161,${(0.1 + 0.9 * v).toFixed(3)})`;
       });
+      document.getElementById("bk_gloss").style.transform =
+        `translateX(${(-160 + 440 * T.get("s1.gls", t, 0)).toFixed(1)}%) rotate(12deg)`;
     },
   });
-  T.to("s1.title.o", t1 - 0.5, t1, 0);
-  T.to("s1.flow.o", t1 - 0.5, t1, 0);
-  T.to("s1.vis", t1 - 0.5, t1, 0);
+  H.end(["s1."], TE);
 }

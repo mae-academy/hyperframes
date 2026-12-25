@@ -14,7 +14,10 @@ const b = await chromium.launch({
   ],
 });
 const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-p.on("pageerror", (e) => console.log("PAGEERR", e.message));
+p.on("pageerror", (e) => {
+  console.log("PAGEERR", e.message);
+  process.exit(1);
+});
 p.on("console", (m) => m.type() === "error" && console.log("CONSOLE", m.text()));
 await p.goto("file://" + resolve("index.html"));
 await p.waitForFunction(() => window.__render, null, { timeout: 30000 });

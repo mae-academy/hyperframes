@@ -1,180 +1,190 @@
 import * as THREE from "three";
-import { Robot, Poly } from "../rig.js";
-import { orbitQ, tex } from "../world.js";
-import { camMove, isolate, pairAnnos, pairSeq, closeScene } from "../macros.js";
-import { autoHL } from "../ui.js";
-import { scene, params, snaps, phrase, win } from "../sync.js";
-const D = Math.PI / 180;
-const mat = (R) => new THREE.Matrix4().set(...R[0], ...R[1], ...R[2], ...R[3]);
-// Scene 3 - four parameters, two projections (Figure 3.2.3, Table 3.2.1)
-export function s3({ T, world, ui, add }) {
-  const S = scene("S3"),
-    t0 = S.start_sec,
-    t1 = S.end_sec;
-  const R = add(new Robot(world, T, "s3", "PUMA", { ax: 0.2 }));
-  R.tags(3, "XZ", null, -22);
-  R.tags(4, "XZ", null, 22);
-  for (let i = 0; i <= 6; i++) T.def(`s3.lb${i}`, 0);
-  T.to("s3.vis", t0, t0 + 0.4, 1);
-  const pa = params("7:S3a");
-  // frame pair {3},{4} (all four parameters non-zero), everything else at 15 %
-  isolate(T, "s3", 6, [3, 4], t0, t0 + 0.6);
-  T.to("s3.q4", t0, t0 + 0.6, 40 * D);
-  T.to("s3.lb3", t0 + 0.6, t0 + 1.0, 1);
-  T.to("s3.lb4", t0 + 0.6, t0 + 1.0, 1);
-  const w0 = win(t0 + 0.0, 0.6, t0 + 1.2);
-  camMove(T, w0.t0, w0.t1, { q: orbitQ(-38, 24), tgt: [1.1, 0.3, -0.55], h: 0.95, p: 1 });
-  ui.pel(
-    "s3.title",
-    `<div class="ptitle">Scene 3 &middot; four parameters</div>`,
-    "left:28px;top:22px;width:520px",
-  );
-  T.to("s3.title.o", t0 + 0.3, t0 + 0.7, 1);
-  ui.table(
-    "s3.tbl",
-    [["\\alpha_{i-1}", "a_{i-1}", "d_{i}", "\\theta_{i}"]],
-    "left:28px;top:96px;width:512px",
-    { labels: ["i"] },
-  );
-  ui.pel("s3.cap", `<div class="ptitle">Table 3.2.1</div>`, "left:28px;top:66px;width:512px");
-  const ph = phrase("7:S3a", "four parameters");
-  T.to("s3.tbl.o", ph.t0, ph.t0 + 0.4, 1);
-  T.to("s3.cap.o", ph.t0, ph.t0 + 0.4, 1);
-  ui.pel(
-    "s3.cnt",
-    `<div class="ptitle" style="margin-bottom:6px">Frame {i&minus;1} onto frame {i}</div><div id="s3_num" style="font:600 64px Inter;color:#F5B83D;font-variant-numeric:tabular-nums">0/4</div><div id="s3_sym" style="font-size:30px;color:#8AA0C0;min-height:46px"></div>`,
-    "left:28px;top:250px;width:512px",
-    "card",
-  );
-  T.to("s3.cnt.o", ph.t0 + 1.0, ph.t0 + 1.4, 1);
-  // morph frame: product order RX(alpha) DX(a) RZ(theta) DZ(d); a/alpha and d/theta pairs commute, so the spoken order is kept
-  const steps = [
-    ["a_{i-1}", pa.find((p) => p.spoken === "a i minus one").start_sec],
-    ["\\alpha_{i-1}", pa.find((p) => p.spoken === "alpha i minus one").start_sec],
-    ["d_{i}", pa.find((p) => p.spoken === "d i").start_sec],
-    ["\\theta_{i}", pa.find((p) => p.spoken === "theta i").start_sec],
-  ];
-  const mk = ["a", "al", "d", "th"];
-  mk.forEach((k, j) => {
-    T.def(`s3.m_${k}`, 0);
-    T.to(`s3.m_${k}`, steps[j][1], steps[j][1] + 1.1, 1);
+import { Robot, Arc, Dim, Mover } from "../rig.js";
+import { fit, robotPts, pairAnnos, RECT } from "../macros.js";
+import { orbitQ, tex, ptx } from "../world.js";
+import { snaps, phrase } from "../sync.js";
+const LOCK = `<svg width="20" height="24" viewBox="0 0 20 24" style="vertical-align:-3px;margin-right:9px"><rect x="1" y="10" width="18" height="13" rx="3" fill="#475569"/><path d="M5 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#475569" stroke-width="3"/></svg>`;
+// Scene 3 - the four parameters on the general pair {i-1},{i}, then revolute vs prismatic
+export function s3({ T, world, ui, add, H }) {
+  const t0 = 63.45,
+    tS = 102.75,
+    tE = 119.3,
+    G = add(new Robot(world, T, "s3g", "GEN", { ax: 0.42, fat: 0.042 })),
+    nm = (s) => ({ X: `X_{${s}}`, Y: `Y_{${s}}`, Z: `Z_{${s}}` });
+  G.tags(0, "XZ", nm("i-1"));
+  G.tags(1, "XZ", nm("i"));
+  const P = pairAnnos(world, T, G, 1, {
+    gen: true,
+    r: 0.36,
+    fx: { 1: { Bdot: { dx: 86, dy: 70 }, Adot: { dx: -96, dy: 60 } } },
   });
-  const frameAt = (t) => {
-    const r = R.row(4),
-      g = (k) => T.get(`s3.m_${k}`, t, 0);
-    const M = mat(R.W[3]);
-    const rx = new THREE.Matrix4().makeRotationX(r.al * g("al")),
-      dx = new THREE.Matrix4().makeTranslation(r.a * g("a"), 0, 0),
-      rz = new THREE.Matrix4().makeRotationZ(r.th * g("th")),
-      dz = new THREE.Matrix4().makeTranslation(0, 0, r.d * g("d"));
-    return M.multiply(rx).multiply(dx).multiply(rz).multiply(dz);
-  };
-  const axl = [
-    ["X", 0x3b82f6, [1, 0, 0]],
-    ["Y", 0xef4444, [0, 1, 0]],
-    ["Z", 0x22c55e, [0, 0, 1]],
-  ];
-  const mv = axl.map(([k, col, v]) =>
-    add(
-      new Poly(world, T, `s3.mv${k}`, {
-        color: col,
-        w: 7,
-        pts: () => {
-          const M = frameAt(R.t),
-            o = new THREE.Vector3().setFromMatrixPosition(M);
-          return [o, new THREE.Vector3(...v).multiplyScalar(0.28).applyMatrix4(M)];
-        },
-      }),
-    ),
-  );
-  for (const m of mv) T.to(m.id + ".o", ph.t1 - 0.2, ph.t1 + 0.1, 1);
-  steps.forEach(([, tt], j) => {
-    T.def(`s3.n${j}`, 0);
-    T.to(`s3.n${j}`, tt - 0.02, tt + 0.02, 1, "lin");
-  });
-  add({
-    update: (t) => {
-      let n = 0,
-        sym = "";
-      steps.forEach(([s], j) => {
-        if (T.get(`s3.n${j}`, t, 0) > 0.5) {
-          n = j + 1;
-          sym = s;
-        }
-      });
-      document.getElementById("s3_num").textContent = `${n}/4`;
-      document.getElementById("s3_sym").innerHTML = sym ? tex(sym) : "";
+  P.all.forEach(add);
+  const pts = robotPts(G);
+  H.cut(t0, fit(pts, orbitQ(-64, 22), RECT.left), { vis: ["s3g"], gnd: -0.42 });
+  const S = snaps("8:S3b")[0],
+    SB = snaps("9:S3c")[0];
+  H.orbit(t0 + 0.3, S.t0, -64, -48, 22, pts, RECT.left);
+  H.labs(G, t0 + 0.4, true);
+  const p = (w, n) => phrase("7:S3a", w, n);
+  // {i-1} rides onto {i}
+  add(new Mover(world, T, "s3.mv", { len: 0.42, row: () => G.row(1) }));
+  T.def("s3.mv.p", 0);
+  H.show("s3.mv", 64.4, 0.2);
+  T.to("s3.mv.p", 64.9, 65.8, 1);
+  T.to("s3.mv.p", 65.8, 66.7, 2);
+  T.to("s3.mv.p", 66.7, 67.5, 3);
+  T.to("s3.mv.p", 67.5, 68.3, 4);
+  H.hide("s3.mv", 68.4);
+  const M = (sym, txt) =>
+    `<span style="display:inline-block;width:92px;font-size:30px">${tex(sym)}</span><span style="font-size:22px">${txt}</span>`;
+  const z = (s) => ptx(s);
+  ui.list(
+    "s3.k",
+    [
+      M("a_{i-1}", `distance ${z("Z_{i-1}")} → ${z("Z_i")} along ${z("X_{i-1}")}`),
+      M("\\alpha_{i-1}", `angle ${z("Z_{i-1}")} → ${z("Z_i")} about ${z("X_{i-1}")}`),
+      M("d_i", `distance ${z("X_{i-1}")} → ${z("X_i")} along ${z("Z_i")}`),
+      M("\\theta_i", `angle ${z("X_{i-1}")} → ${z("X_i")} about ${z("Z_i")}`),
+    ],
+    {
+      x: 1316,
+      y: 250,
+      w: 560,
+      t: 'Four parameters<em id="s3_n">0 / 4</em>',
+      css: "line-height:1.7",
     },
+  );
+  const on = [p("a i minus one"), p("alpha i minus one"), p("d i"), p("theta i")];
+  H.show("s3.k", on[0].t0 - 0.4);
+  ui.text("s3.n", [[0, "0 / 4"], ...on.map((o, k) => [o.t0, `${k + 1} / 4`])]);
+  on.forEach((o, k) => {
+    ui.line("s3.k", k, o.t0, o.t1);
+    H.draw(P.id + [".Bdim", ".Aarc", ".Adim", ".Barc"][k], o.t0, 0.7);
   });
-  autoHL(T, "s3.tbl", [...pa, ...params("8:S3b"), ...params("9:S3c")], { generic: true });
-  // View A and B pair annotations for {3},{4}
-  const ann = pairAnnos(world, T, R, 4, { r: 0.2 });
-  ann.all.forEach(add);
-  const pb = params("8:S3b"),
-    pc = params("9:S3c"),
-    sA = snaps("8:S3b")[0],
-    sB = snaps("9:S3c")[0];
-  for (const m of mv) T.to(m.id + ".o", sA.t0 - 0.05, sA.t0 + 0.1, 0);
-  T.to("s3.cnt.o", sA.t0 - 0.05, sA.t0 + 0.2, 0);
-  pairSeq(T, R, ann, 4, {
-    A: { w: sA, alphaT: pb[0].start_sec, dT: pb[1].start_sec, dotT: pb[2].start_sec },
-    B: { w: sB, view: "Bbot", aT: pc[1].start_sec, thT: pc[0].start_sec, sweep: 40 },
+  // View A then View B in the two marked silences
+  const a = phrase("8:S3b", "alpha i minus one"),
+    d = phrase("8:S3b", "d i"),
+    e = phrase("8:S3b", "a i minus one"),
+    th = phrase("9:S3c", "theta i"),
+    ai = phrase("9:S3c", "a i minus one");
+  H.pair(G, P, 1, {
+    gen: true,
+    A: { w: S, alphaT: a.t0, dT: d.t0, dotT: e.t0 },
+    B: { w: SB, thT: th.t0, aT: ai.t0 },
   });
-  // split screen: revolute (left) / prismatic (right)
-  const rv = phrase("10:S3d", "revolute"),
-    pm = phrase("10:S3d", "prismatic");
-  const wS = win(102.55, 0.6, rv.t0 - 0.02);
-  for (const a of ann.all) T.to(a.id + ".o", wS.t0, wS.t0 + 0.2, 0);
-  T.to("s3.vis", wS.t0, wS.t1, 0);
-  for (const k of ["s3.tbl", "s3.cap"]) T.to(k + ".o", wS.t0, wS.t0 + 0.3, 0);
-  const L = add(new Robot(world, T, "s3r", "R3", { ax: 0.2 })),
-    Pm = add(new Robot(world, T, "s3p", "SCARA", { ax: 0.14 }));
-  L.group.position.set(-2.0, 0, 0);
-  Pm.group.position.set(0.2, 0, 0);
-  for (const r of [L, Pm]) {
-    r.tags = () => {};
+  T.set(P.id + ".Barc.p", th.t0 - 0.01, 0);
+  T.to(P.id + ".Barc.p", th.t0, th.t0 + 0.8, 1, "io");
+  ui.line("s3.k", 1, a.t0, a.t1);
+  ui.line("s3.k", 2, d.t0, d.t1);
+  ui.line("s3.k", 0, e.t0, e.t1);
+  ui.line("s3.k", 3, th.t0, th.t1);
+  ui.line("s3.k", 0, ai.t0, ai.t1);
+  H.end(["s3.", P.id], tS);
+  H.labs(G, tS - 0.4, false);
+  // revolute | prismatic
+  const L = add(new Robot(world, T, "s3r", "REVJ", { ax: 0.5, fat: 0.034 })),
+    Q = add(new Robot(world, T, "s3p", "PRISJ", { ax: 0.42, fat: 0.045 }));
+  L.group.position.set(-0.98, 0, 0);
+  Q.group.position.set(0.98, 0, 0);
+  for (const R of [L, Q]) {
+    T.def(`${R.id}.a0`, 0);
+    R.tags(1, "XZ", nm("i"));
   }
-  T.to("s3r.vis", wS.t0, wS.t1, 1);
-  T.to("s3p.vis", wS.t0, wS.t1, 1);
-  T.to("s3r.q1", wS.t0, wS.t1, 0);
-  camMove(T, wS.t0, wS.t1, { q: orbitQ(-60, 38), tgt: [-0.6, 0.2, 0.1], h: 1.35, p: 1 });
-  const side = (id, ttl, body, x) =>
-    ui.pel(
+  const ps = [...robotPts(L, [[-0.5], [0.9]]), ...robotPts(Q, [[-0.12], [0.5]])];
+  H.cut(tS, fit(ps, orbitQ(-90, 24), [80, 212, 1840, 828]), {
+    vis: ["s3r", "s3p"],
+    gnd: -0.45,
+    view: "",
+  });
+  H.labs(L, tS + 0.4, true);
+  H.labs(Q, tS + 0.4, true);
+  const b = (w, n) => phrase("10:S3d", w, n),
+    pr = b("prismatic");
+  T.def("s3p.f0", 0.3);
+  T.def("s3p.f1", 0.3);
+  H.joint(L, 1, [
+    [103.5, 104.6, 50],
+    [104.6, 106.2, -28],
+    [106.2, 107.8, 50],
+    [107.8, 109.4, -28],
+    [109.4, 110.5, 25],
+  ]);
+  for (const k of ["f0", "f1"]) {
+    T.to(`s3p.${k}`, pr.t0 - 0.35, pr.t0, 1);
+    T.to(`s3r.${k}`, pr.t0 - 0.35, pr.t0, 0.3);
+    T.to(`s3r.${k}`, 116.2, 116.6, 1);
+  }
+  H.joint(Q, 1, [
+    [111.3, 112.4, 0.48],
+    [112.4, 113.8, -0.1],
+    [113.8, 115.2, 0.48],
+    [115.2, 116.6, -0.1],
+    [116.6, 118.4, 0.3],
+  ]);
+  add(
+    new Arc(world, T, "s3.th", {
+      center: () => L.O(1).add(new THREE.Vector3(0, 0, 0.13)),
+      axis: () => L.A(1, "Z"),
+      from: () => new THREE.Vector3(1, 0, 0),
+      ang: () => L.q[0],
+      r: 0.46,
+      color: 0xf59e0b,
+      w: 11,
+    }),
+  );
+  add(
+    new Dim(world, T, "s3.d", {
+      p0: () => Q.O(0).add(new THREE.Vector3(-0.56, 0, -0.36)),
+      p1: () => Q.O(1).add(new THREE.Vector3(-0.56, 0, 0)),
+      color: 0xf59e0b,
+      w: 11,
+      tex: "d_i",
+      dx: -58,
+      dy: 0,
+    }),
+  );
+  H.show("s3.th", b("theta i").t0);
+  H.hide("s3.th", pr.t0 - 0.35);
+  H.show("s3.th", 116.2);
+  H.show("s3.d", b("d i", 1).t0);
+  ui.el("s3.sp", "", "", "split free");
+  H.show("s3.sp", tS + 0.05);
+  const head = (id, x, name, v, tt) => {
+    ui.el(
       id,
-      `<div class="ptitle" style="margin-bottom:6px">${ttl}</div><div style="font-size:28px;line-height:1.5">${body}</div>`,
-      `left:28px;top:${x}px;width:512px`,
-      "card",
+      `<div style="font-size:32px;font-weight:700">${name}</div><div style="display:inline-block;margin-top:10px;padding:8px 26px;border-radius:999px;background:#F59E0B;color:#0F172A;font-size:27px;font-weight:600">${ptx(v)} variable</div>`,
+      `left:${x}px;top:96px;width:700px;text-align:center`,
     );
-  side(
-    "s3.rev",
-    "Revolute",
-    `${tex("\\theta_i \\text{ varies}")}<br>${tex("a_{i-1},\\alpha_{i-1},d_i \\text{ fixed}")}`,
-    96,
+    H.show(id, tt);
+  };
+  head("s3.hr", 130, "Revolute joint", "\\theta_i", b("revolute").t0);
+  head("s3.hp", 1090, "Prismatic joint", "d_i", pr.t0);
+  const locks = (id, x, items) =>
+    items.forEach(([s, tt], k) => {
+      ui.card(`${id}${k}`, `${LOCK}${ptx(s)}`, {
+        x: x + k * 176,
+        y: 836,
+        w: 160,
+        css: "padding:10px 0 12px;text-align:center;font-weight:600;border-radius:999px;font-size:25px",
+      });
+      H.show(`${id}${k}`, tt);
+    });
+  locks("s3.lr", 224, [
+    ["a_{i-1}", b("a i minus one").t0],
+    ["\\alpha_{i-1}", b("alpha i minus one").t0],
+    ["d_i", b("d i").t0],
+  ]);
+  locks("s3.lp", 1184, [
+    ["a_{i-1}", b("a i minus one", 1).t0],
+    ["\\alpha_{i-1}", b("alpha i minus one", 1).t0],
+    ["\\theta_i", b("theta i", 1).t0],
+  ]);
+  ui.el(
+    "s3.3n",
+    `<span style="display:inline-block;padding:16px 38px;border-radius:999px;background:#0F172A;color:#fff;font-size:32px;font-weight:600;box-shadow:0 12px 32px rgba(15,23,42,.22)">$3n$ fixed parameters <span style="color:#38BDF8">·</span> $n$ variables</span>`,
+    "left:0;top:112px;width:1920px;text-align:center",
+    "free",
   );
-  side(
-    "s3.pri",
-    "Prismatic",
-    `${tex("d_i \\text{ varies}")}<br>${tex("a_{i-1},\\alpha_{i-1},\\theta_i \\text{ fixed}")}`,
-    290,
-  );
-  T.to("s3.rev.o", rv.t0, rv.t0 + 0.3, 1);
-  T.to("s3.pri.o", pm.t0, pm.t0 + 0.3, 1);
-  T.to(
-    "s3r.q2",
-    phrase("10:S3d", "theta i").t0 + 0.3,
-    phrase("10:S3d", "theta i").t0 + 1.6,
-    55 * D,
-  );
-  T.to("s3r.q2", pm.t0 - 0.3, pm.t0 - 0.1, 0);
-  const dv = phrase("10:S3d", "d i", 1);
-  T.to("s3p.q3", dv.t0 + 0.2, dv.t0 + 1.6, 0.15);
-  ui.pel(
-    "s3.fix",
-    `<div style="font:600 40px Inter;color:#F5B83D;text-align:center">3n fixed parameters, n variables</div>`,
-    "left:28px;top:490px;width:512px",
-    "card",
-  );
-  T.to("s3.fix.o", phrase("10:S3d", "fixed", 1).t0, phrase("10:S3d", "fixed", 1).t0 + 0.4, 1);
-  closeScene(T, ui, "s3.", [...ann.all, ...mv], [], t1);
-  for (const k of ["s3r", "s3p"]) T.to(k + ".vis", t1 - 0.5, t1, 0);
+  H.show("s3.3n", 116.3);
+  H.end(["s3."], tE);
 }

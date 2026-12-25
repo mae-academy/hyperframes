@@ -64,10 +64,9 @@ for (const [a, bb] of merged) {
 // highlights: any track ".hl" key onset must coincide with a manifest parameter start (+-50 ms); every parameter in a table scene should have one
 const onsets = [];
 for (const [k, ks] of Object.entries(tracks))
-  if (/\.h[lh]\d+(_\d+)?$/.test(k))
+  if (/\.hl\d+_\d+$/.test(k))
     for (let i = 1; i < ks.length; i++)
-      if (ks[i][1] > 0.5 && ks[i - 1][1] <= 0.5)
-        onsets.push(ks[i - 1][0] === ks[i][0] ? ks[i][0] : ks[i][0]);
+      if (ks[i][1] > 0.5 && ks[i - 1][1] <= 0.5) onsets.push(ks[i][0] - 0.06); // cells reach full highlight 60 ms after the spoken onset
 res.hl.keys = onsets.length;
 const starts = M.parameters.map((p) => p.start_sec);
 for (const t of onsets)

@@ -6,3 +6,8 @@ node_modules/
 dist/
 output/
 qa/frames/
+pv_renders/
+renders_v3/
+drafts_v3/
+renders_4k/
+drafts_v35/

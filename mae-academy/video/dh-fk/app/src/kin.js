@@ -28,6 +28,7 @@ export const P4R = { L1: 1.0, L2: 0.8, L3: 0.6 };
 // v: which entry is the joint variable ('th' revolute / 'd' prismatic)
 export const ROBOTS = {
   R3: {
+    skin: "planar",
     n: 3,
     name: "3R planar",
     rows: [
@@ -37,6 +38,7 @@ export const ROBOTS = {
     ],
   },
   R4: {
+    skin: "planar",
     n: 4,
     name: "4R planar",
     rows: [
@@ -47,6 +49,7 @@ export const ROBOTS = {
     ],
   },
   SCARA: {
+    skin: "scara",
     n: 4,
     name: "SCARA RRPR",
     rows: [
@@ -57,6 +60,7 @@ export const ROBOTS = {
     ],
   },
   PUMA: {
+    skin: "puma",
     n: 6,
     name: "PUMA 560",
     rows: [
@@ -68,6 +72,44 @@ export const ROBOTS = {
       { al: -pi / 2, a: 0, d: 0, th: 0, v: "th" },
     ],
   },
+};
+// generic pair {i-1},{i} (Figure 3.2.3): one link with two skew joint axes; frame 0 plays {i-1}, frame 1 plays {i}
+// close-up joints for the revolute / prismatic comparison
+const rad = (d) => (d * pi) / 180;
+ROBOTS.GEN = {
+  n: 1,
+  skin: "gen",
+  name: "generic link",
+  rows: [{ al: rad(45), a: 1.0, d: 0.5, th: rad(35), v: "th" }],
+};
+// axes i-1, i, i+1 (Figure 3.2.2): X_i is the common perpendicular from axis i toward axis i+1
+ROBOTS.GEN2 = {
+  n: 2,
+  skin: "gen",
+  name: "generic two-link chain",
+  rows: [
+    { al: rad(38), a: 1.0, d: 0.36, th: rad(32), v: "th" },
+    { al: rad(-46), a: 0.85, d: 0.22, th: 0, v: "th" },
+  ],
+};
+// NR planar chain (first four joints identical to R4)
+ROBOTS.RN = {
+  n: 6,
+  skin: "planar",
+  name: "NR planar",
+  rows: [0, 1.0, 0.8, 0.6, 0.6, 0.6].map((a) => ({ al: 0, a, d: 0, th: 0, v: "th" })),
+};
+ROBOTS.REVJ = {
+  n: 1,
+  skin: "revj",
+  name: "revolute joint",
+  rows: [{ al: 0, a: 0, d: 0, th: 0, v: "th" }],
+};
+ROBOTS.PRISJ = {
+  n: 1,
+  skin: "prisj",
+  name: "prismatic joint",
+  rows: [{ al: 0, a: 0, d: 0, th: 0, v: "d" }],
 };
 export const rowAt = (def, i, q) => {
   const r = def.rows[i - 1];

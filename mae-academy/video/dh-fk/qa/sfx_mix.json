@@ -1,0 +1,707 @@
+{
+  "counts": {
+    "swell": 64,
+    "tick": 59,
+    "servo": 12,
+    "marimba": 3
+  },
+  "ticks_moved_off_subscripts": 1,
+  "ticks_dropped": 25,
+  "ticks_on_spoken_parameter": 0,
+  "lufs": -16.0,
+  "true_peak_dbtp": -4.74,
+  "speech_minus_sfx_db_under_voice": 51.9,
+  "samples": 18785518,
+  "events": [
+    {
+      "t": 3.65,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 8.95,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 17.1,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 28.85,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 36.95,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 44.32,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 47.63,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 50.95,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 63.3,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 77.47,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 92.65,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 102.6,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 119.15,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 129.815,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 134.04,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 136.245,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 139.805,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 144.6,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 146.99,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 151.01,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 155.3,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 159.49,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 164.35,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 177.25,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 181.5,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 186.8,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 191.02,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 196.12,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 198.29,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 204.76,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 208.02,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 215.715,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 220.01,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 224.51,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 229.95,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 232,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 235.62,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 239.99,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 241.84,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 243.89,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 247.715,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 253.06,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 254.88,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 260.115,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 264.835,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 269.8,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 274.18,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 277.325,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 280.5,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 287.16,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 288.95,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 293.95,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 312,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 320.35,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 326.2,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 331.3,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 335.5,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 340.15,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 353.75,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 357.45,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 362.7,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 370.65,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 371.9,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 379.25,
+      "kind": "swell",
+      "level_db": -28
+    },
+    {
+      "t": 4.52,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 6.44,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 10.07,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 10.39,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 29.32,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 29.6,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 48.18,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 51.505,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 52.455,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 54.46,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 56.77,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 59.58,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 68.955,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 69.235,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 71.135,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 73.825,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 74.835,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 119.85,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 130.115,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 136.56,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 145.17,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 150.45,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 158.125,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 166,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 177.98,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 179.175,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 180.045,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 181.78,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 183.77,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 187.4,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 187.765,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 196.71,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 210.405,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 223.055,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 232.815,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 236.22,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 244.345,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 255.255,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 265.155,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 274.53,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 278.07,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 290.55,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 290.85,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 294.625,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 299.495,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 303.795,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 308.48,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 312.865,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 313.845,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 321.08,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 326.65,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 331.75,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 335.95,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 347.52,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 351.06,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 357.95,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 358.37,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 371.1,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 373.585,
+      "kind": "tick",
+      "level_db": -29
+    },
+    {
+      "t": 103.5,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 104.6,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 106.2,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 107.8,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 109.4,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 111.3,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 112.4,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 113.8,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 115.2,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 116.6,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 353.75,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 355.3,
+      "kind": "servo",
+      "level_db": -32
+    },
+    {
+      "t": 9.15,
+      "kind": "marimba",
+      "level_db": -28
+    },
+    {
+      "t": 369.4,
+      "kind": "marimba",
+      "level_db": -28
+    },
+    {
+      "t": 388.4,
+      "kind": "marimba",
+      "level_db": -28
+    }
+  ]
+}

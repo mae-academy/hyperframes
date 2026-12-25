@@ -1,221 +1,278 @@
 import * as THREE from "three";
-import { Poly } from "../rig.js";
+import { Robot, Poly, Arc } from "../rig.js";
+import { fit, robotPts, D } from "../macros.js";
+import { orbitQ, tex, ptx } from "../world.js";
+import { phrase } from "../sync.js";
+import { lockup } from "../brand.js";
 import { worldFrames, ROBOTS } from "../kin.js";
-import { orbitQ, tex } from "../world.js";
-import { camMove } from "../macros.js";
-import { scene, phrase, win } from "../sync.js";
-const D = Math.PI / 180;
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const f3 = (x) => (Math.abs(x) < 5e-4 ? 0 : x).toFixed(3);
-// Rodrigues rotation of ONE vector (trigonometry on vectors; no matrix products)
-const rot = (v, k, a) => {
-  const c = Math.cos(a),
-    s = Math.sin(a),
-    d = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
-  const x = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
-  return v.map((vi, i) => vi * c + x[i] * s + k[i] * d * (1 - c));
-};
-// ---- Path 2 models: trigonometry and link vectors only ----
-const L1 = 0.4,
-  L2 = 0.5,
-  L3 = 0.4,
-  qs = [30 * D, 60 * D, 0.15, 45 * D];
-const p2s = () => {
-  const [t1, t2, d3, t4] = qs;
-  const v2 = [L2 * Math.cos(t1), L2 * Math.sin(t1)],
-    v3 = [L3 * Math.cos(t1 + t2), L3 * Math.sin(t1 + t2)];
-  return { v2, v3, p: [v2[0] + v3[0], v2[1] + v3[1], L1 - d3], phi: (t1 + t2 + t4) / D };
-};
-const A2 = 1.0,
-  A3 = 0.1,
-  D3 = 0.3,
-  D4 = 1.0,
-  qp = [90 * D, 0, -90 * D, 0, 0, 0];
-const p2p = () => {
-  const [t1, t2, t3] = qp,
-    s23 = Math.sin(t2 + t3),
-    c23 = Math.cos(t2 + t3);
-  const rho = A2 * Math.cos(t2) + A3 * c23 - D4 * s23,
-    z = -A2 * Math.sin(t2) - A3 * s23 - D4 * c23;
-  const p = [rho * Math.cos(t1) - D3 * Math.sin(t1), rho * Math.sin(t1) + D3 * Math.cos(t1), z];
-  // zero-pose tool axes and joint axes (read off the figure), rotated joint by joint from the last to the first
-  const ax0 = [
-    [0, 0, 1],
-    [0, 1, 0],
-    [0, 1, 0],
-    [0, 0, -1],
-    [0, 1, 0],
-    [0, 0, -1],
-  ];
-  let X = [1, 0, 0],
-    Y = [0, -1, 0],
-    Z = [0, 0, -1];
-  for (let j = 5; j >= 0; j--) {
-    X = rot(X, ax0[j], qp[j]);
-    Y = rot(Y, ax0[j], qp[j]);
-    Z = rot(Z, ax0[j], qp[j]);
-  }
-  return { rho, z, p, X, Y, Z };
-};
-// Scene 10 - Path 2: direct spatial kinematics
-export function s10({ T, world, ui, add }) {
-  const S = scene("S10"),
-    t0 = S.start_sec,
-    t1 = S.end_sec;
-  const w0 = win(t0, 0.55, 358.35);
-  camMove(T, w0.t0, w0.t1, { q: orbitQ(-60, 38), tgt: [0.3, 0.3, 0.2], h: 0.85, p: 1 });
-  ui.pel(
-    "s10.title",
-    `<div class="ptitle">Scene 10 &middot; Path 2: direct kinematics</div>`,
-    "left:28px;top:22px;width:520px",
-  );
-  T.to("s10.title.o", t0 + 0.2, t0 + 0.6, 1);
-  // Path 1 readout (matrices, kin.js) -- left side of the split
-  const WS = worldFrames(ROBOTS.SCARA, qs);
-  const phi1 = Math.atan2(WS[4][1][0], WS[4][0][0]) / D;
-  ui.pel(
-    "s10.p1",
-    `<div class="ptitle" style="margin-bottom:6px">Path 1 &middot; matrix readout</div><div style="font:500 26px 'IBM Plex Sans';line-height:1.55;font-variant-numeric:tabular-nums">SCARA &nbsp;L<sub>1</sub>=0.40, L<sub>2</sub>=0.50, L<sub>3</sub>=0.40 m<br>q = (30&deg;, 60&deg;, 0.15 m, 45&deg;)<br>p = (${[0, 1, 2].map((r) => f3(WS[4][r][3])).join(", ")}) m<br>&phi; = ${phi1.toFixed(1)}&deg;</div>`,
-    "left:28px;top:96px;width:512px",
-    "card",
-  );
-  const a = phrase("33:S10a", "add the");
-  const m2 = p2s();
-  ui.pel(
-    "s10.p2",
-    `<div class="ptitle" style="margin-bottom:6px">Path 2 &middot; link vectors and angles</div><div style="font:500 26px 'IBM Plex Sans';line-height:1.55;font-variant-numeric:tabular-nums">p = (${m2.p.map(f3).join(", ")}) m<br>&phi; = &theta;<sub>1</sub>+&theta;<sub>2</sub>+&theta;<sub>4</sub> = ${m2.phi.toFixed(1)}&deg;</div>`,
-    "left:28px;top:340px;width:512px",
-    "card",
-  );
-  const pn = phrase("33:S10a", "path two"),
-    sm = phrase("33:S10a", "same position");
-  T.to("s10.p1.o", pn.t0, pn.t0 + 0.4, 1);
-  const seg = (id, pts, col, tt, w = 6) => {
-    add(new Poly(world, T, id, { color: col, w, pts: () => pts }));
-    T.to(id + ".o", tt, tt + 0.3, 1);
+import * as P2 from "../path2.js";
+const V = (...a) => new THREE.Vector3(...a);
+const f3 = (x) => (x < -0.0005 ? "−" : "+") + Math.abs(x).toFixed(3);
+const CHK = `<svg width="26" height="26" viewBox="0 0 30 30" style="vertical-align:-4px;margin-right:10px"><path d="M5 16l7 7L25 8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const badge = (x) =>
+  `<span style="display:inline-block;background:#16A34A;color:#fff;border-radius:999px;padding:9px 26px;font-size:24px;font-weight:600;white-space:nowrap">${CHK}${x}</span>`;
+// Scene 10 - Path 2: the same poses without a single matrix product
+export function s10({ T, world, ui, add, H }) {
+  const t0 = 357.6,
+    tP = 370.8,
+    tE = 379.4,
+    st = [985, 172, 1895, 770],
+    a = (w) => phrase("33:S10a", w).t0,
+    b = (w) => phrase("34:S10b", w).t0;
+  const readout = (id, key, n, R) => {
+    const cells = [0, 1, 2].map((r) =>
+        [0, 1, 2, 3].map((c) => `<span id="${id}_${r}${c}" class="num"></span>`),
+      ),
+      grid = `<div class="mx" style="grid-template-columns:repeat(4,150px);gap:${key === "SCARA" ? "30px" : "10px"} 12px;padding:12px 24px;font-size:${key === "SCARA" ? 30 : 28}px">${cells.flat().join("")}<span>0</span><span>0</span><span>0</span><span>1</span></div>`;
+    const cell = (k) => `<span id="${id}_${k}" class="num" style="font-weight:600"></span>`,
+      pt = ptx("p="),
+      line = (k) =>
+        `<div style="font-size:26px;line-height:1.55;white-space:nowrap">${pt} ${cell("p" + k)} m<br>${cell("o" + k)}</div>`;
+    // left half: Path 1. right half: Path 2 under the robot it drives. The two result cards face each other.
+    ui.card(
+      `s10.${id}`,
+      `<div style="font-size:31px;margin-bottom:${key === "SCARA" ? 26 : 8}px">${tex(`{}^{0}_{${n}}T={}^{0}_{1}T\\cdots{}^{${n - 1}}_{${n}}T`)}</div><div style="text-align:center">${grid}</div>`,
+      { x: 50, y: 182, w: 870, t: "Matrix chain" },
+    );
+    ui.card(`s10.${id}1`, line(1), { x: 50, y: 762, w: 870, css: "padding:12px 28px 14px" });
+    ui.card(`s10.${id}2`, line(2), { x: 1000, y: 762, w: 870, css: "padding:12px 28px 14px" });
+    const memo = {},
+      math = (m) => (memo[m] ??= tex(m)),
+      ax = (W) => {
+        const nm = (c) => {
+          const v = [0, 1, 2].map((r) => W[r][c]),
+            k = v.findIndex((x) => Math.abs(x) > 0.9995);
+          return k < 0 ? "\\ldots" : (v[k] < 0 ? "-" : "+") + "XYZ"[k] + "_0";
+        };
+        return math(`X_6=${nm(0)},\\quad Y_6=${nm(1)},\\quad Z_6=${nm(2)}`);
+      };
+    const set = (k, h) => {
+      const e = document.getElementById(`${id}_${k}`);
+      if (e._h !== h) e.innerHTML = e._h = h;
+    };
+    add({
+      update: (t) => {
+        if (T.get(`s10.${id}.o`, t, 0) < 0.003) return;
+        const A = worldFrames(ROBOTS[key], R.q)[n], // Path 1: matrix product
+          B = R.W[n]; // Path 2: trigonometry and link vectors
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) set(`${r}${c}`, f3(A[r][c]));
+        const pv = (M) => `(${[0, 1, 2].map((r) => f3(M[r][3])).join(", ")})`,
+          ph = (x) => `${math("\\varphi=")} ${(x / D).toFixed(1)}°`;
+        set("p1", pv(A));
+        set("p2", pv(B));
+        set("o1", key === "SCARA" ? ph(Math.atan2(A[1][0], A[0][0])) : ax(A));
+        set(
+          "o2",
+          key === "SCARA"
+            ? ph(R.q[0] + R.q[1] + R.q[3]) +
+                ` &ensp;<span class="dim" style="font-weight:500">${math("=\\theta_1+\\theta_2+\\theta_4")}</span>`
+            : ax(B),
+        );
+      },
+    });
   };
-  const base = V(0, 0, 0),
-    top = V(0, 0, L1),
-    e2 = V(m2.v2[0], m2.v2[1], L1),
-    e3 = V(m2.p[0], m2.p[1], L1);
-  seg("s10.col", [base, top], 0x8aa0c0, pn.t0 + 0.2);
-  seg("s10.v2", [top, e2], 0x38bdf8, a.t0);
-  seg("s10.v3", [e2, e3], 0x38bdf8, a.t0 + 0.5);
-  seg("s10.q", [e3, V(m2.p[0], m2.p[1], m2.p[2])], 0xf5b83d, phrase("33:S10a", "quill").t0);
-  const ang = phrase("33:S10a", "angles");
-  ui.pel(
-    "s10.ang",
-    `<div style="font-size:30px">${tex("\\phi=\\theta_1+\\theta_2+\\theta_4")}</div>`,
-    "left:28px;top:520px;width:512px",
-    "card",
+  // SCARA
+  const S = add(new Robot(world, T, "s10s", "SCARA", { ax: 0.17, drive: P2.scara }));
+  for (const i of [1, 2, 3]) T.def(`s10s.a${i}`, 0);
+  const qs = [30 * D, 60 * D, 0.15, 45 * D],
+    sp = robotPts(S, [[0, 0, 0, 0]]),
+    sq = robotPts(S, [[qs[0], qs[1], 0.08, 0], qs]);
+  H.cut(t0, fit(sp, orbitQ(-66, 24), st), { vis: ["s10s"], gnd: 0 });
+  H.orbit(t0 + 0.3, 362.7, -66, -63, 24, sp, st);
+  H.glide(362.7, 363.95, fit(sq, orbitQ(-58, 24), st));
+  H.orbit(364.0, 370.4, -58, -52, 24, sq, st);
+  readout("sa", "SCARA", 4, S);
+  H.show("s10.sa", t0 + 0.35);
+  H.show("s10.sa1", t0 + 0.45);
+  H.show("s10.sa2", a("path two"));
+  const head = (id, h, t, x = 1000, c = "#0F172A") => {
+    ui.el(
+      id,
+      `<span style="display:inline-block;padding:10px 28px;border-radius:999px;background:${c};color:#fff;font-size:22px;font-weight:600;letter-spacing:.05em">${h}</span>`,
+      `left:${x}px;top:104px;width:${x < 900 ? 870 : 780}px;text-align:center`,
+    );
+    H.show(id, t);
+  };
+  ui.el("s10.sp", "", "", "split free");
+  H.show("s10.sp", t0 + 0.05);
+  head("s10.g1", "PATH 1 · MATRIX CHAIN", t0 + 0.35, 50, "#0369A1");
+  head("s10.h1", "PATH 2 · DIRECT GEOMETRY · NO MATRICES", a("path two"));
+  const ad = a("add the link"),
+    lw = a("lower"),
+    an = a("add the angles");
+  T.to("s10s.q1", ad - 0.3, ad + 0.9, qs[0]);
+  T.to("s10s.q2", ad - 0.3, ad + 0.9, qs[1]);
+  T.to("s10s.q3", lw, lw + 0.8, qs[2]);
+  T.to("s10s.q4", an, an + 0.9, qs[3]);
+  const vec = (id, f, tx, dx, dy, c = 0x0891b2) =>
+    add(new Poly(world, T, id, { color: c, w: 10, arrow: true, hs: 38, pts: f, tex: tx, dx, dy }));
+  const top = (R, i, z) => R.O(i).add(V(0, 0, z));
+  vec("s10.v2", () => [S.O(1), S.O(2)], "L_2", 0, -54);
+  vec("s10.v3", () => [S.O(2), V(S.O(3).x, S.O(3).y, 0.4)], "L_3", 40, -50);
+  vec(
+    "s10.v1",
+    () => [V(S.O(3).x + 0.12, S.O(3).y, 0), V(S.O(3).x + 0.12, S.O(3).y, S.O(3).z)],
+    "L_1-d_3",
+    92,
+    0,
+    0xb45309,
   );
-  T.to("s10.ang.o", ang.t0, ang.t0 + 0.3, 1);
-  T.to("s10.p2.o", sm.t0, sm.t0 + 0.3, 1);
-  ui.pel(
-    "s10.eq",
-    `<div style="font:600 32px Inter;color:#22C55E">${Math.hypot(m2.p[0] - WS[4][0][3], m2.p[1] - WS[4][1][3], m2.p[2] - WS[4][2][3]) < 1e-9 && Math.abs(m2.phi - phi1) < 1e-9 ? "Path 1 = Path 2: same p, same &phi;" : "MISMATCH"}</div>`,
-    "left:28px;top:620px;width:512px",
-    "card",
+  H.draw("s10.v2", a("path two") + 0.9, 0.5);
+  H.draw("s10.v3", a("path two") + 1.4, 0.5);
+  H.draw("s10.v1", lw, 0.5);
+  add(
+    new Arc(world, T, "s10.ph", {
+      center: () => top(S, 4, 0),
+      axis: () => V(0, 0, 1),
+      from: () => V(1, 0, 0),
+      ang: () => S.q[0] + S.q[1] + S.q[3],
+      r: 0.17,
+      color: 0xf59e0b,
+      tex: "\\varphi",
+      lr: 1.4,
+    }),
   );
-  T.to(
-    "s10.eq.o",
-    phrase("33:S10a", "orientation").t0,
-    phrase("33:S10a", "orientation").t0 + 0.3,
-    1,
-  );
+  H.show("s10.ph", an);
+  ui.el("s10.b1", badge("same position"), "left:0;top:880px;width:940px;text-align:right");
+  ui.el("s10.b2", badge("same orientation"), "left:980px;top:880px");
+  H.show("s10.b1", a("same position"));
+  H.show("s10.b2", a("same orientation"));
+  H.end(["s10."], tP);
   // PUMA
-  const pu = phrase("34:S10b", "puma");
-  const wP = win(370.3, 0.6, pu.t0 - 0.02);
-  for (const k of ["s10.col", "s10.v2", "s10.v3", "s10.q", "s10.p1", "s10.p2", "s10.ang", "s10.eq"])
-    T.to(k + ".o", wP.t0, wP.t0 + 0.25, 0);
-  const P2 = p2p(),
-    WP = worldFrames(ROBOTS.PUMA, qp);
-  camMove(T, wP.t0, wP.t1, { q: orbitQ(-35, 30), tgt: [-0.1, 1.0, 0.1], h: 1.6, p: 1 });
-  const rho = P2.rho,
-    c1 = Math.cos(qp[0]),
-    s1 = Math.sin(qp[0]);
-  const o = V(0, 0, 0),
-    e1 = V(rho * c1, rho * s1, 0),
-    e2p = V(rho * c1 - D3 * s1, rho * s1 + D3 * c1, 0),
-    e3p = V(P2.p[0], P2.p[1], P2.p[2]);
-  seg("s10.pa", [o, e1], 0x38bdf8, pu.t0);
-  seg("s10.pb", [e1, e2p], 0x38bdf8, pu.t0 + 0.5);
-  seg("s10.pc", [e2p, e3p], 0xf5b83d, pu.t0 + 1.0);
-  [
-    ["X", P2.X, 0x3b82f6],
-    ["Y", P2.Y, 0xef4444],
-    ["Z", P2.Z, 0x22c55e],
-  ].forEach(([k, v, col], j) =>
-    seg(
-      `s10.t${k}`,
-      [e3p, e3p.clone().add(V(...v).multiplyScalar(0.4))],
-      col,
-      pu.t0 + 1.5 + j * 0.2,
-      6,
-    ),
+  const U = add(new Robot(world, T, "s10u", "PUMA", { ax: 0.32, drive: P2.puma })),
+    qu = [90, 0, -90, 0, 0, 0].map((v) => v * D);
+  for (const i of [1, 2, 3, 4, 5]) T.def(`s10u.a${i}`, 0);
+  U.tags(0);
+  U.tags(6);
+  const up = robotPts(U, [[0, 0, 0, 0, 0, 0], [45 * D, 0, -45 * D, 0, 0, 0], qu]);
+  H.cut(tP, fit(up, orbitQ(-28, 18), st), { vis: ["s10u"], gnd: -1.3 });
+  T.to("s10u.q1", tP + 0.2, 371.85, qu[0]);
+  T.to("s10u.q3", tP + 0.2, 371.85, qu[2]);
+  H.glide(
+    371.9,
+    373.0,
+    fit(robotPts(U, [qu], { axes: false }), orbitQ(-20, 14), [1010, 235, 1850, 768]),
   );
-  const fmt = (v) => `(${v.map((x) => f3(x)).join(", ")})`;
-  const ok = Math.hypot(P2.p[0] - WP[6][0][3], P2.p[1] - WP[6][1][3], P2.p[2] - WP[6][2][3]) < 1e-9;
-  ui.pel(
-    "s10.u1",
-    `<div class="ptitle" style="margin-bottom:6px">PUMA &middot; Path 1 (matrices)</div><div style="font:500 24px 'IBM Plex Sans';line-height:1.55;font-variant-numeric:tabular-nums">a<sub>2</sub>=1.0, a<sub>3</sub>=0.1, d<sub>3</sub>=0.3, d<sub>4</sub>=1.0<br>q = (90&deg;, 0, &minus;90&deg;, 0, 0, 0)<br>p = ${fmt([0, 1, 2].map((r) => WP[6][r][3]))}<br>X<sub>6</sub> = ${fmt([0, 1, 2].map((r) => WP[6][r][0]))}<br>Y<sub>6</sub> = ${fmt([0, 1, 2].map((r) => WP[6][r][1]))}<br>Z<sub>6</sub> = ${fmt([0, 1, 2].map((r) => WP[6][r][2]))}</div>`,
-    "left:28px;top:96px;width:512px",
-    "card",
+  H.labs(U, 371.8, [0, 6]);
+  readout("pu", "PUMA", 6, U);
+  H.show("s10.pu", tP + 0.3);
+  H.show("s10.pu1", tP + 0.3);
+  ui.el("s10.sq", "", "", "split free");
+  H.show("s10.sq", tP + 0.05);
+  head("s10.g2", "PATH 1 · MATRIX CHAIN", tP + 0.3, 50, "#0369A1");
+  H.show("s10.pu2", tP + 0.3);
+  head("s10.h2", "PATH 2 · DIRECT GEOMETRY · NO MATRICES", tP + 0.3);
+  const Q = (k) => U.O(k);
+  vec("s10.w1", () => [Q(2), Q(2).addScaledVector(U.A(2, "Z"), 0.3)], "d_3", -50, -20);
+  vec("s10.w2", () => [Q(2).addScaledVector(U.A(2, "Z"), 0.3), Q(3)], "a_2", 0, -56);
+  vec("s10.w3", () => [Q(3), Q(3).addScaledVector(U.A(3, "X"), 0.1)], "a_3", -64, -10, 0xdc2626);
+  vec("s10.w4", () => [Q(3).addScaledVector(U.A(3, "X"), 0.1), Q(4)], "d_4", 0, -56);
+  [1, 2, 3, 4].forEach((k) => H.draw(`s10.w${k}`, tP + 0.5 + k * 0.25, 0.3));
+  ui.el("s10.b3", badge("PUMA agrees"), "left:0;top:882px;width:1920px;text-align:center");
+  H.show("s10.b3", b("agrees"));
+  const tq = b("the simulation");
+  H.clear(["s10.b3"], tq - 0.45, 0.2);
+  ui.card(
+    "s10.q",
+    `<div style="white-space:normal;font-size:27px;line-height:1.45"><span id="s10_q1">The simulation checks the numbers;</span> <span id="s10_q2" style="font-weight:600;color:#B45309">the trigonometric identities prove them for every $q$.</span></div>`,
+    { x: 50, y: 588, w: 870, t: "What each check proves" },
   );
-  ui.pel(
-    "s10.u2",
-    `<div class="ptitle" style="margin-bottom:6px">PUMA &middot; Path 2 (trigonometry)</div><div style="font:500 24px 'IBM Plex Sans';line-height:1.55;font-variant-numeric:tabular-nums">p = ${fmt(P2.p)}<br>X<sub>6</sub> = ${fmt(P2.X)} = +Z<sub>0</sub><br>Y<sub>6</sub> = ${fmt(P2.Y)} = +X<sub>0</sub><br>Z<sub>6</sub> = ${fmt(P2.Z)} = +Y<sub>0</sub><br><span style="color:${ok ? "#22C55E" : "#EF4444"}">${ok ? "agrees with Path 1" : "MISMATCH"}</span></div>`,
-    "left:28px;top:420px;width:512px",
-    "card",
-  );
-  T.to("s10.u1.o", wP.t1, wP.t1 + 0.3, 1);
-  T.to("s10.u2.o", phrase("34:S10b", "agrees").t0, phrase("34:S10b", "agrees").t0 + 0.3, 1);
-  const tr = phrase("34:S10b", "trigonometric identities");
-  ui.pel(
-    "s10.pf",
-    `<div style="font-size:28px">${tex("\\text{simulation: checks the numbers}")}<br>${tex("\\text{trigonometric identities: prove them for every } q")}</div>`,
-    "left:28px;top:760px;width:512px",
-    "card",
-  );
-  T.to("s10.pf.o", tr.t0 - 1.5, tr.t0 - 1.2, 1);
-  for (const k of [
-    "s10.title",
-    "s10.u1",
-    "s10.u2",
-    "s10.pf",
-    "s10.pa",
-    "s10.pb",
-    "s10.pc",
-    "s10.tX",
-    "s10.tY",
-    "s10.tZ",
-  ])
-    T.to(k + ".o", t1 - 0.4, t1, 0);
+  H.show("s10.q", tq - 0.1);
+  H.end(["s10."], tE);
 }
-// Close - joint space -> task space, then the dashed reverse arrow
-export function sC({ T, ui }) {
-  const S = scene("Close"),
-    t0 = S.start_sec;
-  const arrow = (id, y, dash, txt) =>
-    `<svg width="980" height="150" viewBox="0 0 980 150"><defs><marker id="${id}" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 z" fill="${dash ? "#F5B83D" : "#38BDF8"}"/></marker></defs><line x1="${dash ? 790 : 190}" y1="75" x2="${dash ? 190 : 790}" y2="75" stroke="${dash ? "#F5B83D" : "#38BDF8"}" stroke-width="6" ${dash ? 'stroke-dasharray="16 12"' : ""} marker-end="url(#${id})"/><text x="490" y="${y}" fill="#8AA0C0" font-size="28" text-anchor="middle" font-family="IBM Plex Sans">${txt}</text></svg>`;
+// Close
+export function sC({ T, ui, add, H }) {
+  const t0 = 379.4,
+    p = (w) => phrase("35:C", w).t0;
+  H.cut(
+    t0,
+    fit(
+      [
+        [-1, -1, 0],
+        [1, 1, 0.6],
+      ],
+      orbitQ(-60, 22),
+      [250, 105, 1670, 905],
+    ),
+    { vis: [], gnd: 0 },
+  );
+  const icon = (s) =>
+    `<svg width="150" height="150" viewBox="0 0 84 84" fill="none" stroke="#0369A1" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
+  const box = (id, x, i, n, v) => {
+    ui.card(
+      id,
+      `${icon(i)}<div style="font-size:40px;font-weight:700;margin-top:14px">${n}</div><div style="font-size:27px;margin-top:8px" class="dim">${v}</div>`,
+      { x, y: 300, w: 470, css: "text-align:center;padding:44px 20px 40px" },
+    );
+    H.show(id, t0 - 0.05, 0.4);
+  };
+  box(
+    "sC.j",
+    110,
+    `<circle cx="22" cy="58" r="11"/><circle cx="58" cy="26" r="11"/><path d="M30 50 50 34M66 18a28 28 0 0 1 10 26"/>`,
+    "Joint Space",
+    ptx("q=(\\theta_1,\\theta_2,\\dots,\\theta_n)"),
+  );
+  box(
+    "sC.t",
+    1340,
+    `<path d="M20 64V18M20 64h46M20 64l26-20"/><circle cx="60" cy="26" r="9"/>`,
+    "Task Space",
+    "position $p$, rotation $R$",
+  );
+  ui.card("sC.lk", lockup(54, 28), {
+    x: 540,
+    y: 800,
+    w: 840,
+    css: "padding:16px 20px;text-align:center;border-radius:999px;background:rgba(255,255,255,.72)",
+  });
+  H.show("sC.lk", 388.35, 0.6);
   ui.el(
-    "c.node",
-    `<div style="display:flex;justify-content:space-between;width:1100px;font:600 46px Inter;color:#E6EDF7"><span>joint space</span><span>task space</span></div>`,
-    "position:absolute;left:100px;top:330px",
+    "sC.h",
+    `<span style="font-size:52px;font-weight:700">Forward Kinematics</span>`,
+    "left:0;top:130px;width:1920px;text-align:center",
+  );
+  H.show("sC.h", t0 - 0.05, 0.4);
+  ui.el(
+    "sC.a",
+    `<svg width="700" height="420" viewBox="0 0 700 420" style="overflow:visible"><path id="sC_f" d="M10 120H664" pathLength="1" stroke-dasharray="1" stroke="#0891B2" stroke-width="12" stroke-linecap="round" fill="none"/><path id="sC_fh" d="M690 120l-44-28v56z" fill="#0891B2"/><clipPath id="sC_cl"><rect id="sC_cr" x="0" y="250" width="700" height="120"/></clipPath><g clip-path="url(#sC_cl)"><path d="M690 310H40" stroke="#D97706" stroke-width="12" stroke-dasharray="30 22" fill="none"/></g><path id="sC_bh" d="M10 310l44-28v56z" fill="#D97706"/></svg>`,
+    "left:610px;top:290px",
+  );
+  H.show("sC.a", t0 + 0.2, 0.1);
+  ui.el(
+    "sC.l1",
+    `<span style="font-size:33px;font-weight:600;color:#0E7490">forward kinematics</span>`,
+    "left:610px;top:336px;width:700px;text-align:center",
   );
   ui.el(
-    "c.fw",
-    arrow("fw", 40, false, "forward kinematics"),
-    "position:absolute;left:160px;top:400px",
+    "sC.l2",
+    `<span style="font-size:33px;font-weight:600;color:#B45309">next: the reverse</span>`,
+    "left:610px;top:630px;width:700px;text-align:center",
   );
-  ui.el(
-    "c.bk",
-    arrow("bk", 130, true, "next: the reverse"),
-    "position:absolute;left:160px;top:520px",
-  );
-  T.to("c.node.o", t0 + 0.5, t0 + 1.0, 1);
-  const fk = phrase("35:C", "forward kinematics"),
-    nx = phrase("35:C", "next");
-  T.to("c.fw.o", fk.t0, fk.t0 + 0.5, 1);
-  T.to("c.bk.o", nx.t0, nx.t0 + 0.5, 1);
+  const f = p("forward"),
+    r = p("next");
+  T.def("sC.pf", 0);
+  T.def("sC.pr", 0);
+  T.to("sC.pf", f, f + 0.8, 1);
+  T.to("sC.pr", r, r + 1.0, 1);
+  H.show("sC.l1", f + 0.1);
+  H.show("sC.l2", r + 0.1);
+  add({
+    update: (t) => {
+      const a = T.get("sC.pf", t, 0),
+        b = T.get("sC.pr", t, 0),
+        g = (x) => document.getElementById(x);
+      g("sC_f").style.strokeDashoffset = 1 - a;
+      g("sC_f").style.opacity = a > 0.01 ? 1 : 0;
+      g("sC_fh").style.opacity = Math.max(0, a * 6 - 5);
+      g("sC_cr").setAttribute("x", (700 * (1 - b)).toFixed(1));
+      g("sC_bh").style.opacity = Math.max(0, b * 6 - 5);
+      const hi = (id, on) => {
+        g(id).style.borderColor = on ? "#0369A1" : "rgba(15,23,42,.10)";
+        g(id).style.boxShadow = on ? "0 12px 32px rgba(3,105,161,.22), 0 0 0 3px #0369A1" : "";
+      };
+      hi("sC_t", t >= f + 0.8);
+      hi("sC_j", (t >= f - 0.2 && t < f + 0.8) || t >= r + 1.0);
+    },
+  });
 }

@@ -2,6 +2,13 @@
 <html lang="en" dir="ltr"><head><meta charset="UTF-8"><meta name="viewport" content="width=1920, height=1080"><title>Forward Kinematics of Robotic Manipulators</title>
 <link rel="stylesheet" href="dist/katex/katex.min.css"><link rel="stylesheet" href="dist/style.css"><script src="dist/gsap.min.js"></script></head>
 <body><div id="root" data-composition-id="main" data-start="0" data-duration="391.365" data-width="1920" data-height="1080" data-fps="60">
-<div id="vp"><div id="gl"></div><div id="lbl"></div><div id="ov"></div></div><div id="panel"></div>
+<div id="gl"></div><div id="lbl"></div><div id="wipe" data-layout-allow-overflow></div><div id="ov"></div><div id="mode"></div>
 <audio id="vo" class="clip" data-start="0" data-duration="391.365" data-track-index="2" data-volume="1" src="assets/audio/master_vo.wav"></audio>
-</div><script src="dist/app.js"></script></body></html>
+</div><script src="dist/app.js"></script>
+<script>
+// single paused root timeline: seeking it calls the pure function render(t)
+window.__timelines = window.__timelines || {};
+const S = { t: 0 }, tl = gsap.timeline({ paused: true });
+tl.to(S, { t: 391.365, duration: 391.365, ease: "none", onUpdate: () => window.__render?.(S.t) }, 0);
+window.__timelines["main"] = tl;
+</script></body></html>

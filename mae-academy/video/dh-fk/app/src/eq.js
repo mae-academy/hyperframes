@@ -21,8 +21,42 @@ export const e38 = (hl = null) => {
     sa = "s\\alpha_{i-1}",
     a = "a_{i-1}",
     d = "d_i";
-  const H = (x) => `\\textcolor{#F5B83D}{${x}}`;
+  const H = (x) => `\\textcolor{#B45309}{${x}}`;
   const R = (x) => (hl === "rot" ? H(x) : x),
     P = (x) => (hl === "pos" ? H(x) : x);
   return `\\begin{bmatrix}${R(c)}&${R("-" + s)}&${R("0")}&${P(a)}\\\\${R(s + ca)}&${R(c + ca)}&${R("-" + sa)}&${P("-" + sa + d)}\\\\${R(s + sa)}&${R(c + sa)}&${R(ca)}&${P(ca + d)}\\\\0&0&0&1\\end{bmatrix}`;
+};
+
+// Displayed closed forms (Scenes 8 and 9). tools/qa_code.mjs parses these exact strings and checks them against the matrix chain.
+export const E38 = [
+  ["c\\theta_i", "-s\\theta_i", "0", "a_{i-1}"],
+  [
+    "s\\theta_i\\,c\\alpha_{i-1}",
+    "c\\theta_i\\,c\\alpha_{i-1}",
+    "-s\\alpha_{i-1}",
+    "-s\\alpha_{i-1}\\,d_i",
+  ],
+  [
+    "s\\theta_i\\,s\\alpha_{i-1}",
+    "c\\theta_i\\,s\\alpha_{i-1}",
+    "c\\alpha_{i-1}",
+    "c\\alpha_{i-1}\\,d_i",
+  ],
+  ["0", "0", "0", "1"],
+];
+export const SCARA_T = [
+  ["c_{124}", "-s_{124}", "0", "L_2c_1+L_3c_{12}"],
+  ["s_{124}", "c_{124}", "0", "L_2s_1+L_3s_{12}"],
+  ["0", "0", "1", "L_1-d_3"],
+  ["0", "0", "0", "1"],
+];
+export const PUMA_T = {
+  "r_{11}": "c_1[c_{23}(c_4c_5c_6-s_4s_6)-s_{23}s_5c_6]+s_1(s_4c_5c_6+c_4s_6)",
+  "r_{12}": "c_1[c_{23}(-c_4c_5s_6-s_4c_6)+s_{23}s_5s_6]-s_1(s_4c_5s_6-c_4c_6)",
+  "r_{22}": "s_1[c_{23}(-c_4c_5s_6-s_4c_6)+s_{23}s_5s_6]+c_1(s_4c_5s_6-c_4c_6)",
+  "r_{32}": "-s_{23}(-c_4c_5s_6-s_4c_6)+c_{23}s_5s_6",
+  "r_{13}": "-c_1(c_{23}c_4s_5+s_{23}c_5)-s_1s_4s_5",
+  p_x: "c_1(a_2c_2+a_3c_{23}-d_4s_{23})-s_1d_3",
+  p_y: "s_1(a_2c_2+a_3c_{23}-d_4s_{23})+c_1d_3",
+  p_z: "-a_2s_2-a_3s_{23}-d_4c_{23}",
 };

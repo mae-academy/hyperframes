@@ -1,54 +1,107 @@
 import { Tracks } from "./track.js";
-import { createWorld, VIEWS } from "./world.js";
+import { createWorld, VW, typeset } from "./world.js";
 import { UI } from "./ui.js";
-import { TOTAL } from "./sync.js";
-export const T = new Tracks();
-const host = document.getElementById("gl"),
-  lblHost = document.getElementById("lbl"),
-  panel = document.getElementById("panel");
-export const world = createWorld(T, host, lblHost);
-export const ui = new UI(T, document.getElementById("ov"), panel);
-const badge = document.createElement("div");
-badge.style.cssText =
-  "position:absolute;left:28px;top:24px;padding:8px 16px;border:1.5px solid #2A3A57;border-radius:8px;background:rgba(15,22,36,.85);color:#E6EDF7;font:600 22px 'IBM Plex Sans';letter-spacing:.02em";
-document.getElementById("ov").appendChild(badge);
-const VN = {
-  ...Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [k, { f: v.fwd, n: v.name }])),
-  C: { f: [0, 1, 0], n: "View C \u00b7 perpendicularity" },
-};
-function badgeText() {
-  const i = world.info;
-  if (!i.ortho) return "Perspective";
-  for (const k in VN)
-    if (Math.hypot(i.fwd.x - VN[k].f[0], i.fwd.y - VN[k].f[1], i.fwd.z - VN[k].f[2]) < 0.02)
-      return VN[k].n;
-  return "Orthographic";
-}
-export const upd = []; // updaters, called every render in order (robots first, annotations after)
-export const add = (o) => {
-  upd.push(o);
-  return o;
-};
-const SCENES = [];
-export const registerScene = (fn) => SCENES.push(fn);
+import { mountCaptions, SEN } from "./captions.js";
+import { helpers } from "./macros.js";
+import { watermark } from "./brand.js";
+const $ = (id) => document.getElementById(id);
 export async function start(scenes) {
-  for (const s of scenes) s({ T, world, ui, add });
-  const render = (t) => {
+  const T = new Tracks(),
+    world = createWorld(T, $("gl"), $("lbl")),
+    ui = new UI(T, $("ov")),
+    upd = [],
+    cuts = [], // wipe transitions {t, d}
+    views = [], // camera-mode pill schedule [t, html]
+    robots = [];
+  const add = (o) => {
+    upd.push(o);
+    if (o.check) robots.push(o);
+    return o;
+  };
+  const H = helpers({ T, world, ui, cuts, views });
+  await Promise.all([...document.fonts].map((f) => f.load())); // label and caption widths depend on the real glyphs
+  T.def("cam.q", [0, 0, 0, 1], true);
+  T.def("cam.tgt", [0, 0, 0]);
+  T.def("cam.h", 1);
+  T.def("cam.p", 1);
+  for (const s of scenes) s({ T, world, ui, add, H });
+  views.sort((a, b) => a[0] - b[0]);
+  const pill = $("mode"),
+    wipe = $("wipe"),
+    cap = mountCaptions($("root"));
+  // glass pulse just after every scene boundary, and once in the middle of the long scenes
+  const B = [17.25, 63.45, 119.3, 155.45, 177.4, 230.1, 294.1, 320.5, 357.6],
+    pulses = B.flatMap((b, i) => {
+      const e = B[i + 1] ?? 379.4;
+      return e - b > 38 ? [b + 0.6, (b + e) / 2] : [b + 0.6];
+    }),
+    wm = watermark(T, $("root"), 17.3, 388.2, pulses);
+  let pv = null;
+  const state = (t) => {
     world.updateCamera(t);
     for (const u of upd) u.update(t);
-    ui.update(t);
-    world.render();
-    badge.textContent = badgeText();
+  };
+  const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  let drawn = null; // render(t) is pure, so a repeated seek to the same instant needs no second draw
+  const render = (t) => {
+    if (t === drawn && !window.__noDraw && !window.__force) return;
+    drawn = window.__noDraw ? null : t;
+    const c = cuts.find((c) => Math.abs(t - c.t) < c.d / 2),
+      near = Math.min(1, ...cuts.map((c) => Math.max(0, (Math.abs(t - c.t) - c.d / 2) / 0.15)));
+    wipe.style.opacity = c ? 1 : 0;
+    if (c) {
+      const x = Math.round(VW * io((t - c.t + c.d / 2) / c.d));
+      world.labels(0);
+      if (x < VW) {
+        state(Math.min(t, c.t - 1e-4));
+        world.render(x, VW);
+      }
+      if (x > 0) {
+        state(Math.max(t, c.t));
+        world.render(0, x);
+      }
+      wipe.style.transform = `translateX(${x - 40}px)`;
+      ui.update(t);
+      world.flush();
+    } else {
+      world.labels(near);
+      state(t);
+      ui.update(t);
+      world.keepOut([
+        [0, 0, pv ? 640 : 0, pv ? 92 : 0],
+        [VW - 128, 0, 128, 96],
+        [0, 918, VW, 162],
+        ...ui.zones(),
+      ]);
+      world.flush();
+      world.render();
+    }
+    cap(t);
+    wm(t);
+    let v = "";
+    for (const [a, h] of views) if (t >= a) v = h;
+    if (v !== pv) {
+      pv = v;
+      pill.innerHTML = typeset(v);
+      pill.style.opacity = v ? 1 : 0;
+    }
     window.__t = t;
   };
-  window.__render = render;
-  window.__T = T;
-  window.__upd = upd;
-  window.__world = world;
-  const S = { t: 0 },
-    tl = gsap.timeline({ paused: true });
-  tl.to(S, { t: TOTAL, duration: TOTAL, ease: "none", onUpdate: () => render(S.t) }, 0);
-  window.__timelines = window.__timelines || {};
-  window.__timelines["main"] = tl;
+  // state only, nothing drawn: used by the every-frame connectivity assertion
+  const probe = (t) => {
+    world.labels(0);
+    state(t);
+    world.flush();
+    return robots.filter((r) => r.group.visible).map((r) => ({ id: r.id, ...r.check() }));
+  };
+  Object.assign(window, {
+    __probe: probe,
+    __render: render,
+    __T: T,
+    __world: world,
+    __robots: robots,
+    __cuts: cuts,
+    __caps: SEN,
+  });
   render(0);
 }

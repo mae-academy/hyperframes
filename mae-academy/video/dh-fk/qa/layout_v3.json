@@ -1,0 +1,14 @@
+{
+  "fps": 4,
+  "frames": 1566,
+  "captions": 1445,
+  "subject_min": 0.485,
+  "subject_median": 0.705,
+  "failures": 4,
+  "findings": [
+    [232, "subject-small 0.54", "s7r persp"],
+    [371.75, "subject-small 0.52", "s10u persp"],
+    [372, "subject-small 0.52", "s10u persp"],
+    [372.25, "subject-small 0.53", "s10u persp"]
+  ]
+}

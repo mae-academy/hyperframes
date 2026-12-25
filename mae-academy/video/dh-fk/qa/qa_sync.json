@@ -1,80 +1,99 @@
 {
   "moves": [
-    [0, 17.76],
-    [36.65, 37.25],
-    [47.63, 48.23],
-    [50.75, 51.35],
-    [63.425, 64.025],
-    [77.47, 78.07],
-    [92.65, 93.25],
-    [102.55, 103.15],
-    [119.26, 130.415],
-    [134.04, 134.31],
+    [0, 37.1],
+    [37.4, 63.45],
+    [63.75, 78.07],
+    [92.65, 119.3],
+    [119.6, 130.415],
+    [134.04, 134.49],
     [136.245, 136.845],
     [139.805, 140.405],
-    [144.34, 144.94],
-    [151.01, 151.595],
-    [155.925, 156.48],
-    [159.49, 159.79],
-    [164.17, 164.77],
-    [177.41, 177.96],
-    [186.79, 187.39],
+    [144.6, 145.15],
+    [146.99, 147.44],
+    [151.01, 155.45],
+    [155.75, 177.4],
+    [181.5, 183.3],
+    [186.8, 187.4],
     [191.02, 191.62],
     [196.12, 196.72],
-    [198.29, 198.79],
+    [198.29, 198.77],
+    [204.76, 205.36],
     [208.02, 208.62],
     [215.715, 216.315],
-    [222.85, 223.255],
-    [224.51, 225.11],
-    [230.105, 230.63],
+    [220.01, 220.61],
+    [224.51, 230.1],
+    [230.4, 235.5],
     [235.62, 236.22],
-    [239.99, 240.505],
+    [239.99, 240.49],
+    [241.84, 242.44],
     [243.89, 244.49],
     [247.715, 248.315],
+    [253.06, 253.66],
     [254.88, 255.48],
     [260.115, 260.715],
     [264.835, 265.435],
     [269.8, 270.4],
     [274.18, 274.78],
     [277.325, 277.925],
-    [284.96, 285.225],
-    [287.17, 287.77],
-    [294.125, 294.625],
-    [320.515, 321],
-    [339.58, 340.18],
-    [357.595, 358.145],
-    [370.3, 370.9]
+    [280.5, 281],
+    [287.16, 287.6],
+    [288.95, 294.1],
+    [294.4, 340.3],
+    [340.6, 353.6],
+    [353.75, 357.6],
+    [357.9, 370.8],
+    [371.9, 379.4]
   ],
   "speechInMove": [
     {
       "t0": 0,
-      "t1": 17.76,
-      "words": "kinematics is motion without forces or torques joint values go in one position and orientation come out chapter three links frames d h parameters transforms verified two ways"
+      "t1": 37.1,
+      "words": "kinematics is motion without forces or torques joint values go in one position and orientation come out chapter three links frames d h parameters transforms verified two ways revolute joints rotate prismatic joints translate joint i connects link i minus one to link i from base link zero to link n between two axes the common perpendicular is unique double if they intersect infinite if parallel"
     },
     {
-      "t0": 77.47,
+      "t0": 37.4,
+      "t1": 63.45,
+      "words": "z i lies on joint axis i x i is the perpendicular toward axis i plus one y i follows the right hand ninety degrees at both ends assign frames with all joint variables zero frame zero matches frame one x n follows x n minus one frame n plus one closes the last link"
+    },
+    {
+      "t0": 63.75,
       "t1": 78.07,
-      "words": "down"
+      "words": "four parameters carry frame i minus one onto frame i a i minus one and alpha i minus one for the z axes d i and theta i for the x axes down"
     },
     {
       "t0": 92.65,
-      "t1": 93.25,
-      "words": "down"
+      "t1": 119.3,
+      "words": "down z i theta i is a true angle x i minus one to x i a i minus one is in true length never negative revolute theta i varies a i minus one alpha i minus one and d i are fixed prismatic d i varies a i minus one alpha i minus one and theta i are fixed"
     },
     {
-      "t0": 119.26,
+      "t0": 119.6,
       "t1": 130.41,
       "words": "three r planar two links l one and l two joint three sits at the end of l two all z axes point out of the plane alpha"
     },
     {
-      "t0": 136.24,
+      "t0": 134.04,
+      "t1": 134.49,
+      "words": "theta"
+    },
+    {
+      "t0": 136.25,
       "t1": 136.84,
       "words": "alpha"
     },
     {
-      "t0": 155.93,
-      "t1": 156.48,
-      "words": "four"
+      "t0": 151.01,
+      "t1": 155.45,
+      "words": "theta three turns the end effector but does not move it"
+    },
+    {
+      "t0": 155.75,
+      "t1": 177.4,
+      "words": "four r adds one row alpha three zero a three is l three d four zero theta four for n r every alpha i minus one and d i is zero a one to a n minus one are l one to l n minus one"
+    },
+    {
+      "t0": 181.5,
+      "t1": 183.3,
+      "words": "r r p"
     },
     {
       "t0": 208.02,
@@ -83,8 +102,13 @@
     },
     {
       "t0": 224.51,
-      "t1": 225.11,
-      "words": "pi"
+      "t1": 230.1,
+      "words": "pi a three and d four are zero theta four varies"
+    },
+    {
+      "t0": 230.4,
+      "t1": 235.5,
+      "words": "puma five sixty seven links six revolute joints"
     },
     {
       "t0": 264.83,
@@ -92,15 +116,90 @@
       "words": "alpha"
     },
     {
-      "t0": 339.58,
-      "t1": 340.18,
-      "words": "only"
+      "t0": 287.16,
+      "t1": 287.6,
+      "words": "vary"
+    },
+    {
+      "t0": 288.95,
+      "t1": 294.1,
+      "words": "four five and six meet at one point the spherical wrist"
+    },
+    {
+      "t0": 294.4,
+      "t1": 340.3,
+      "words": "frame r rotate alpha i minus one about x frame q translate a i minus one frame p rotate theta i about z translate d i to reach frame i post multiply in that order rotation fills the upper left block position fills the last column equation three point nine chains the transforms from zero to n planar arms sum link vectors add angles scara height l one minus d three puma position theta one two and three only"
+    },
+    {
+      "t0": 340.6,
+      "t1": 353.6,
+      "words": "base wrist station tool goal two paths give tool in base so we solve for tool in station"
+    },
+    {
+      "t0": 353.75,
+      "t1": 357.6,
+      "words": "at the goal tool meets goal"
+    },
+    {
+      "t0": 357.9,
+      "t1": 370.8,
+      "words": "path two uses no matrix multiplication add the link vectors lower the quill add the angles same position same orientation"
+    },
+    {
+      "t0": 371.9,
+      "t1": 379.4,
+      "words": "agrees as well the simulation checks the numbers the trigonometric identities prove them for every q"
     }
   ],
   "hl": {
-    "keys": 70,
-    "offManifest": [],
+    "keys": 64,
+    "offManifest": [166.91, 166.91, 166.91],
     "uncovered": [
+      {
+        "block": "7:S3a",
+        "spoken": "a i minus one",
+        "t": 69.36
+      },
+      {
+        "block": "7:S3a",
+        "spoken": "alpha i minus one",
+        "t": 71.25
+      },
+      {
+        "block": "7:S3a",
+        "spoken": "d i",
+        "t": 73.94
+      },
+      {
+        "block": "7:S3a",
+        "spoken": "theta i",
+        "t": 74.95
+      },
+      {
+        "block": "8:S3b",
+        "spoken": "alpha i minus one",
+        "t": 80.45
+      },
+      {
+        "block": "8:S3b",
+        "spoken": "d i",
+        "t": 87.23
+      },
+      {
+        "block": "8:S3b",
+        "spoken": "a i minus one",
+        "t": 89.53
+      },
+      {
+        "block": "9:S3c",
+        "spoken": "theta i",
+        "t": 94.86
+      },
+      {
+        "block": "9:S3c",
+        "spoken": "a i minus one",
+        "t": 99.25
+      },
       {
         "block": "10:S3d",
         "spoken": "theta i",
@@ -142,6 +241,11 @@
         "t": 117.01
       },
       {
+        "block": "15:S5a",
+        "spoken": "alpha i minus one",
+        "t": 167
+      },
+      {
         "block": "28:S8a",
         "spoken": "alpha i minus one",
         "t": 296.86
@@ -173,5 +277,11 @@
       }
     ]
   },
-  "notSilent": []
+  "notSilent": [
+    {
+      "t0": 181.5,
+      "t1": 183.3,
+      "speechOverlap_s": 1.45
+    }
+  ]
 }

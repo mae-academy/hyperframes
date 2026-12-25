@@ -2,7 +2,9 @@
 import fs from "node:fs";
 import { ROBOTS, worldFrames, rowAt, rowT, mmul, extractDH, det3 } from "../app/src/kin.js";
 import { VIEWS } from "../app/src/world.js";
-import { e38, EQ } from "../app/src/eq.js";
+import { E38, EQ, SCARA_T, PUMA_T } from "../app/src/eq.js";
+import * as P2 from "../app/src/path2.js";
+import { SCARA as SP, PUMA as PP } from "../app/src/kin.js";
 const D = Math.PI / 180,
   res = [];
 const ok = (name, pass, info = "") => {
@@ -103,7 +105,9 @@ for (const key of Object.keys(ROBOTS)) {
         w = Math.max(w, Math.abs(P[i][j] - M[i][j]), Math.abs(F[i][j] - M[i][j]));
   }
   ok("eq 3.2 product == eq 3.8 closed form == film transform", w < 1e-12, w.toExponential(1));
-  const t = e38();
+  const t = E38.map((r) => r.join("&"))
+    .join("\\\\")
+    .replaceAll("\\,", "");
   const need = [
     "c\\theta_i&-s\\theta_i&0&a_{i-1}",
     "s\\theta_ic\\alpha_{i-1}&c\\theta_ic\\alpha_{i-1}&-s\\alpha_{i-1}&-s\\alpha_{i-1}d_i",
@@ -210,6 +214,64 @@ const O = JSON.parse(fs.readFileSync(new URL("../math/oracle_results.json", impo
     "oracle results file reports all checks passed",
     JSON.stringify(O).includes("false") === false,
     Object.keys(O).join(","),
+  );
+}
+// 5. the exact strings shown on screen, parsed and evaluated against the matrix chain; Path 2 against Path 1
+{
+  const evalTex = (tex, q, K) => {
+    const sum = (d) => [...d].reduce((s, i) => s + q[+i - 1], 0);
+    const js = tex
+      .replace(/[[\]]/g, (b) => (b === "[" ? "(" : ")"))
+      .replace(/([csadL])_\{?(\d+)\}?/g, (_, f, d) => {
+        const v =
+          f === "c" ? Math.cos(sum(d)) : f === "s" ? Math.sin(sum(d)) : (K[f + d] ?? q[+d - 1]);
+        return `<${v}>`;
+      })
+      .replace(/([>)])(?=[<(])/g, "$1*")
+      .replace(/</g, "(")
+      .replace(/>/g, ")");
+    return Function(`return ${js}`)();
+  };
+  let eS = 0,
+    eP = 0,
+    e2 = 0;
+  for (let n = 0; n < 500; n++) {
+    const r = () => (rnd() - 0.5) * 6,
+      qs = [r(), r(), rnd() * 0.3, r()],
+      qp = [r(), r(), r(), r(), r(), r()];
+    const S = worldFrames(ROBOTS.SCARA, qs),
+      P = worldFrames(ROBOTS.PUMA, qp);
+    SCARA_T.forEach((row, i) =>
+      row.forEach((x, j) => (eS = Math.max(eS, Math.abs(evalTex(x, qs, SP) - S[4][i][j])))),
+    );
+    for (const [k, x] of Object.entries(PUMA_T)) {
+      const m = k.match(/r_\{(\d)(\d)\}/),
+        v = m ? P[6][m[1] - 1][m[2] - 1] : P[6]["xyz".indexOf(k[2])][3];
+      eP = Math.max(eP, Math.abs(evalTex(x, qp, PP) - v));
+    }
+    for (const [A, B] of [
+      [S, P2.scara(qs)],
+      [P, P2.puma(qp)],
+    ])
+      A.forEach((M, i) =>
+        M.forEach((w, a) => w.forEach((x, b) => (e2 = Math.max(e2, Math.abs(x - B[i][a][b]))))),
+      );
+  }
+  ok("displayed SCARA 0_4T (Ex. 3.9) == matrix chain, 500 poses", eS < 1e-12, eS.toExponential(1));
+  ok(
+    "displayed PUMA r11,r12,r22,r32,r13,p (Ex. 3.10 corrected) == matrix chain, 500 poses",
+    eP < 1e-12,
+    eP.toExponential(1),
+  );
+  ok(
+    "Path 2 (trigonometry + link vectors) == Path 1 for every frame, 500 poses",
+    e2 < 1e-12,
+    e2.toExponential(1),
+  );
+  const src = fs.readFileSync(new URL("../app/src/path2.js", import.meta.url), "utf8");
+  ok(
+    "Path 2 source uses no matrix product or transform helper",
+    !/mmul|rowT|worldFrames|Matrix4/.test(src),
   );
 }
 fs.mkdirSync(new URL("../qa", import.meta.url), { recursive: true });

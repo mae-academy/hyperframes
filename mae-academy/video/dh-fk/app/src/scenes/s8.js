@@ -1,128 +1,130 @@
-import * as THREE from "three";
-import { Robot, Poly } from "../rig.js";
-import { orbitQ, tex } from "../world.js";
-import { camMove, isolate } from "../macros.js";
-import { scene, phrase, win } from "../sync.js";
-import { EQ, e38 } from "../eq.js";
-const D = Math.PI / 180;
-const mat = (R) => new THREE.Matrix4().set(...R[0], ...R[1], ...R[2], ...R[3]);
-export function tri(world, T, add, id, pose, len = 0.3, w = 5) {
-  const ax = [
-    ["X", 0x3b82f6, [1, 0, 0]],
-    ["Y", 0xef4444, [0, 1, 0]],
-    ["Z", 0x22c55e, [0, 0, 1]],
-  ];
-  return ax.map(([k, col, v]) =>
-    add(
-      new Poly(world, T, `${id}${k}`, {
-        color: col,
-        w,
-        pts: () => {
-          const M = pose(),
-            o = new THREE.Vector3().setFromMatrixPosition(M);
-          return [o, new THREE.Vector3(...v).multiplyScalar(len).applyMatrix4(M)];
-        },
-      }),
-    ),
-  );
-}
-export const fadeAll = (T, list, t, d, v) => list.forEach((a) => T.to(a.id + ".o", t, t + d, v));
-// Scene 8 - Path 1, the link transform (Figure 3.4, equations 3.2, 3.4-3.8)
-export function s8({ T, world, ui, add }) {
-  const S = scene("S8"),
-    t0 = S.start_sec,
-    t1 = S.end_sec;
-  const R = add(new Robot(world, T, "s8", "PUMA", { ax: 0.2 }));
-  T.to("s8.vis", t0, t0 + 0.4, 1);
-  isolate(T, "s8", 6, [3, 4], t0, t0 + 0.4);
-  T.to("s8.q4", t0, t0 + 0.4, 40 * D);
-  const wc = win(t0, 0.5, 294.85);
-  camMove(T, wc.t0, wc.t1, { q: orbitQ(-38, 24), tgt: [1.1, 0.3, -0.55], h: 0.95, p: 1 });
-  ui.pel(
-    "s8.title",
-    `<div class="ptitle">Scene 8 &middot; Path 1: the link transform</div>`,
-    "left:28px;top:22px;width:520px",
-  );
-  T.to("s8.title.o", t0 + 0.2, t0 + 0.6, 1);
+import { Robot, Mover } from "../rig.js";
+import { fit, robotPts } from "../macros.js";
+import { orbitQ, tex, typeset } from "../world.js";
+import { phrase } from "../sync.js";
+import { EQ, E38 } from "../eq.js";
+import { matrix } from "../ui.js";
+// Scene 8 - Path 1: the link transform (Figure 3.4, Equations 3.2 and 3.4 to 3.8)
+export function s8({ T, world, ui, add, H }) {
+  const t0 = 294.1,
+    tE = 320.5,
+    G = add(new Robot(world, T, "s8g", "GEN", { ax: 0.33, fat: 0.036 })),
+    nm = (s) => ({ X: `X_{${s}}`, Y: `Y_{${s}}`, Z: `Z_{${s}}` });
+  G.tags(0, "XZ", nm("i-1"));
+  G.tags(1, "XZ", nm("i"));
+  T.def("s8g.a1", 0.22);
+  const pts = [...robotPts(G), [1.32, 0, 0], [1, 0, 0.32]],
+    lf = [-40, 80, 1266, 918];
+  H.cut(t0, fit(pts, orbitQ(-66, 22), lf), { vis: ["s8g"], gnd: -0.42, view: "" });
+  H.orbit(t0 + 0.3, 312.0, -66, -50, 22, pts, lf);
+  H.labs(G, t0 + 0.4, [0]);
+  const p = (w) => phrase("28:S8a", w).t0,
+    row = () => G.row(1);
+  const m = add(new Mover(world, T, "s8.mv", { len: 0.33, row }));
+  world.mover = m.tr; // part of the subject for the layout QA
+  T.def("s8.mv.p", 0);
+  H.show("s8.mv", t0 + 0.6, 0.2);
   const st = [
-    ["R", "e34", phrase("28:S8a", "frame r").t0, "al"],
-    ["Q", "e35", phrase("28:S8a", "frame q").t0, "a"],
-    ["P", "e36", phrase("28:S8a", "frame p").t0, "th"],
-    ["i", "e37", phrase("28:S8a", "translate d").t0, "d"],
+    ["{R}", p("frame r"), p("rotate"), EQ.e34, "rotate α<sub>i−1</sub> about X<sub>i−1</sub>"],
+    [
+      "{Q}",
+      p("frame q"),
+      p("translate a"),
+      EQ.e35,
+      "translate a<sub>i−1</sub> along X<sub>R</sub>",
+    ],
+    [
+      "{P}",
+      p("frame p"),
+      phrase("28:S8a", "rotate theta").t0,
+      EQ.e36,
+      "rotate θ<sub>i</sub> about Z<sub>Q</sub>",
+    ],
+    [
+      "{i}",
+      p("translate d"),
+      p("translate d"),
+      EQ.e37,
+      "translate d<sub>i</sub> along Z<sub>P</sub>",
+    ],
   ];
-  st.forEach(([, e, tt, m], j) => {
-    T.def(`s8.m_${m}`, 0);
-    T.to(`s8.m_${m}`, tt + 0.5, tt + 1.4, 1);
-    ui.pel(
-      `s8.${e}`,
-      `<div style="font-size:30px">${tex(EQ[e])}</div>`,
-      `left:28px;top:${96 + j * 86}px;width:512px`,
-      "card",
-    );
-    T.to(`s8.${e}.o`, tt, tt + 0.3, 1);
-    T.def(`s8.st${j}`, 0);
-    T.to(`s8.st${j}`, tt, tt + 0.02, 1, "lin");
-  });
-  const frameAt = (t) => {
-    const r = R.row(4),
-      g = (k) => T.get(`s8.m_${k}`, t, 0);
-    const M = mat(R.W[3]);
-    return M.multiply(new THREE.Matrix4().makeRotationX(r.al * g("al")))
-      .multiply(new THREE.Matrix4().makeTranslation(r.a * g("a"), 0, 0))
-      .multiply(new THREE.Matrix4().makeRotationZ(r.th * g("th")))
-      .multiply(new THREE.Matrix4().makeTranslation(0, 0, r.d * g("d")));
-  };
-  const mv = tri(world, T, add, "s8.mv", () => frameAt(R.t), 0.3, 7);
-  fadeAll(T, mv, t0 + 0.6, 0.3, 1);
-  T.to("s8.lab.o", t0 + 0.7, t0 + 1.0, 1);
-  T.to("s8.lab.o", t1 - 0.5, t1, 0);
-  const lab = world.label("", "color:#F5B83D;font-size:24px");
+  const ends = [299.4, 303.4, 307.7, 312.0];
+  st.forEach(([, , mv], k) => T.to("s8.mv.p", mv, mv + 1.5, k + 1, "io"));
+  const el = world.label("", "color:#fff;background:#B45309;border-color:#B45309", { cls: "big" });
+  let cur = "";
   add({
     update: (t) => {
-      let n = -1;
-      st.forEach((_, j) => {
-        if (T.get(`s8.st${j}`, t, 0) > 0.5) n = j;
-      });
-      const M = frameAt(t);
-      lab.innerHTML = n < 0 ? tex("\\{i-1\\}") : tex(`\\{${st[n][0]}\\}`);
-      world.place(
-        lab,
-        new THREE.Vector3().setFromMatrixPosition(M),
-        T.get("s8.lab.o", t, 0),
-        -34,
-        -26,
-      );
+      const k = st.findLastIndex((s) => t >= s[1] - 0.05),
+        h = k < 0 ? "" : st[k][0];
+      if (h !== cur) {
+        cur = h;
+        el._html = typeset(h);
+      }
+      world.place(el, m.tip("O"), h ? T.get("s8.mv.o", t, 0) : 0, 40, 84);
     },
   });
-  // S8b: 3.2 multiplies out to 3.8
-  const pm = phrase("29:S8b", "post multiply"),
-    rot = phrase("29:S8b", "rotation"),
-    pos = phrase("29:S8b", "position");
-  for (const e of st) T.to(`s8.${e[1]}.o`, pm.t0 - 0.2, pm.t0 + 0.2, 0);
-  ui.pel(
-    "s8.e32",
-    `<div style="font-size:28px">${tex(EQ.e32)}</div>`,
-    "left:28px;top:96px;width:512px",
-    "card",
+  ui.list(
+    "s8.k",
+    st.map(
+      (s, k) =>
+        `<div style="display:grid;grid-template-columns:290px 1fr;align-items:center;height:92px"><span style="font-size:25px">${tex(s[3])}</span><span style="font-size:21px;white-space:normal;line-height:1.35">${s[4]}<br><span class="dim" style="font-size:18px">Eq. 3.${k + 4}</span></span></div>`,
+    ),
+    {
+      x: 1230,
+      y: 170,
+      w: 650,
+      t: `<span style="text-transform:none">${tex("\\{i-1\\}\\to\\{R\\}\\to\\{Q\\}\\to\\{P\\}\\to\\{i\\}")}</span><em>Fig. 3.4</em>`,
+      css: "padding-left:34px",
+    },
   );
-  T.to("s8.e32.o", pm.t0, pm.t0 + 0.3, 1);
-  const mats = [null, "rot", "pos"].map((h, k) => {
-    const id = `s8.m38_${k}`;
-    ui.pel(
-      id,
-      `<div class="ptitle" style="margin-bottom:6px">Equation 3.8</div><div style="font-size:18px">${tex(e38(h), true)}</div>`,
-      "left:28px;top:260px;width:512px",
-      "card",
-    );
-    return id;
+  H.show("s8.k", st[0][1] - 0.3);
+  st.forEach((s, k) => ui.line("s8.k", k, s[1], ends[k] - 0.6));
+  T.to("s8g.a1", 311.4, 311.8, 1);
+  H.labs(G, 311.4, true);
+  H.hide("s8.mv", 311.7);
+  // Equation 3.2 multiplies out to Equation 3.8
+  const g0 = 312.0,
+    b = (w) => phrase("29:S8b", w);
+  H.hide("s8.k", g0 - 0.05);
+  H.glide(g0, g0 + 0.8, fit(pts, orbitQ(-50, 22), [50, 150, 900, 890]));
+  ui.card("s8.e2", `<div style="font-size:26px;white-space:nowrap">${tex(EQ.e32)}</div>`, {
+    x: 950,
+    y: 130,
+    w: 920,
+    t: "Post-multiply, in order<em>Eq. 3.2</em>",
+    css: "text-align:center",
   });
-  T.to(`${mats[0]}.o`, rot.t0 - 0.9, rot.t0 - 0.5, 1);
-  T.to(`${mats[0]}.o`, rot.t0 - 0.05, rot.t0 + 0.05, 0, "lin");
-  T.to(`${mats[1]}.o`, rot.t0 - 0.05, rot.t0 + 0.05, 1, "lin");
-  T.to(`${mats[1]}.o`, pos.t0 - 0.05, pos.t0 + 0.05, 0, "lin");
-  T.to(`${mats[2]}.o`, pos.t0 - 0.05, pos.t0 + 0.05, 1, "lin");
-  for (const id of ["s8.title", "s8.e32", mats[2]]) T.to(id + ".o", t1 - 0.5, t1, 0);
-  for (const e of st) T.to(`s8.${e[1]}.o`, t1 - 0.5, t1, 0);
-  T.to("s8.vis", t1 - 0.5, t1, 0);
-  fadeAll(T, mv, t1 - 0.5, 0.5, 0);
+  H.show("s8.e2", b("post multiply").t0);
+  ui.card(
+    "s8.e8",
+    `<div style="display:flex;align-items:center;justify-content:center;gap:16px;font-size:26px"><span style="white-space:nowrap">${tex("{}^{i-1}_{i}T=")}</span>${matrix(
+      E38,
+      {
+        css: "gap:26px 38px;padding:20px 30px",
+        boxes: [
+          { id: "s8.rot", r0: 1, c0: 1, r1: 3, c1: 3, col: "#D97706" },
+          { id: "s8.pos", r0: 1, c0: 4, r1: 3, c1: 4, col: "#0284C7" },
+        ],
+      },
+    )}</div><div style="display:flex;justify-content:center;gap:60px;margin-top:26px;font-weight:600;font-size:24px"><span id="s8_rl" style="color:#B45309">Rotation $3\\times 3$</span><span id="s8_pl" style="color:#0369A1">Position $3\\times 1$</span></div>`,
+    { x: 950, y: 360, w: 920, t: "Link transform<em>Eq. 3.8</em>" },
+  );
+  H.show("s8.e8", b("in that order").t0);
+  const blk = [
+    ["s8_rot", "s8_rl", "s8.vr", b("rotation").t0],
+    ["s8_pos", "s8_pl", "s8.vp", b("position").t0],
+  ];
+  for (const [, , k, t] of blk) {
+    T.def(k, 0);
+    T.to(k, t, t + 0.35, 1);
+  }
+  add({
+    update: (t) => {
+      for (const [x, y, k] of blk) {
+        document.getElementById(x).style.opacity = T.get(k, t, 0);
+        document.getElementById(y).style.opacity = T.get(k, t, 0);
+      }
+    },
+  });
+  H.end(["s8."], tE);
 }

@@ -60,6 +60,81 @@
     "info": "4.4e-16"
   },
   {
+    "name": "GEN det R = +1 (200 poses)",
+    "pass": true,
+    "info": "2.2e-16"
+  },
+  {
+    "name": "GEN Y = Z x X",
+    "pass": true,
+    "info": "1.1e-16"
+  },
+  {
+    "name": "GEN (alpha,a,d,theta) recovered from world transforms == table",
+    "pass": true,
+    "info": "2.4e-16"
+  },
+  {
+    "name": "GEN2 det R = +1 (200 poses)",
+    "pass": true,
+    "info": "4.4e-16"
+  },
+  {
+    "name": "GEN2 Y = Z x X",
+    "pass": true,
+    "info": "3.3e-16"
+  },
+  {
+    "name": "GEN2 (alpha,a,d,theta) recovered from world transforms == table",
+    "pass": true,
+    "info": "4.4e-16"
+  },
+  {
+    "name": "RN det R = +1 (200 poses)",
+    "pass": true,
+    "info": "6.7e-16"
+  },
+  {
+    "name": "RN Y = Z x X",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "RN (alpha,a,d,theta) recovered from world transforms == table",
+    "pass": true,
+    "info": "7.8e-16"
+  },
+  {
+    "name": "REVJ det R = +1 (200 poses)",
+    "pass": true,
+    "info": "2.2e-16"
+  },
+  {
+    "name": "REVJ Y = Z x X",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "REVJ (alpha,a,d,theta) recovered from world transforms == table",
+    "pass": true,
+    "info": "4.4e-16"
+  },
+  {
+    "name": "PRISJ det R = +1 (200 poses)",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "PRISJ Y = Z x X",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
+    "name": "PRISJ (alpha,a,d,theta) recovered from world transforms == table",
+    "pass": true,
+    "info": "0.0e+0"
+  },
+  {
     "name": "eq 3.2 product == eq 3.8 closed form == film transform",
     "pass": true,
     "info": "0.0e+0"
@@ -133,5 +208,25 @@
     "name": "oracle results file reports all checks passed",
     "pass": true,
     "info": "E6_3R_0_3,E7_SCARA_2_3,E7_SCARA_3_4,E7_SCARA_2_4,E7_SCARA_0_4,E8_PUMA_4_6,E8_PUMA_3_6,E8_PUMA_1_3,E8_PUMA_1_6,E8_PUMA_0_6_from_1_6,E6_planar_N3,E6_planar_N4,scene10_scara,scene10_puma,puma_frame5,scara_frame4_rh"
+  },
+  {
+    "name": "displayed SCARA 0_4T (Ex. 3.9) == matrix chain, 500 poses",
+    "pass": true,
+    "info": "2.4e-16"
+  },
+  {
+    "name": "displayed PUMA r11,r12,r22,r32,r13,p (Ex. 3.10 corrected) == matrix chain, 500 poses",
+    "pass": true,
+    "info": "4.4e-16"
+  },
+  {
+    "name": "Path 2 (trigonometry + link vectors) == Path 1 for every frame, 500 poses",
+    "pass": true,
+    "info": "3.8e-15"
+  },
+  {
+    "name": "Path 2 source uses no matrix product or transform helper",
+    "pass": true,
+    "info": ""
   }
 ]

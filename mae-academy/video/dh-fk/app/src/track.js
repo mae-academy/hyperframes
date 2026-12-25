@@ -5,6 +5,7 @@ const E = {
   out: (x) => 1 - Math.pow(1 - x, 3),
   in: (x) => x * x * x,
   hold: (x) => (x < 1 ? 0 : 1),
+  cb: (x) => 1 - Math.pow(1 - x, 5), // ~ cubic-bezier(0.22, 1, 0.36, 1)
 };
 function slerp(a, b, u) {
   let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3],
@@ -38,7 +39,8 @@ export class Tracks {
     return k;
   }
   def(n, v, quat = false) {
-    this._g(n, v);
+    const k = this._g(n, v);
+    if (k.length === 1) k[0][1] = v; // a later default replaces an earlier one until the track is keyed
     if (quat) this.q.add(n);
   }
   last(n) {

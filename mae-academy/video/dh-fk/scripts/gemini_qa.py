@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gemini multimodal audit = SECOND examiner (code checks in tools/ + math/ stay the primary gate).
 Usage: python scripts/gemini_qa.py audio|scene|final <file> [--scene N] [--model NAME]
-Strict JSON verdict: {score, passed, critical_errors:[{timestamp, issue, fix}]}; pass = score>=95 and no critical errors.
+Strict JSON verdict: {score, passed, critical_errors:[{timestamp, issue, fix}]}; pass = score>=96 and no critical errors.
 Fix loop (max 4 per gate) is driven by the caller: re-run after fixes; exit code 0=passed, 1=failed, 2=pending (no key/network).
 Never use Gemini for sync/clicks/frame geometry: video is sampled at VIDEO_FPS (raised below), audio at ~1 kbps mono."""
 import argparse, json, os, sys, time, pathlib
@@ -10,12 +10,13 @@ PDF = os.environ.get("DHFK_SCRIPT_PDF", "/root/.claude/uploads/9b6279f2-9f51-57e
 VIDEO_FPS = 5
 INVARIANTS = """INVARIANTS (violation = critical error):
 - Modified DH (Abu Hammour Ch.3): parameters a_{i-1}, alpha_{i-1}, d_i, theta_i; never a bare a/alpha/d/theta label.
-- Axis colours: X blue #3B82F6, Y red #EF4444, Z green #22C55E, on every frame/diagram.
-- Frame isolation: the pair under discussion 100% opacity, other frames ~15%.
-- Camera snaps (diamond): true orthographic, silent window ~0.6 s; View A on +X0 (Z0 up, Y0 right); View B Top/Bottom/Left per script table.
-- Errata fixed: PUMA r11=(c4c5c6-s4s6) with s23 s5 c6; SCARA frame {4} right-handed (X4 up-right, Y4 up-left at theta4=0); PUMA {5} has Y5 pointing down.
+- Axis colours: X blue #2563EB, Y red #DC2626, Z green #16A34A, on every frame/diagram.
+- Frame isolation: the pair under discussion 100% opacity, other links and frames ~25% (intended). Triads of other frames that share the same origin are removed on purpose.
+- Camera snaps (diamond): true orthographic, inside the silent window; View A on +X0 (Z0 up, Y0 right); View B Top/Bottom/Left per script table. In View A a_{i-1} is along the line of sight, in View B d_i is; these are marked with the circled-dot symbol.
+- Errata fixed ON PURPOSE (the film is right where it differs from the handout): PUMA r11=(c4c5c6-s4s6) with s23 s5 c6; SCARA frame {4} right-handed; PUMA {5} has Y5 pointing down.
 - Scene 10: SCARA p=(0.433,0.650,0.250), phi=135 deg; PUMA p=(-0.3,2.0,0.1), X6=+Z0, Y6=+X0, Z6=+Y0.
-- Visuals: dark blueprint bg #0A0E17, 3D viewport left ~68%, DH table/equations right ~30%, camera-view badge top-left, 1920x1080."""
+- V3.5 (approved, intended): all mathematics is typeset in KaTeX (serif italic) inside Poppins text; persistent MAE logo badge top right from 00:17 with short glass pulses; title card shows the real book cover "Robotics Manipulators, First Edition" with the lockup "MAE Academy x Prof. Zaer S. Abu Hammour", repeated in the closing 3 s; very quiet sound effects (air swells, muted ticks, servo texture, three marimba notes) under the voice. Captions paraphrase the narration on purpose. Scene 10 is a 50/50 split: Path 1 matrix left, Path 2 robot right. The locked target in Scene 9 is green.
+- Visual design (V3, approved; do not ask for the older layout in the PDF): light full-bleed 1920x1080 3D stage #F8FAFC with a perspective ground grid, floating glass cards that appear when narrated, no sidebar, Poppins captions centred at the bottom with the spoken phrase in amber, camera-mode pill top-left only for A/B/C views and perspective returns, vertical wipe between scenes. Numbers and colours in the captions follow the narration."""
 SCHEMA = {"type": "object", "properties": {"score": {"type": "integer"}, "passed": {"type": "boolean"},
   "critical_errors": {"type": "array", "items": {"type": "object", "properties": {"timestamp": {"type": "string"}, "issue": {"type": "string"}, "fix": {"type": "string"}}, "required": ["timestamp", "issue", "fix"]}}},
   "required": ["score", "passed", "critical_errors"]}
@@ -40,7 +41,7 @@ def main():
         while f.state and f.state.name == "PROCESSING": time.sleep(3); f = c.files.get(name=f.name)
         return f
     parts = [up(PDF), up(a.file)]
-    prompt = f"{GATES[a.gate]}\nScene filter: {a.scene or 'all'}\n{INVARIANTS}\nReturn ONLY JSON per schema. passed=true only if score>=95 and critical_errors is empty. Do not judge frame-accurate sync, clicks or pixel geometry (you cannot see them at your sampling rate)."
+    prompt = f"{GATES[a.gate]}\nScene filter: {a.scene or 'all'}\n{INVARIANTS}\nReturn ONLY JSON per schema. passed=true only if score>=96 and critical_errors is empty. Do not judge frame-accurate sync, clicks or pixel geometry (you cannot see them at your sampling rate)."
     cfg = types.GenerateContentConfig(response_mime_type="application/json", response_schema=SCHEMA, temperature=0)
     if a.gate != "audio":
         parts[1] = types.Part(file_data=types.FileData(file_uri=parts[1].uri, mime_type=parts[1].mime_type), video_metadata=types.VideoMetadata(fps=VIDEO_FPS))
@@ -50,11 +51,12 @@ def main():
             try: r = c.models.generate_content(model=m, contents=[*parts, prompt], config=cfg); model = m; break
             except Exception as e:
                 errs.append(f"{m}: {str(e)[:90]}")
+                if "PerDay" in str(e): break   # daily quota: retrying only burns requests
                 if "503" in str(e) or "429" in str(e): time.sleep(20 * (attempt + 1)); continue
                 break
         if r: break
     if r is None: print(json.dumps({"status": "pending", "reason": "Gemini call failed", "errors": errs[-4:]})); return 2
-    v = json.loads(r.text); v["passed"] = bool(v["score"] >= 95 and not v["critical_errors"]); v["model"] = model; v["gate"] = a.gate
+    v = json.loads(r.text); v["passed"] = bool(v["score"] >= 96 and not v["critical_errors"]); v["model"] = model; v["gate"] = a.gate
     out = HERE / "qa" / f"gemini_{a.gate}_{a.scene or 'all'}.json"; out.parent.mkdir(exist_ok=True); out.write_text(json.dumps(v, indent=1, ensure_ascii=False))
     print(json.dumps(v, indent=1, ensure_ascii=False)); return 0 if v["passed"] else 1
 if __name__ == "__main__": sys.exit(main())
