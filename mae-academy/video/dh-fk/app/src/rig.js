@@ -519,6 +519,9 @@ export class Poly extends Anno {
       d.normalize();
       const hs = Math.min(this.c.hs ?? 30, (len / wpp) * 0.6);
       this.setHead(this.hd, e, d, hs);
+      // headAfter: a dashed axis shows its head only once enough of the line is drawn to carry it
+      if (this.c.headAfter)
+        this.hd.material.opacity = o * Math.min(1, Math.max(0, (p - this.c.headAfter) / 0.2));
       pts = [...pts.slice(0, -1), e.clone().addScaledVector(d, -hs * 0.7 * wpp)];
     }
     setLine(this.ln, pts, wpp);

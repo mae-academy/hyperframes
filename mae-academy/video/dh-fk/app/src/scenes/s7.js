@@ -213,6 +213,7 @@ export function s7({ T, world, ui, add, H }) {
         w: 7,
         dashed: true,
         arrow: true,
+        headAfter: 0.4,
         hs: 40,
         pts: () => [
           O.clone().addScaledVector(R.A(i, "Z"), -ln * 0.8),

@@ -88,7 +88,7 @@ export function s9({ T, world, ui, add, H }) {
   qn.forEach((v, k) => T.def(`s9n.q${k + 1}`, v * 0.9));
   qn.forEach((v, k) => T.to(`s9n.q${k + 1}`, tP + 0.3, 328.6, v));
   const np = robotPts(N, [qn]);
-  H.cut(tP, fit(np, orbitQ(-84, 56), [40, 100, 1170, 910]), { vis: ["s9n"], gnd: -0.375 });
+  H.cut(tP, fit(np, orbitQ(-84, 56), [40, 100, 1125, 910]), { vis: ["s9n"], gnd: -0.375 });
   [1, 2, 3].forEach((k) => {
     add(
       new Poly(world, T, `s9.l${k}`, {
