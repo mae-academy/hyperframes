@@ -6,6 +6,7 @@ from align import align, FIX
 SR = 48000; FPS = 60
 SRC = sys.argv[1]; OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")); WORK = os.environ.get("WORK", "/tmp/dhfk_work"); os.makedirs(WORK, exist_ok=True)
 PAUSE = {"|": 0.30, "||": 0.80, "◆": 0.90}   # ◆ = 0.30 s hold + 0.60 s silent snap window
+EXCISE = {16: [(3.51, 3.74)]}   # clip 16 (SCARA intro): stray fricative 'six' between 'links' and 'four'
 SNAP = 0.60; G_SAME, G_NEW = 0.80, 1.20; LEAD, TAIL = 0.50, 1.00
 def sh(*a): return subprocess.run(a, capture_output=True, text=True, check=True)
 
@@ -22,6 +23,12 @@ for i, (scene, name, text) in enumerate(BLOCKS, 1):
     src = f"{SRC}/vo {i}.m4a"; w = f"{WORK}/c{i}.wav"
     sh("ffmpeg", "-y", "-v", "error", "-i", src, "-af", "pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80", "-ar", str(SR), "-c:a", "pcm_f32le", w)
     x, _ = sf.read(w, dtype="float32")
+    for (a0, b0) in EXCISE.get(i, []):   # remove stray non-speech/mis-spoken material (V2 audio repair), replaced by local room tone, 15 ms crossfades
+        ia, ib = int(a0 * SR), int(b0 * SR); n = ib - ia; xf = int(0.015 * SR)
+        tone = x[ib + xf: ib + xf + n].copy()   # room tone from the silent stretch right after the excised span (must contain no speech)
+        assert float(np.sqrt((tone ** 2).mean())) < 3 * float(np.sqrt((x[:int(0.3 * SR)] ** 2).mean())) + 1e-3, "tone source is not silent"
+        ramp = np.linspace(0, 1, xf, dtype=np.float32); tone[:xf] = x[ia:ia + xf] * (1 - ramp) + tone[:xf] * ramp; tone[-xf:] = tone[-xf:] * (1 - ramp) + x[ib - xf:ib] * ramp
+        x[ia:ib] = tone
     e = env(x); nf = float(np.percentile(e, 10)); 
     j = json.loads(re.search(r"\{.*\}", sh("ffmpeg", "-i", w, "-af", "ebur128=peak=true", "-f", "null", "-").stderr.split("Summary:")[0][-0:] or "{}", re.S).group(0)) if False else None
     ebur = sh("ffmpeg", "-nostats", "-i", w, "-af", "ebur128=peak=sample", "-f", "null", "-").stderr
@@ -67,7 +74,7 @@ def segment_clip(c):
     return lead_m, segs
 def pick(ms): return max(ms, key=lambda m: PAUSE[m]) if ms else None
 
-out = [np.zeros(int(LEAD * SR), dtype=np.float32)]; t_out = LEAD  # seconds cursor
+out = [np.zeros(int((LEAD - 0.04) * SR), dtype=np.float32)]; t_out = LEAD - 0.04  # seconds cursor
 words_out, pauses, blocks_out = [], [], []
 def add_silence(sec):
     global t_out
@@ -90,7 +97,7 @@ for c in clips:
     # start edge: first frame above thr near first word, minus 30 ms
     fs = W[segs[0][0][0]][1]
     k0 = int(max(0, fs - 0.20) * 200); k1 = int((fs + 0.08) * 200)
-    ks = next((k for k in range(k0, k1) if e[k] >= thr), int(fs * 200)); start_src = max(0.0, ks / 200 - 0.030)
+    ks = next((k for k in range(k0, k1) if e[k] >= thr), int(fs * 200)); start_src = max(0.0, ks / 200 - 0.030 - 0.04)
     # per-segment source spans
     spans = []
     for si, (idx, ms) in enumerate(segs):
@@ -103,7 +110,7 @@ for c in clips:
         lo = int(max(0, l_last - 0.10) * 200); hi = int(min(len(e), (r_first + 0.10) * 200))
         n, ra, rb = runs_below(e, lo, hi, thr)
         if n >= 3:
-            L = (rb - ra + 1) / 200; tail = min(0.04, L / 2.5); head = min(0.04, L / 2.5)
+            L = (rb - ra + 1) / 200; tail = min(0.04, 0.3 * L); head = min(0.08, 0.6 * L)   # >=40 ms pre-roll so fricative onsets ('Fr') survive; word times are invariant to head/tail
             spans[si][1] = ra / 200 + tail; spans[si + 1][0] = (rb + 1) / 200 - head
             cutinfo[si] = (tail, head, ra / 200, (rb + 1) / 200)
         else:

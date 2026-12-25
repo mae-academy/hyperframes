@@ -1,7 +1,7 @@
 {
-  "score": 100,
+  "score": 95,
   "passed": true,
   "critical_errors": [],
-  "model": "gemini-3.8-flash",
+  "model": "gemini-3.6-flash",
   "gate": "audio"
 }
