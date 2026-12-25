@@ -1,0 +1,17 @@
+{
+  "notes": {
+    "piano": 284,
+    "harp": 140,
+    "strings": 490
+  },
+  "chords": 98,
+  "pauses_answered": 52,
+  "pauses": 54,
+  "lufs": -16.0,
+  "true_peak_dbtp": -4.18,
+  "original_track_gain_db": 0.03,
+  "speech_minus_music_db": 23.7,
+  "speech_minus_music_db_500_4000": 22.4,
+  "music_pause_minus_speech_db": 9.1,
+  "samples": 18785518
+}
