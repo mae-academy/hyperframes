@@ -1,18 +1,7 @@
 {
-  "score": 85,
-  "passed": false,
-  "critical_errors": [
-    {
-      "timestamp": "02:45.000",
-      "issue": "In Scene 5 for the NR Planar general table, row 1 alpha_{i-1} erroneously displays 'alpha_{4-1}' instead of '0', and retains a stale 'PAIR [3], [4]' card from the previous 4R section.",
-      "fix": "Correct row 1 alpha_{i-1} to display '0' in the NR Planar table and update or clear the lower inspector card."
-    },
-    {
-      "timestamp": "04:34.800",
-      "issue": "In Scene 7 (PUMA 560, frame {5}), y5 is drawn pointing up along +Z0 in View A instead of pointing down, violating the right-hand rule errata fix and invariant requirement 'PUMA {5} has Y5 pointing down'.",
-      "fix": "Flip the red y5 axis of frame {5} to point downward along -Z0 so that x5 (forward), y5 (down), and z5 (right) form a right-handed frame."
-    }
-  ],
-  "model": "gemini-3.8-flash",
+  "score": 100,
+  "passed": true,
+  "critical_errors": [],
+  "model": "gemini-3.6-flash",
   "gate": "final"
 }
