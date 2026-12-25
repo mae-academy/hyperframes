@@ -1,0 +1,14 @@
+{
+  "track": "baa9ca06-Arnorchosic.com.mp3",
+  "track_lufs": -14.8,
+  "gain_under_speech_db": -23.2,
+  "amplitude_percent_under_speech": 6.9,
+  "amplitude_percent_lifted": 12.3,
+  "lifts": 23,
+  "speech_minus_music_db": 21.4,
+  "music_lift_minus_speech_db": 4.8,
+  "fastest_ride_db_per_50ms": 0.97,
+  "lufs": -16.0,
+  "true_peak_dbtp": -4.31,
+  "samples": 18785518
+}
