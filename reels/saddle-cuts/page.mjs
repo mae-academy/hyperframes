@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { C, BT, css, glass, ORBS } from "../_liquid/lib.mjs";
 const W = 1080,
   H = 1920;
-export const CARD = { x: 70, y: 1120, w: 940, h: 340 };
+export const CARD = { x: 70, y: 1150, w: 940, h: 310 };
 
 const THREE_VERSION = "0.185.1";
 // three.js is taken from npm on the first build instead of being committed (assets/three/ is ignored)

@@ -27,7 +27,8 @@ const renderer = new THREE.WebGLRenderer({
   alpha: true,
   preserveDrawingBuffer: true,
 });
-renderer.setPixelRatio(DPR);
+// window.__QA (set by qa.cjs): half-size GL buffer, no decorative shadow or shockwave, so its alpha is the geometry
+renderer.setPixelRatio(window.__QA ? 0.5 : DPR);
 renderer.setSize(1080, 1920, false);
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -50,7 +51,7 @@ const pinkLight = new THREE.DirectionalLight(0xff9ccb, 0.7);
 pinkLight.position.set(-10, -2, -4);
 scene.add(pinkLight);
 const cam = new THREE.PerspectiveCamera(28, 1080 / 1920, 0.5, 200);
-cam.setViewOffset(1080, 1920, 0, 150, 1080, 1920); // the model sits 150 px above the frame centre
+cam.setViewOffset(1080, 1920, 0, 150, 1080, 1920); // nominal frame; frame() below fits the model into its window
 
 // ---------------------------------------------------------------- the surface: Y = K (x² − z²) on |x| + |z| <= L, as a thin shell
 const NS = 110,
@@ -199,6 +200,8 @@ function setAlpha(piece, a) {
   m.rotation.x = -Math.PI / 2;
   m.position.y = -2.7;
   m.renderOrder = -1;
+  m.visible = !window.__QA;
+  m.userData.decor = true;
   scene.add(m);
 }
 
@@ -238,9 +241,9 @@ function makeBlade(w, h) {
   scene.add(g);
   return g;
 }
-const bladeH = makeBlade(6.4, 6.0),
-  bladeZ = makeBlade(6.4, 4.6),
-  bladeX = makeBlade(6.4, 4.6);
+const bladeH = makeBlade(6.0, 5.8),
+  bladeZ = makeBlade(5.9, 4.4),
+  bladeX = makeBlade(5.9, 4.4);
 bladeH.rotation.x = -Math.PI / 2;
 bladeX.rotation.y = Math.PI / 2;
 function setBlade(b, a) {
@@ -369,6 +372,7 @@ const shock = new THREE.Mesh(
   }),
 );
 shock.rotation.x = -Math.PI / 2;
+shock.userData.decor = true;
 scene.add(shock);
 
 // ---------------------------------------------------------------- straight rods (the two rulings)
@@ -426,8 +430,8 @@ function setRods(t, alpha) {
     if (i === RULER) {
       const f = ez(p),
         fall = 1 - f;
-      m.position.y += 3.0 * fall * fall;
-      m.position.z += 2.2 * fall;
+      m.position.y += 1.6 * fall * fall;
+      m.position.z += 1.4 * fall;
       m.quaternion.premultiply(
         new THREE.Quaternion().setFromAxisAngle(
           new THREE.Vector3(0.35, 0.9, 0.25).normalize(),
@@ -506,6 +510,7 @@ function applyCam(t) {
     D * Math.cos(az) * Math.cos(el),
   );
   cam.lookAt(0, shake, 0);
+  cam.updateProjectionMatrix(); // drops the previous frame's fit
   cam.updateMatrixWorld();
 }
 const project = (v) => {
@@ -551,7 +556,7 @@ function world(t) {
     if (t >= T.blade) d = LIFT * backOut((t - T.lift) / 0.6, 1.4) * (t >= T.lift ? 1 : 0);
     else if (t < T.snap) d = LIFT;
     else if (t < T.belowCut)
-      d = (LIFT + 0.55 * backOut((t - T.snap) / 0.55, 2.2)) * (1 - seg(t, T.below - 0.3, T.below));
+      d = (LIFT + 0.35 * backOut((t - T.snap) / 0.55, 2.2)) * (1 - seg(t, T.below - 0.3, T.below));
     else d = -LIFT * backOut((t - T.belowCut) / 0.55, 1.6) * (1 - seg(t, T.up - 0.3, T.up));
     const above = t < T.belowCut || t >= T.blade; // which side leaves: above the plane, or (below the middle) the part under it
     cutPair(
@@ -562,7 +567,7 @@ function world(t) {
     );
     const slide =
       t >= T.blade ? seg(t, T.blade, T.blade + 0.65) : 1 - seg(t, T.up - 0.35, T.up - 0.05);
-    bladeH.position.set(t >= T.blade ? -9 * (1 - slide) : 0, h, 0);
+    bladeH.position.set(t >= T.blade ? -2 * (1 - slide) : 0, h, 0);
     bH = slide;
     curves = lines3(Math.abs(q) < 1e-4 ? 0 : q);
     colour = colourOfQ(q);
@@ -572,8 +577,8 @@ function world(t) {
     const q = seg(t, T.up, T.upCut),
       back = seg(t, T.turn - 0.3, T.turn),
       move = seg(t, T.upCut, T.upCut + 0.6) * (1 - back);
-    cutPair(new THREE.Vector3(0, 0, -1), 0, new THREE.Vector3(0, 0, 2.0 * move), 0.07);
-    bladeZ.position.set(0, 0, 7 * (1 - q));
+    cutPair(new THREE.Vector3(0, 0, -1), 0, new THREE.Vector3(0, 0, 1.4 * move), 0.07);
+    bladeZ.position.set(2.2 * (1 - q), 0, 0);
     bZ = q * (1 - back);
     curves = [paraUp3];
     curveA = seg(t, T.upCut - 0.15, T.upCut + 0.1) * (1 - back);
@@ -581,8 +586,8 @@ function world(t) {
     const q = seg(t, T.turn, T.turnCut),
       back = seg(t, T.ruled - 0.3, T.ruled),
       move = seg(t, T.turnCut, T.turnCut + 0.6) * (1 - back);
-    cutPair(new THREE.Vector3(-1, 0, 0), 0, new THREE.Vector3(2.0 * move, 0, 0), 0.07);
-    bladeX.position.set(7 * (1 - q), 0, 0);
+    cutPair(new THREE.Vector3(-1, 0, 0), 0, new THREE.Vector3(1.4 * move, 0, 0), 0.07);
+    bladeX.position.set(0, 0, 2.2 * (1 - q));
     bX = q * (1 - back);
     curves = [paraDn3];
     colour = BLUE;
@@ -599,14 +604,96 @@ function world(t) {
   setCurves(curves, colour, curveA, halo);
   setRods(t, rodsA);
   const u = (t - T.snap) / 0.75;
-  shock.visible = u >= 0 && u < 1;
+  shock.visible = !window.__QA && u >= 0 && u < 1;
   if (shock.visible) {
     shock.scale.setScalar(0.3 + 5.2 * ez(u));
     shock.material.opacity = 0.75 * (1 - u);
   }
 }
 
+// ---------------------------------------------------------------- framing: the whole model stays between headline and card
+// Screen window (1080 x 1920 px) for every visible mesh. The headline ends at y = 426 and the card starts at CARD.y.
+const FIT = { top: 458, bottom: CARD.y - 32, half: 506, maxScale: 1.3, cy: 790, rate: 30 };
+function bounds() {
+  const b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
+  const v = new THREE.Vector3();
+  scene.updateMatrixWorld(true);
+  scene.traverseVisible((o) => {
+    if (!o.isMesh || o.userData.decor) return;
+    const pos = o.geometry.attributes.position,
+      planes = o.material.clippingPlanes,
+      stride = pos.count > 5000 ? 5 : 1; // the dense shell; its outline is also covered by the rim and curve tubes
+    for (let i = 0; i < pos.count; i += stride) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      if (planes && planes.some((p) => p.distanceToPoint(v) < 0)) continue;
+      const [x, y] = project(v);
+      b.x0 = Math.min(b.x0, x);
+      b.x1 = Math.max(b.x1, x);
+      b.y0 = Math.min(b.y0, y);
+      b.y1 = Math.max(b.y1, y);
+    }
+  });
+  return b;
+}
+// circular filters (the video loops): pick = Math.min over +-r samples, then two box blurs that stay inside that reach
+const around = (a, i, r) =>
+  Array.from({ length: 2 * r + 1 }, (_, k) => a[(i + k - r + a.length) % a.length]);
+const blur = (a, r) => a.map((_, i) => around(a, i, r).reduce((x, y) => x + y, 0) / (2 * r + 1));
+// screen-space similarity about (540, FIT.cy): X' = 540 + s (X - 540), Y' = cy + s (Y - cy) + dy
+function reframe(s, dy) {
+  const k = FIT.cy - 960;
+  cam.updateProjectionMatrix();
+  cam.projectionMatrix.premultiply(
+    new THREE.Matrix4().set(s, 0, 0, 0, 0, s, 0, (k * (s - 1) - dy) / 960, 0, 0, 1, 0, 0, 0, 0, 1),
+  );
+}
+let FRAMING = null;
+function solveFraming() {
+  const n = Math.round(DUR * FIT.rate);
+  const box = Array.from({ length: n }, (_, i) => {
+    const t = i / FIT.rate;
+    applyCam(t);
+    world(t);
+    return bounds();
+  });
+  const need = box.map((b) =>
+    Math.min(
+      FIT.maxScale,
+      (FIT.bottom - FIT.top) / (b.y1 - b.y0),
+      FIT.half / Math.max(540 - b.x0, b.x1 - 540),
+    ),
+  );
+  const floor = need.map((_, i) => Math.min(...around(need, i, 18))); // start zooming out 0.6 s early
+  const scale = blur(blur(floor, 8), 8);
+  const lo = box.map((b, i) => FIT.top - (FIT.cy + scale[i] * (b.y0 - FIT.cy)));
+  const hi = box.map((b, i) => FIT.bottom - (FIT.cy + scale[i] * (b.y1 - FIT.cy)));
+  // start mid-window, then pull the path taut: average with the neighbours, push back inside [lo, hi], repeat
+  let shift = blur(
+    blur(
+      lo.map((v, i) => (v + hi[i]) / 2),
+      8,
+    ),
+    8,
+  );
+  for (let k = 0; k < 600; k++)
+    shift = blur(shift, 1).map((v, i) => Math.min(hi[i], Math.max(lo[i], v)));
+  FRAMING = { scale, shift };
+  if (window.__QA) window.__FRAMING = FRAMING;
+}
+function frame(t) {
+  const x = t * FIT.rate,
+    n = FRAMING.scale.length,
+    i = Math.floor(x) % n,
+    j = (i + 1) % n,
+    f = x - Math.floor(x);
+  reframe(lerp(FRAMING.scale[i], FRAMING.scale[j], f), lerp(FRAMING.shift[i], FRAMING.shift[j], f));
+}
+
 // ---------------------------------------------------------------- 2D layer: titles
+// Text and plots are swapped on one frame (never two at once, never an empty frame); the new one arrives at 60 % and settles.
+const SWAP = 0.18;
+const arrive = (t, a) => (a <= 0 ? 1 : 0.6 + 0.4 * ez((t - a) / SWAP));
+const current = (list, t) => list.reduce((c, x) => (t >= x.a ? x : c), list[0]);
 const INTER = "Inter, KaTeX_SansSerif";
 function label(s, x, y, size, colour, a, weight = 800, maxW = 960) {
   if (a <= 0.003) return;
@@ -624,61 +711,49 @@ function label(s, x, y, size, colour, a, weight = 800, maxW = 960) {
   ctx.restore();
   rec(s, x, y, w, sz, a);
 }
+const HOOK = { l1: "What shape is hiding", l2: "in the exact middle?", c: RED };
 const TITLES = [
-  { a: -1, b: T.snap - 0.14, l1: "What shape is hiding", l2: "in the exact middle?", c: RED },
-  { a: T.snap + 0.02, b: T.below - 0.05, l1: "Dead center:", l2: "two straight lines", c: PURPLE },
-  { a: T.below + 0.12, b: T.up - 0.15, l1: "Below it, the curves", l2: "turn by 90°", c: BLUE },
-  { a: T.up + 0.05, b: T.turn - 0.1, l1: "Slice it upright:", l2: "a parabola", c: RED },
-  {
-    a: T.turn + 0.1,
-    b: T.ruled - 0.1,
-    l1: "Turn the blade:",
-    l2: "it bends the other way",
-    c: BLUE,
-  },
-  {
-    a: T.ruled + 0.1,
-    b: T.blade - 0.1,
-    l1: "This curved shape is",
-    l2: "made of straight lines",
-    c: PURPLE,
-  },
-  { a: T.blade + 0.15, b: DUR + 2, l1: "What shape is hiding", l2: "in the exact middle?", c: RED },
+  { a: 0, ...HOOK },
+  { a: T.snap, l1: "Dead center:", l2: "two straight lines", c: PURPLE },
+  { a: T.below + 0.12, l1: "Below it, the curves", l2: "turn by 90°", c: BLUE },
+  { a: T.up, l1: "Slice it upright:", l2: "a parabola", c: RED },
+  { a: T.turn, l1: "Turn the blade:", l2: "it bends the other way", c: BLUE },
+  { a: T.ruled, l1: "This curved shape is", l2: "made of straight lines", c: PURPLE },
+  { a: T.blade + 0.15, ...HOOK },
 ];
 function drawTitles(t) {
-  // pale veil so the headline always reads over the model
-  const g = ctx.createLinearGradient(0, 0, 0, 640);
+  // pale veil behind the headline
+  const g = ctx.createLinearGradient(0, 0, 0, 460);
   g.addColorStop(0, "rgba(250,248,255,.80)");
-  g.addColorStop(0.72, "rgba(250,248,255,.66)");
+  g.addColorStop(0.72, "rgba(250,248,255,.60)");
   g.addColorStop(1, "rgba(250,248,255,0)");
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 1080, 640);
-  TITLES.forEach((c, i) => {
-    const inn = i === 0 ? 1 : ez((t - c.a) / 0.26),
-      a = inn * (1 - seg(t, c.b - 0.14, c.b));
-    if (a <= 0.003) return;
-    const pop = i === 0 ? 1 + 0.05 * (1 - ez(t / 0.45)) : 1 + 0.05 * (1 - ez((t - c.a) / 0.4));
-    const rise = i === 0 ? 0 : 26 * (1 - backOut((t - c.a) / 0.5, 1.6));
-    ctx.save();
-    ctx.translate(540, 372);
-    ctx.scale(pop, pop);
-    ctx.translate(-540, -372 + rise);
-    label(c.l1, 540, 322, 74, INK, a, 800, 940);
-    label(c.l2, 540, 424, 84, c.c, a, 800, 940);
-    ctx.restore();
-  });
+  ctx.fillRect(0, 0, 1080, 460);
+  const c = current(TITLES, t),
+    a = arrive(t, c.a),
+    u = c.a <= 0 ? 1 : (t - c.a) / 0.4; // frame 0 is at rest, so the loop seam has no jump
+  const pop = 1 + 0.04 * (1 - ez(u)),
+    drop = -18 * (1 - backOut(u, 1.4));
+  ctx.save();
+  ctx.translate(540, 330);
+  ctx.scale(pop, pop);
+  ctx.translate(-540, -330 + drop);
+  label(c.l1, 540, 282, 74, INK, a, 800, 940);
+  label(c.l2, 540, 378, 84, c.c, a, 800, 940);
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------- 2D layer: the glass card
 const CX = CARD.x + 205,
   CY = CARD.y + CARD.h / 2,
-  HALF = 150,
-  U = 52,
+  HALF = 138,
+  U = 48,
   TX = CARD.x + 655,
   TW = 510;
 const topPx = ([x, z]) => [CX + U * x, CY + U * z]; // top view: screen up = +y = −z of the scene
-const upPx = (s) => [CX + U * s, CY + 116 - s * s * 30.5]; // vertical cut z = x²
-const dnPx = (s) => [CX - U * s, CY - 116 + s * s * 30.5]; // vertical cut z = −y², y = −(scene z)
+const AX = 106; // height of the x axis in the two upright plots
+const upPx = (s) => [CX + U * s, CY + AX - s * s * 28]; // vertical cut z = x²
+const dnPx = (s) => [CX - U * s, CY - AX + s * s * 28]; // vertical cut z = −y², y = −(scene z)
 const SAMPLES = Array.from({ length: 121 }, (_, i) => -L + (2 * L * i) / 120);
 function stroke(pts, colour, width, a, blur = 0, dash = null) {
   V.glow(pts, colour, width, a, blur, dash);
@@ -745,13 +820,10 @@ function equation(s, x, y, size, colour, a) {
 function cardText(a, name, colour, eq, note, noteIsEq) {
   if (a <= 0.003) return;
   label(name, TX, CY - 92, 62, colour, a, 800, TW);
-  equation(eq, TX, CY + 6, 60, INK, a);
-  if (noteIsEq) equation(note, TX, CY + 100, 56, INK, a);
-  else label(note, TX, CY + 100, 46, "rgba(20,33,61,.82)", a, 600, TW);
+  equation(eq, TX, CY + 4, 60, INK, a);
+  if (noteIsEq) equation(note, TX, CY + 92, 56, INK, a);
+  else label(note, TX, CY + 92, 46, "rgba(20,33,61,.82)", a, 600, TW);
 }
-// crossfade helper: visible from a to b, the old text gone before the new one arrives
-const vis = (t, a, b) =>
-  (a <= 0 ? 1 : seg(t, a + 0.02, a + 0.3)) * (b >= DUR ? 1 : 1 - seg(t, b - 0.14, b));
 function drawHorizontalCard(t, a) {
   const q = qOf(t);
   plotClip(() => {
@@ -776,66 +848,56 @@ function drawHorizontalCard(t, a) {
       stroke(pl.map(topPx), colourOfQ(q), 8, a, 14);
   });
 }
+// the upright cuts: a faint outline is there from the swap, the solid curve takes over when the flying one lands
+function drawUprightCard(t, a, flat, colour, axisY, land) {
+  plotClip(() => {
+    axes(a, axisY);
+    const pts = SAMPLES.map(flat);
+    stroke(pts, colour, 5, 0.34 * a);
+    stroke(pts, colour, 8, a * seg(t, land, land + 0.2), 14);
+  });
+}
+function drawRuledCard(t, a) {
+  plotClip(() => {
+    axes(a * (1 - seg(t, T.rodsStart, T.rodsStart + 0.6)));
+    RODS.forEach((r, i) => {
+      const p = i === RULER ? seg(t, T.ruler + 0.7, T.ruler + 1.05) : ez(rodP(i, t));
+      const A = topPx([r.A[0], r.A[2]]),
+        B = topPx([r.B[0], r.B[2]]),
+        M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2],
+        colour = r.fam === 0 ? RED : BLUE;
+      stroke([A, B], colour, 3, 0.22 * a); // where the sticks will land
+      if (p <= 0.001) return;
+      stroke(
+        [A, B].map((P) => [M[0] + (P[0] - M[0]) * p, M[1] + (P[1] - M[1]) * p]),
+        colour,
+        i === RULER && t < T.rodsStart + 0.5 ? 8 : 4,
+        a,
+      );
+    });
+  });
+}
+const CARDS = [
+  { a: 0, text: ["hyperbola", RED, "x^2 − y^2 = h", "not two parabolas"] },
+  { a: T.snap, text: ["two lines", PURPLE, "x^2 − y^2 = 0", "y = ±x", true] },
+  { a: T.below + 0.2, text: ["hyperbola", BLUE, "x^2 − y^2 = −h", "turned by 90°"] },
+  { a: T.up, text: ["parabola", RED, "z = x^2", "cut along y = 0"] },
+  { a: T.turn, text: ["parabola", BLUE, "z = −y^2", "cut along x = 0"] },
+  { a: T.ruled, text: ["all straight", PURPLE, "z = (x−y)(x+y)", "doubly ruled"] },
+  { a: T.blade, text: ["hyperbola", RED, "x^2 − y^2 = h", "not two parabolas"] },
+];
+const PLOTS = [
+  { a: 0, draw: drawHorizontalCard },
+  { a: T.up, draw: (t, a) => drawUprightCard(t, a, upPx, RED, CY + AX, T.upCut + 0.85) },
+  { a: T.turn, draw: (t, a) => drawUprightCard(t, a, dnPx, BLUE, CY - AX, T.turnCut + 0.85) },
+  { a: T.ruled, draw: drawRuledCard },
+  { a: T.blade, draw: drawHorizontalCard },
+];
 function drawCard(t) {
-  // plots
-  const hor =
-    t < T.up
-      ? 1 - seg(t, T.upCut - 0.2, T.upCut)
-      : t >= T.blade
-        ? seg(t, T.blade, T.blade + 0.3)
-        : 0;
-  if (hor > 0.003) drawHorizontalCard(t, hor);
-  const pu = seg(t, T.upCut + 0.85, T.upCut + 1.05) * (1 - seg(t, T.turn, T.turn + 0.2));
-  if (t >= T.upCut - 0.1 && t < T.turn + 0.3) {
-    const a0 = seg(t, T.upCut - 0.1, T.upCut + 0.15) * (1 - seg(t, T.turn, T.turn + 0.2));
-    plotClip(() => {
-      axes(a0, CY + 116);
-      stroke(SAMPLES.map(upPx), RED, 8, pu, 14);
-    });
-  }
-  const pd =
-    seg(t, T.turnCut + 0.85, T.turnCut + 1.05) * (1 - seg(t, T.ruled - 0.1, T.ruled + 0.1));
-  if (t >= T.turn + 0.15 && t < T.ruled + 0.2) {
-    const a0 = seg(t, T.turn + 0.2, T.turn + 0.45) * (1 - seg(t, T.ruled - 0.1, T.ruled + 0.1));
-    plotClip(() => {
-      axes(a0, CY - 116);
-      stroke(SAMPLES.map(dnPx), BLUE, 8, pd, 14);
-    });
-  }
-  if (t >= T.ruled && t < T.blade + 0.1) {
-    const a = seg(t, T.ruled + 0.05, T.ruled + 0.35) * (1 - seg(t, T.blade - 0.25, T.blade - 0.05));
-    plotClip(() => {
-      axes(a * (1 - seg(t, T.rodsStart, T.rodsStart + 0.6)));
-      RODS.forEach((r, i) => {
-        const p = i === RULER ? seg(t, T.ruler + 0.7, T.ruler + 1.05) : ez(rodP(i, t));
-        if (p <= 0.001) return;
-        const A = topPx([r.A[0], r.A[2]]),
-          B = topPx([r.B[0], r.B[2]]),
-          M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
-        stroke(
-          [A, B].map((P) => [M[0] + (P[0] - M[0]) * p, M[1] + (P[1] - M[1]) * p]),
-          r.fam === 0 ? RED : BLUE,
-          i === RULER && t < T.rodsStart + 0.5 ? 8 : 4,
-          a,
-        );
-      });
-    });
-  }
-  // words
-  const tFlip = T.below + 0.2;
-  cardText(vis(t, -1, T.snap), "hyperbola", RED, "x^2 − y^2 = h", "not two parabolas");
-  cardText(vis(t, T.snap, tFlip), "two lines", PURPLE, "x^2 − y^2 = 0", "y = ±x", true);
-  cardText(vis(t, tFlip, T.up + 0.1), "hyperbola", BLUE, "x^2 − y^2 = −h", "turned by 90°");
-  cardText(vis(t, T.up + 0.15, T.turn), "parabola", RED, "z = x^2", "cut along y = 0");
-  cardText(vis(t, T.turn + 0.2, T.ruled), "parabola", BLUE, "z = −y^2", "cut along x = 0");
-  cardText(
-    vis(t, T.ruled + 0.15, T.blade),
-    "all straight",
-    PURPLE,
-    "z = (x−y)(x+y)",
-    "doubly ruled",
-  );
-  cardText(vis(t, T.blade + 0.1, DUR + 1), "hyperbola", RED, "x^2 − y^2 = h", "not two parabolas");
+  const plot = current(PLOTS, t),
+    words = current(CARDS, t);
+  plot.draw(t, arrive(t, plot.a));
+  cardText(arrive(t, words.a), ...words.text);
 }
 
 // ---------------------------------------------------------------- 2D layer: the curve leaves the solid and lands on the card
@@ -875,10 +937,12 @@ function drawFlights(t) {
 
 document.fonts.load("800 80px Inter");
 document.fonts.load("600 50px Inter");
+solveFraming();
 const card = document.getElementById("card");
 V.run((t) => {
   if (t >= DUR) t -= DUR;
   applyCam(t);
+  frame(t);
   world(t);
   renderer.render(scene, cam);
   renderer.getContext().finish();
