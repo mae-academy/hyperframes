@@ -47,114 +47,275 @@ html,body{background:#F3F5FC;width:1080px;height:1920px;overflow:hidden}
 <script>window.__CFG = {"DUR":22,"COL":{"red":"#FF0044","blue":"#0088FF","purple":"#B026FF","ink":"#14213D"},"BT":"#0072DC","CARD":{"x":70,"y":1120,"w":940,"h":340},"T":{"snap":4.6,"below":7.45,"belowCut":8.4,"up":10.8,"upCut":11.35,"turn":13.1,"turnCut":13.7,"ruled":15.1,"ruler":15.55,"rodsStart":16.45,"rodsEnd":18,"bare":18.3,"fuse":19.5,"blade":20.25,"lift":20.85,"land":21.6},"L":2.75,"K":0.27,"Q0":1.45,"RODS":[{"fam":0,"c":-2.75,"A":[-2.75,2.041875,0],"B":[0,-2.041875,-2.75]},{"fam":0,"c":-2.2916666666666665,"A":[-2.520833333333333,1.7015625,0.22916666666666674],"B":[0.22916666666666674,-1.7015625,-2.520833333333333]},{"fam":0,"c":-1.8333333333333335,"A":[-2.291666666666667,1.36125,0.45833333333333326],"B":[0.45833333333333326,-1.36125,-2.291666666666667]},{"fam":0,"c":-1.375,"A":[-2.0625,1.0209375,0.6875],"B":[0.6875,-1.0209375,-2.0625]},{"fam":0,"c":-0.9166666666666667,"A":[-1.8333333333333335,0.680625,0.9166666666666666],"B":[0.9166666666666666,-0.680625,-1.8333333333333335]},{"fam":0,"c":-0.4583333333333335,"A":[-1.6041666666666667,0.34031250000000013,1.1458333333333333],"B":[1.1458333333333333,-0.34031250000000013,-1.6041666666666667]},{"fam":0,"c":0,"A":[-1.375,0,1.375],"B":[1.375,0,-1.375]},{"fam":0,"c":0.4583333333333335,"A":[-1.1458333333333333,-0.34031250000000013,1.6041666666666667],"B":[1.6041666666666667,0.34031250000000013,-1.1458333333333333]},{"fam":0,"c":0.9166666666666665,"A":[-0.9166666666666667,-0.6806249999999999,1.8333333333333333],"B":[1.8333333333333333,0.6806249999999999,-0.9166666666666667]},{"fam":0,"c":1.375,"A":[-0.6875,-1.0209375,2.0625],"B":[2.0625,1.0209375,-0.6875]},{"fam":0,"c":1.833333333333333,"A":[-0.4583333333333335,-1.3612499999999998,2.2916666666666665],"B":[2.2916666666666665,1.3612499999999998,-0.4583333333333335]},{"fam":0,"c":2.291666666666667,"A":[-0.22916666666666652,-1.7015625000000003,2.5208333333333335],"B":[2.5208333333333335,1.7015625000000003,-0.22916666666666652]},{"fam":0,"c":2.75,"A":[0,-2.041875,2.75],"B":[2.75,2.041875,0]},{"fam":1,"c":-2.75,"A":[-2.75,2.041875,0],"B":[0,-2.041875,2.75]},{"fam":1,"c":-2.2916666666666665,"A":[-2.520833333333333,1.7015625,-0.22916666666666674],"B":[0.22916666666666674,-1.7015625,2.520833333333333]},{"fam":1,"c":-1.8333333333333335,"A":[-2.291666666666667,1.3612500000000003,-0.45833333333333326],"B":[0.45833333333333326,-1.3612500000000003,2.291666666666667]},{"fam":1,"c":-1.375,"A":[-2.0625,1.0209375,-0.6875],"B":[0.6875,-1.0209375,2.0625]},{"fam":1,"c":-0.9166666666666667,"A":[-1.8333333333333335,0.6806250000000001,-0.9166666666666666],"B":[0.9166666666666666,-0.6806250000000001,1.8333333333333335]},{"fam":1,"c":-0.4583333333333335,"A":[-1.6041666666666667,0.34031250000000013,-1.1458333333333333],"B":[1.1458333333333333,-0.34031250000000013,1.6041666666666667]},{"fam":1,"c":0,"A":[-1.375,0,-1.375],"B":[1.375,0,1.375]},{"fam":1,"c":0.4583333333333335,"A":[-1.1458333333333333,-0.34031250000000013,-1.6041666666666667],"B":[1.6041666666666667,0.34031250000000013,1.1458333333333333]},{"fam":1,"c":0.9166666666666665,"A":[-0.9166666666666667,-0.6806249999999999,-1.8333333333333333],"B":[1.8333333333333333,0.6806249999999999,0.9166666666666667]},{"fam":1,"c":1.375,"A":[-0.6875,-1.0209375,-2.0625],"B":[2.0625,1.0209375,0.6875]},{"fam":1,"c":1.833333333333333,"A":[-0.4583333333333335,-1.3612499999999998,-2.2916666666666665],"B":[2.2916666666666665,1.3612499999999998,0.4583333333333335]},{"fam":1,"c":2.291666666666667,"A":[-0.22916666666666652,-1.7015625000000003,-2.5208333333333335],"B":[2.5208333333333335,1.7015625000000003,0.22916666666666652]},{"fam":1,"c":2.75,"A":[0,-2.041875,-2.75],"B":[2.75,2.041875,0]}]};
 // Shared canvas helpers + header / banner / wash / drifting light for the light Liquid Glass reels (inlined into the page).
 // usage in anim.js:  const V = CV({ title, sub, titleSize, banner, stages, sheen });  ...  V.run((t) => { draw content using V.* });
+// inlined into the page as a plain script; anim.js is what calls it
+// oxlint-disable-next-line no-unused-vars
 function CV(opt) {
   const { DUR, COL, BT } = window.__CFG;
-  const RED = COL.red, BLUE = COL.blue, PURPLE = COL.purple, INK = COL.ink;
+  const RED = COL.red,
+    BLUE = COL.blue,
+    PURPLE = COL.purple,
+    INK = COL.ink;
   const TWO_PI = 2 * Math.PI;
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ez = (x) => (1 - Math.cos(Math.PI * clamp(x))) / 2;
   const seg = (t, a, b) => ez((t - a) / (b - a));
   const lerp = (a, b, f) => a + (b - a) * f;
-  const backOut = (x, s = 1.9) => { x = clamp(x); const c = s + 1; return 1 + c * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
-  const hexA = (hex, al) => "rgba(" + [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).join(",") + "," + al + ")";
-  const mix = (c0, c1, f) => { const p = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); const A = p(c0), B = p(c1); return "rgb(" + A.map((v, j) => Math.round(lerp(v, B[j], f))).join(",") + ")"; };
+  const backOut = (x, s = 1.9) => {
+    x = clamp(x);
+    const c = s + 1;
+    return 1 + c * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+  };
+  const hexA = (hex, al) =>
+    "rgba(" + [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).join(",") + "," + al + ")";
+  const mix = (c0, c1, f) => {
+    const p = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+    const A = p(c0),
+      B = p(c1);
+    return "rgb(" + A.map((v, j) => Math.round(lerp(v, B[j], f))).join(",") + ")";
+  };
   // ---- GSAP: drifting light (periods divide 18 s) + glass sheen
   const tl = gsap.timeline({ paused: true });
-  const ft = (sel, from, to, at) => tl.fromTo(sel, from, Object.assign({ immediateRender: false }, to), at);
-  for (const [id, dx, dy, ds, P0] of [["#o1", 190, 140, 1.14, 6], ["#o2", -170, -120, 0.9, 6], ["#o3", 160, -170, 1.16, 18], ["#o4", -150, -110, 1.12, 6], ["#o5", 150, 120, 1.18, 3], ["#o6", -130, 150, 0.88, 9]]) {
-    const P = P0 * DUR / 18;
-    if (Math.abs(DUR / P - Math.round(DUR / P)) > 1e-9) throw new Error("orb period " + P + " does not divide " + DUR);
+  const ft = (sel, from, to, at) =>
+    tl.fromTo(sel, from, Object.assign({ immediateRender: false }, to), at);
+  for (const [id, dx, dy, ds, P0] of [
+    ["#o1", 190, 140, 1.14, 6],
+    ["#o2", -170, -120, 0.9, 6],
+    ["#o3", 160, -170, 1.16, 18],
+    ["#o4", -150, -110, 1.12, 6],
+    ["#o5", 150, 120, 1.18, 3],
+    ["#o6", -130, 150, 0.88, 9],
+  ]) {
+    const P = (P0 * DUR) / 18;
+    if (Math.abs(DUR / P - Math.round(DUR / P)) > 1e-9)
+      throw new Error("orb period " + P + " does not divide " + DUR);
     for (let c = 0; c < DUR / P; c++) {
-      ft(id, { x: 0, y: 0, scale: 1 }, { x: dx, y: dy, scale: ds, duration: P / 2, ease: "sine.inOut" }, c * P);
-      ft(id, { x: dx, y: dy, scale: ds }, { x: 0, y: 0, scale: 1, duration: P / 2, ease: "sine.inOut" }, c * P + P / 2);
+      ft(
+        id,
+        { x: 0, y: 0, scale: 1 },
+        { x: dx, y: dy, scale: ds, duration: P / 2, ease: "sine.inOut" },
+        c * P,
+      );
+      ft(
+        id,
+        { x: dx, y: dy, scale: ds },
+        { x: 0, y: 0, scale: 1, duration: P / 2, ease: "sine.inOut" },
+        c * P + P / 2,
+      );
     }
   }
-  for (const t0 of [0.02].concat(opt.sheen || [])) ft(".glass > .sh", { xPercent: -300 }, { xPercent: 560, duration: 1.1, ease: "power2.inOut", stagger: 0.05 }, t0);
+  for (const t0 of [0.02].concat(opt.sheen || []))
+    ft(
+      ".glass > .sh",
+      { xPercent: -300 },
+      { xPercent: 560, duration: 1.1, ease: "power2.inOut", stagger: 0.05 },
+      t0,
+    );
   tl.set(".glass > .sh", { xPercent: -300 }, DUR - 0.002);
   tl.to({}, { duration: 0.0001 }, DUR - 0.0001);
   // ---- canvas
   const cvs = document.getElementById("cv");
   const ctx = cvs.getContext("2d");
   const DPR = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
-  cvs.width = Math.round(1080 * DPR); cvs.height = Math.round(1920 * DPR);
-  const TB = []; window.__TB = TB;
-  function rec(s, x, y, w, h, a) { TB.push({ s, a: a === undefined ? 1 : a, x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 }); }
+  cvs.width = Math.round(1080 * DPR);
+  cvs.height = Math.round(1920 * DPR);
+  const TB = [];
+  window.__TB = TB;
+  function rec(s, x, y, w, h, a) {
+    TB.push({
+      s,
+      a: a === undefined ? 1 : a,
+      x0: x - w / 2,
+      x1: x + w / 2,
+      y0: y - h / 2,
+      y1: y + h / 2,
+    });
+  }
   function txt(s, x, y, size, color, a = 1, o = {}) {
     if (a <= 0.002) return 0;
-    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = color; ctx.textBaseline = "middle"; ctx.textAlign = o.align || "center";
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = color;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = o.align || "center";
     ctx.font = `${o.bold ? "bold " : ""}${o.math ? "italic" : o.upright ? "" : "italic"} ${size}px ${o.math ? "KaTeX_Math, KaTeX_Main" : "KaTeX_Main, KaTeX_Math"}`;
-    if (o.shadow) { ctx.shadowColor = o.shadow; ctx.shadowBlur = 22; }
+    if (o.shadow) {
+      ctx.shadowColor = o.shadow;
+      ctx.shadowBlur = 22;
+    }
     if (!window.__NOTEXT) ctx.fillText(s, x, y);
-    const w = ctx.measureText(s).width; ctx.restore();
+    const w = ctx.measureText(s).width;
+    ctx.restore();
     const cx = o.align === "left" ? x + w / 2 : o.align === "right" ? x - w / 2 : x;
-    if (!o.noRec) { rec(s, cx, y, w * (o.scale || 1), size * (o.scale || 1), a); if (o.nc) TB[TB.length - 1].nc = true; }   // nc: part of a drawn expression (radical sign etc.), skipped by the clearance check
+    if (!o.noRec) {
+      rec(s, cx, y, w * (o.scale || 1), size * (o.scale || 1), a);
+      if (o.nc) TB[TB.length - 1].nc = true;
+    } // nc: part of a drawn expression (radical sign etc.), skipped by the clearance check
     return w;
   }
-  function tw(s, size, o = {}) { ctx.save(); ctx.font = `${o.bold ? "bold " : ""}${o.math ? "italic" : o.upright ? "" : "italic"} ${size}px ${o.math ? "KaTeX_Math, KaTeX_Main" : "KaTeX_Main, KaTeX_Math"}`; const w = ctx.measureText(s).width; ctx.restore(); return w; }
-  function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function tw(s, size, o = {}) {
+    ctx.save();
+    ctx.font = `${o.bold ? "bold " : ""}${o.math ? "italic" : o.upright ? "" : "italic"} ${size}px ${o.math ? "KaTeX_Math, KaTeX_Main" : "KaTeX_Main, KaTeX_Math"}`;
+    const w = ctx.measureText(s).width;
+    ctx.restore();
+    return w;
+  }
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
   function glow(pts, color, w, a, blur, dash) {
     if (a <= 0.002 || pts.length < 2) return;
-    ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     if (dash) ctx.setLineDash(dash);
-    if (blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; }
-    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); ctx.restore();
+    if (blur) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = blur;
+    }
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke();
+    ctx.restore();
   }
-  function dot(x, y, r, color, a, blur = 0) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = color; if (blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; } ctx.beginPath(); ctx.arc(x, y, r, 0, TWO_PI); ctx.fill(); ctx.restore(); }
+  function dot(x, y, r, color, a, blur = 0) {
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = color;
+    if (blur) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = blur;
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TWO_PI);
+    ctx.fill();
+    ctx.restore();
+  }
   // ---- expressions: [ "text", {f:[num, den]}, ... ] centred at (cx, cy); returns the width. Fractions have a bar and two lines.
   function expr(items, cx, cy, size, color, a = 1, o = {}) {
-    const gap = size * 0.22, fs = size * 0.74;
-    const ws = items.map((it) => (typeof it === "string" ? tw(it, size, { upright: true }) : Math.max(tw(it.f[0], fs, { upright: true }), tw(it.f[1], fs, { upright: true })) + size * 0.3));
+    const gap = size * 0.22,
+      fs = size * 0.74;
+    const ws = items.map((it) =>
+      typeof it === "string"
+        ? tw(it, size, { upright: true })
+        : Math.max(tw(it.f[0], fs, { upright: true }), tw(it.f[1], fs, { upright: true })) +
+          size * 0.3,
+    );
     const total = ws.reduce((s, w) => s + w, 0) + gap * (items.length - 1);
     let x = o.align === "left" ? cx : cx - total / 2;
     items.forEach((it, i) => {
       const w = ws[i];
-      if (typeof it === "string") txt(it, x + w / 2, cy, size, it === "=" || /^[-+×−]/.test(it) ? (o.opColor || color) : color, a, { upright: true, noRec: true });
+      if (typeof it === "string")
+        txt(
+          it,
+          x + w / 2,
+          cy,
+          size,
+          it === "=" || /^[-+×−]/.test(it) ? o.opColor || color : color,
+          a,
+          { upright: true, noRec: true },
+        );
       else {
         const c = it.color || color;
         txt(it.f[0], x + w / 2, cy - fs * 0.62, fs, c, a, { upright: true, noRec: true });
         txt(it.f[1], x + w / 2, cy + fs * 0.62, fs, c, a, { upright: true, noRec: true });
-        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = Math.max(3, size * 0.06); ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(x + size * 0.06, cy); ctx.lineTo(x + w - size * 0.06, cy); ctx.stroke(); ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = c;
+        ctx.lineWidth = Math.max(3, size * 0.06);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x + size * 0.06, cy);
+        ctx.lineTo(x + w - size * 0.06, cy);
+        ctx.stroke();
+        ctx.restore();
       }
       x += w + gap;
     });
-    rec(items.map((it) => (typeof it === "string" ? it : it.f.join("/"))).join(" "), (o.align === "left" ? cx + total / 2 : cx), cy, total, size * 2 * 0.9);
+    rec(
+      items.map((it) => (typeof it === "string" ? it : it.f.join("/"))).join(" "),
+      o.align === "left" ? cx + total / 2 : cx,
+      cy,
+      total,
+      size * 2 * 0.9,
+    );
     TB[TB.length - 1].ex = true;
     return total;
   }
   // ---- header (opening punch: big in frame 0, settles in 0.4 s, swells back at the end of the loop so the seam is closed)
   function drawHeader(t) {
-    const p = t < 1 ? 1 + 0.1 * (1 - backOut(t / 0.42, 2.2)) : 1 + 0.1 * ez((t - (DUR - 0.5)) / 0.5) * (t > DUR - 0.5 ? 1 : 0);
+    const p =
+      t < 1
+        ? 1 + 0.1 * (1 - backOut(t / 0.42, 2.2))
+        : 1 + 0.1 * ez((t - (DUR - 0.5)) / 0.5) * (t > DUR - 0.5 ? 1 : 0);
     const q = 1 + (p - 1) * 2;
-    const yT = opt.titleY || 122, yS = opt.subY || 196;
-    ctx.save(); ctx.translate(540, yT); ctx.scale(p, p); ctx.translate(-540, -yT);
-    txt(opt.title, 540, yT, opt.titleSize || 80, RED, 1, { bold: true, shadow: "rgba(255,0,68,.25)", scale: p });
+    const yT = opt.titleY || 122,
+      yS = opt.subY || 196;
+    ctx.save();
+    ctx.translate(540, yT);
+    ctx.scale(p, p);
+    ctx.translate(-540, -yT);
+    txt(opt.title, 540, yT, opt.titleSize || 80, RED, 1, {
+      bold: true,
+      shadow: "rgba(255,0,68,.25)",
+      scale: p,
+    });
     ctx.restore();
-    ctx.save(); ctx.translate(540, yS); ctx.scale(q, q); ctx.translate(-540, -yS);
+    ctx.save();
+    ctx.translate(540, yS);
+    ctx.scale(q, q);
+    ctx.translate(-540, -yS);
     txt(opt.sub, 540, yS, opt.subSize || 38, PURPLE, 1, { scale: q });
     ctx.restore();
   }
   function drawWash(t) {
-    const a = t < 1 ? 0.16 * (1 - ez(t / 0.45)) : 0.16 * ez((t - (DUR - 0.5)) / 0.5) * (t > DUR - 0.5 ? 1 : 0);
+    const a =
+      t < 1
+        ? 0.16 * (1 - ez(t / 0.45))
+        : 0.16 * ez((t - (DUR - 0.5)) / 0.5) * (t > DUR - 0.5 ? 1 : 0);
     if (a <= 0.001) return;
-    ctx.save(); ctx.globalAlpha = a * 6.25;
-    const g = ctx.createRadialGradient(540, 420, 0, 540, 420, 1100); g.addColorStop(0, "rgba(255,0,68,.16)"); g.addColorStop(0.55, "rgba(176,38,255,.10)"); g.addColorStop(1, "rgba(0,136,255,0)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920); ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = a * 6.25;
+    const g = ctx.createRadialGradient(540, 420, 0, 540, 420, 1100);
+    g.addColorStop(0, "rgba(255,0,68,.16)");
+    g.addColorStop(0.55, "rgba(176,38,255,.10)");
+    g.addColorStop(1, "rgba(0,136,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1080, 1920);
+    ctx.restore();
   }
   // ---- banner: stages [{ t0, l1, l2, c2, big }]; the outgoing text is gone before the incoming one appears
   function drawBanner(t) {
-    const B = opt.banner, S = opt.stages;
-    let i = 0; for (let k = 0; k < S.length; k++) if (t >= S[k].t0) i = k;
-    const cur = S[i], prev = i > 0 ? S[i - 1] : S[S.length - 1];
+    const B = opt.banner,
+      S = opt.stages;
+    let i = 0;
+    for (let k = 0; k < S.length; k++) if (t >= S[k].t0) i = k;
+    const cur = S[i],
+      prev = i > 0 ? S[i - 1] : S[S.length - 1];
     const u = i > 0 ? t - cur.t0 : t - cur.t0 + 1e9;
-    const cy = B.y + B.h / 2;
     const draw = (st, a, dy) => {
-      ctx.save(); ctx.translate(0, dy);
-      if (st.big) { txt(st.l1, 540, B.y + B.h * 0.31, 30, "rgba(20,33,61,.84)", a); txt(st.l2, 540, B.y + B.h * 0.71, st.size2 || 56, st.c2, a, { bold: true }); }
-      else { txt(st.l1, 540, B.y + B.h * 0.31, 30, "rgba(20,33,61,.84)", a); txt(st.l2, 540, B.y + B.h * 0.71, st.size2 || 42, st.c2, a); }
+      ctx.save();
+      ctx.translate(0, dy);
+      if (st.big) {
+        txt(st.l1, 540, B.y + B.h * 0.31, 30, "rgba(20,33,61,.84)", a);
+        txt(st.l2, 540, B.y + B.h * 0.71, st.size2 || 56, st.c2, a, { bold: true });
+      } else {
+        txt(st.l1, 540, B.y + B.h * 0.31, 30, "rgba(20,33,61,.84)", a);
+        txt(st.l2, 540, B.y + B.h * 0.71, st.size2 || 42, st.c2, a);
+      }
       ctx.restore();
     };
-    const dOut = clamp(u / 0.15), v = u - 0.15;
+    const dOut = clamp(u / 0.15),
+      v = u - 0.15;
     if (dOut < 1) draw(prev, 1 - dOut, -26 * ez(dOut));
     if (v > 0) draw(cur, ez(v / 0.25), 40 * (1 - backOut(v / 0.65, 1.9)));
   }
@@ -162,19 +323,66 @@ function CV(opt) {
   function run(content) {
     function draw(t) {
       TB.length = 0;
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, 1080, 1920);
-      drawHeader(t); content(t); drawBanner(t);
-      txt("@MAE.Academy", 540, opt.handleY || 1838, opt.handleSize || 30, `rgba(20,33,61,${opt.handleAlpha || 0.45})`, 1);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clearRect(0, 0, 1080, 1920);
+      drawHeader(t);
+      content(t);
+      drawBanner(t);
+      txt(
+        "@MAE.Academy",
+        540,
+        opt.handleY || 1838,
+        opt.handleSize || 30,
+        `rgba(20,33,61,${opt.handleAlpha || 0.45})`,
+        1,
+      );
       drawWash(t);
     }
-    window.__SCHED = { DUR }; window.__draw = draw;
-    window.__timelines = window.__timelines || {}; window.__timelines["main"] = tl;
-    window.addEventListener("hf-seek", (ev) => { cur = ev.detail.time; draw(cur); });
-    const fonts = ["italic 40px KaTeX_Main", "40px KaTeX_Main", "bold italic 40px KaTeX_Main", "bold 40px KaTeX_Main", "italic 40px KaTeX_Math"];
+    window.__SCHED = { DUR };
+    window.__draw = draw;
+    window.__timelines = window.__timelines || {};
+    window.__timelines["main"] = tl;
+    window.addEventListener("hf-seek", (ev) => {
+      cur = ev.detail.time;
+      draw(cur);
+    });
+    const fonts = [
+      "italic 40px KaTeX_Main",
+      "40px KaTeX_Main",
+      "bold italic 40px KaTeX_Main",
+      "bold 40px KaTeX_Main",
+      "italic 40px KaTeX_Math",
+    ];
     Promise.all(fonts.map((f) => document.fonts.load(f))).then(() => draw(cur));
     draw(0);
   }
-  return { RED, BLUE, PURPLE, INK, BT, DUR, TWO_PI, clamp, ez, seg, lerp, backOut, hexA, mix, txt, tw, rec, rrect, glow, dot, expr, ctx, tl, ft, run };
+  return {
+    RED,
+    BLUE,
+    PURPLE,
+    INK,
+    BT,
+    DUR,
+    TWO_PI,
+    clamp,
+    ez,
+    seg,
+    lerp,
+    backOut,
+    hexA,
+    mix,
+    txt,
+    tw,
+    rec,
+    rrect,
+    glow,
+    dot,
+    expr,
+    ctx,
+    tl,
+    ft,
+    run,
+  };
 }
 </script>
 <script type="module">
@@ -184,14 +392,29 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const { T, L, K, Q0, RODS, CARD, DUR } = window.__CFG;
-const V = CV({ title: "", sub: "", titleSize: 50, titleY: 290, banner: { x: 0, y: 1000, w: 1080, h: 10 }, stages: [{ t0: 0, l1: "", l2: "" }], handleY: 1481, handleAlpha: 0.5, handleSize: 32 });
+const V = CV({
+  title: "",
+  sub: "",
+  titleSize: 50,
+  titleY: 290,
+  banner: { x: 0, y: 1000, w: 1080, h: 10 },
+  stages: [{ t0: 0, l1: "", l2: "" }],
+  handleY: 1481,
+  handleAlpha: 0.5,
+  handleSize: 32,
+});
 const { RED, BLUE, PURPLE, clamp, ez, seg, lerp, backOut, rrect, ctx, rec } = V;
 const INK = "#14213D";
 const RAD = Math.PI / 180;
 
 // ---------------------------------------------------------------- renderer
 const DPR = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
-const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, alpha: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({
+  canvas: document.getElementById("gl"),
+  antialias: true,
+  alpha: true,
+  preserveDrawingBuffer: true,
+});
 renderer.setPixelRatio(DPR);
 renderer.setSize(1080, 1920, false);
 renderer.setClearColor(0x000000, 0);
@@ -199,7 +422,10 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.localClippingEnabled = true;
 const scene = new THREE.Scene();
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(
+  new RoomEnvironment(),
+  0.03,
+).texture;
 scene.environmentIntensity = 0.8;
 scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc6ff, 0.5));
 const key = new THREE.DirectionalLight(0xffffff, 1.7);
@@ -252,7 +478,8 @@ function surfaceGeometry() {
       }
   }
   const uv = [];
-  for (let n = 0; n < pos.length; n += 3) uv.push(pos[n] / (2 * L) + 0.5, pos[n + 2] / (2 * L) + 0.5);
+  for (let n = 0; n < pos.length; n += 3)
+    uv.push(pos[n] / (2 * L) + 0.5, pos[n + 2] / (2 * L) + 0.5);
   const g = new THREE.BufferGeometry();
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -296,8 +523,30 @@ const rimGeo = [];
 }
 function surfacePiece() {
   const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 100); // "no cut" = a plane far away
-  const mat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.26, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.1, iridescence: 0.25, iridescenceIOR: 1.3, envMapIntensity: 0.55, emissive: 0xffffff, emissiveMap: gridTex, emissiveIntensity: 0.2, side: THREE.DoubleSide, clippingPlanes: [plane], transparent: true });
-  const rimMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.14, metalness: 0.45, clearcoat: 1, clippingPlanes: [plane], transparent: true });
+  const mat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: 0.26,
+    metalness: 0.12,
+    clearcoat: 1,
+    clearcoatRoughness: 0.1,
+    iridescence: 0.25,
+    iridescenceIOR: 1.3,
+    envMapIntensity: 0.55,
+    emissive: 0xffffff,
+    emissiveMap: gridTex,
+    emissiveIntensity: 0.2,
+    side: THREE.DoubleSide,
+    clippingPlanes: [plane],
+    transparent: true,
+  });
+  const rimMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.14,
+    metalness: 0.45,
+    clearcoat: 1,
+    clippingPlanes: [plane],
+    transparent: true,
+  });
   const group = new THREE.Group();
   group.add(new THREE.Mesh(surfGeo, mat), ...rimGeo.map((g) => new THREE.Mesh(g, rimMat)));
   scene.add(group);
@@ -326,7 +575,15 @@ function setAlpha(piece, a) {
   g.fillRect(0, 0, 256, 256);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 8.5), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.5, 8.5),
+    new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
   m.rotation.x = -Math.PI / 2;
   m.position.y = -2.7;
   m.renderOrder = -1;
@@ -336,8 +593,21 @@ function setAlpha(piece, a) {
 // ---------------------------------------------------------------- the cutting plane (a glass blade with a lit frame)
 function makeBlade(w, h) {
   const g = new THREE.Group();
-  const sheet = new THREE.MeshBasicMaterial({ color: "#59a8ff", transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
-  const edge = new THREE.MeshBasicMaterial({ color: "#2f95ff", transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
+  const sheet = new THREE.MeshBasicMaterial({
+    color: "#59a8ff",
+    transparent: true,
+    opacity: 0.1,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const edge = new THREE.MeshBasicMaterial({
+    color: "#2f95ff",
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+    toneMapped: false,
+  });
   g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), sheet));
   const C = [
     [-w / 2, -h / 2],
@@ -345,7 +615,13 @@ function makeBlade(w, h) {
     [w / 2, h / 2],
     [-w / 2, h / 2],
   ].map(([x, y]) => new THREE.Vector3(x, y, 0));
-  for (let i = 0; i < 4; i++) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(C[i], C[(i + 1) % 4]), 1, 0.018, 8, false), edge));
+  for (let i = 0; i < 4; i++)
+    g.add(
+      new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.LineCurve3(C[i], C[(i + 1) % 4]), 1, 0.018, 8, false),
+        edge,
+      ),
+    );
   g.userData = { sheet, edge };
   scene.add(g);
   return g;
@@ -368,7 +644,9 @@ const colourOfQ = (q) => (Math.abs(q) < 0.02 ? PURPLE : q > 0 ? RED : BLUE);
 function cutQ(q, reach, n = 90) {
   if (Math.abs(q) < 1e-4) {
     const r = reach === null ? L / 2 : reach;
-    return [1, -1].map((s) => Array.from({ length: n + 1 }, (_, i) => [-r + (2 * r * i) / n, s * (-r + (2 * r * i) / n)]));
+    return [1, -1].map((s) =>
+      Array.from({ length: n + 1 }, (_, i) => [-r + (2 * r * i) / n, s * (-r + (2 * r * i) / n)]),
+    );
   }
   const a = Math.sqrt(Math.abs(q));
   const minorMax = reach === null ? zMax(q) : Math.sqrt(Math.max(0, reach * reach - Math.abs(q)));
@@ -392,7 +670,15 @@ const paraDn3 = Array.from({ length: 121 }, (_, i) => {
 });
 const lines3 = (q) => cutQ(q, null).map((pl) => pl.map(([x, z]) => new THREE.Vector3(x, K * q, z)));
 function makeTube(radius, opacity) {
-  const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, toneMapped: false }));
+  const m = new THREE.Mesh(
+    new THREE.BufferGeometry(),
+    new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
   m.userData.base = opacity;
   m.renderOrder = 3;
   scene.add(m);
@@ -404,8 +690,10 @@ function makeHalo(opacity) {
     transparent: true,
     depthWrite: false,
     uniforms: { color: { value: new THREE.Color() }, alpha: { value: opacity } },
-    vertexShader: "varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }",
-    fragmentShader: "uniform vec3 color; uniform float alpha; varying vec3 n; varying vec3 v; void main(){ float f = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(color, alpha * f * f * f); \n#include <colorspace_fragment>\n }",
+    vertexShader:
+      "varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }",
+    fragmentShader:
+      "uniform vec3 color; uniform float alpha; varying vec3 n; varying vec3 v; void main(){ float f = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(color, alpha * f * f * f); \n#include <colorspace_fragment>\n }",
   });
   const m = new THREE.Mesh(new THREE.BufferGeometry(), material);
   m.userData.base = opacity;
@@ -418,7 +706,10 @@ const tubes = [0, 1].map(() => [makeTube(0.055, 1), makeHalo(0.55)]);
 const capGeo = new THREE.SphereGeometry(0.056, 16, 12);
 const caps = [0, 1].map(() =>
   [0, 1].map(() => {
-    const m = new THREE.Mesh(capGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
+    const m = new THREE.Mesh(
+      capGeo,
+      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }),
+    );
     m.renderOrder = 3;
     scene.add(m);
     return m;
@@ -455,18 +746,44 @@ function setCurves(curves, colour, alpha, halo = 1) {
   });
 }
 // shockwave at the exact-middle cut
-const shock = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 96), new THREE.MeshBasicMaterial({ color: PURPLE, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+const shock = new THREE.Mesh(
+  new THREE.RingGeometry(0.94, 1, 96),
+  new THREE.MeshBasicMaterial({
+    color: PURPLE,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  }),
+);
 shock.rotation.x = -Math.PI / 2;
 scene.add(shock);
 
 // ---------------------------------------------------------------- straight rods (the two rulings)
 const rodGeo = new THREE.CylinderGeometry(1, 1, 1, 14);
-const rodMat = (hex) => new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.18, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.3, transparent: true });
+const rodMat = (hex) =>
+  new THREE.MeshPhysicalMaterial({
+    color: hex,
+    roughness: 0.18,
+    metalness: 0.3,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 1.3,
+    transparent: true,
+  });
 const RULER = 8; // index (fam 0) of the stick that flies in first
-const order = RODS.map((r, i) => i).sort((a, b) => Math.abs(Math.abs(RODS[a].c) - 0) - Math.abs(Math.abs(RODS[b].c) - 0) || RODS[a].fam - RODS[b].fam || RODS[a].c - RODS[b].c);
+const order = RODS.map((r, i) => i).sort(
+  (a, b) =>
+    Math.abs(Math.abs(RODS[a].c) - 0) - Math.abs(Math.abs(RODS[b].c) - 0) ||
+    RODS[a].fam - RODS[b].fam ||
+    RODS[a].c - RODS[b].c,
+);
 const rank = new Array(RODS.length);
 order.forEach((i, k) => (rank[i] = k));
-const rodStart = (i) => T.rodsStart + (rank[i] / (RODS.length - 1)) * (T.rodsEnd - T.rodsStart - 0.45) + 0.04 * Math.sin(12.9898 * (i + 1));
+const rodStart = (i) =>
+  T.rodsStart +
+  (rank[i] / (RODS.length - 1)) * (T.rodsEnd - T.rodsStart - 0.45) +
+  0.04 * Math.sin(12.9898 * (i + 1));
 const rodP = (i, t) => (i === RULER ? clamp((t - T.ruler) / 0.8) : clamp((t - rodStart(i)) / 0.42));
 const UP = new THREE.Vector3(0, 1, 0);
 const rodMeshes = RODS.map((r) => {
@@ -475,7 +792,11 @@ const rodMeshes = RODS.map((r) => {
   const mesh = new THREE.Mesh(rodGeo, rodMat(r.fam === 0 ? RED : BLUE));
   const d = B.clone().sub(A),
     len = d.length();
-  mesh.userData = { mid: A.add(B).multiplyScalar(0.5), q: new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), len };
+  mesh.userData = {
+    mid: A.add(B).multiplyScalar(0.5),
+    q: new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()),
+    len,
+  };
   scene.add(mesh);
   return mesh;
 });
@@ -495,7 +816,12 @@ function setRods(t, alpha) {
         fall = 1 - f;
       m.position.y += 3.0 * fall * fall;
       m.position.z += 2.2 * fall;
-      m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0.35, 0.9, 0.25).normalize(), 1.5 * fall));
+      m.quaternion.premultiply(
+        new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(0.35, 0.9, 0.25).normalize(),
+          1.5 * fall,
+        ),
+      );
       const settle = seg(t, T.rodsStart + 0.2, T.rodsStart + 0.9);
       radius = lerp(0.085, 0.034, settle);
       m.material.color.set(PURPLE).lerp(new THREE.Color(RED), settle);
@@ -547,14 +873,26 @@ function path(t, k) {
     u = clamp((t - KEYS[i][0]) / h),
     u2 = u * u,
     u3 = u2 * u;
-  return (2 * u3 - 3 * u2 + 1) * KEYS[i][k] + (u3 - 2 * u2 + u) * h * tangent(i) + (-2 * u3 + 3 * u2) * KEYS[i + 1][k] + (u3 - u2) * h * tangent(i + 1);
+  return (
+    (2 * u3 - 3 * u2 + 1) * KEYS[i][k] +
+    (u3 - 2 * u2 + u) * h * tangent(i) +
+    (-2 * u3 + 3 * u2) * KEYS[i + 1][k] +
+    (u3 - u2) * h * tangent(i + 1)
+  );
 }
 function applyCam(t) {
   const az = path(t, 1) * RAD,
     el = path(t, 2) * RAD,
     D = 1.09 * path(t, 3); // margin: the lifted corners stay clear of the headline
-  const shake = t >= T.snap && t < T.snap + 0.5 ? Math.exp(-(t - T.snap) / 0.09) * Math.sin(75 * (t - T.snap)) * 0.11 : 0;
-  cam.position.set(D * Math.sin(az) * Math.cos(el), D * Math.sin(el) + shake, D * Math.cos(az) * Math.cos(el));
+  const shake =
+    t >= T.snap && t < T.snap + 0.5
+      ? Math.exp(-(t - T.snap) / 0.09) * Math.sin(75 * (t - T.snap)) * 0.11
+      : 0;
+  cam.position.set(
+    D * Math.sin(az) * Math.cos(el),
+    D * Math.sin(el) + shake,
+    D * Math.cos(az) * Math.cos(el),
+  );
   cam.lookAt(0, shake, 0);
   cam.updateMatrixWorld();
 }
@@ -600,11 +938,18 @@ function world(t) {
     let d = 0;
     if (t >= T.blade) d = LIFT * backOut((t - T.lift) / 0.6, 1.4) * (t >= T.lift ? 1 : 0);
     else if (t < T.snap) d = LIFT;
-    else if (t < T.belowCut) d = (LIFT + 0.55 * backOut((t - T.snap) / 0.55, 2.2)) * (1 - seg(t, T.below - 0.3, T.below));
+    else if (t < T.belowCut)
+      d = (LIFT + 0.55 * backOut((t - T.snap) / 0.55, 2.2)) * (1 - seg(t, T.below - 0.3, T.below));
     else d = -LIFT * backOut((t - T.belowCut) / 0.55, 1.6) * (1 - seg(t, T.up - 0.3, T.up));
     const above = t < T.belowCut || t >= T.blade; // which side leaves: above the plane, or (below the middle) the part under it
-    cutPair(new THREE.Vector3(0, above ? -1 : 1, 0), above ? h : -h, new THREE.Vector3(0, d, 0), 0.36);
-    const slide = t >= T.blade ? seg(t, T.blade, T.blade + 0.65) : 1 - seg(t, T.up - 0.35, T.up - 0.05);
+    cutPair(
+      new THREE.Vector3(0, above ? -1 : 1, 0),
+      above ? h : -h,
+      new THREE.Vector3(0, d, 0),
+      0.36,
+    );
+    const slide =
+      t >= T.blade ? seg(t, T.blade, T.blade + 0.65) : 1 - seg(t, T.up - 0.35, T.up - 0.05);
     bladeH.position.set(t >= T.blade ? -9 * (1 - slide) : 0, h, 0);
     bH = slide;
     curves = lines3(Math.abs(q) < 1e-4 ? 0 : q);
@@ -672,8 +1017,20 @@ const TITLES = [
   { a: T.snap + 0.02, b: T.below - 0.05, l1: "Dead center:", l2: "two straight lines", c: PURPLE },
   { a: T.below + 0.12, b: T.up - 0.15, l1: "Below it, the curves", l2: "turn by 90°", c: BLUE },
   { a: T.up + 0.05, b: T.turn - 0.1, l1: "Slice it upright:", l2: "a parabola", c: RED },
-  { a: T.turn + 0.1, b: T.ruled - 0.1, l1: "Turn the blade:", l2: "it bends the other way", c: BLUE },
-  { a: T.ruled + 0.1, b: T.blade - 0.1, l1: "This curved shape is", l2: "made of straight lines", c: PURPLE },
+  {
+    a: T.turn + 0.1,
+    b: T.ruled - 0.1,
+    l1: "Turn the blade:",
+    l2: "it bends the other way",
+    c: BLUE,
+  },
+  {
+    a: T.ruled + 0.1,
+    b: T.blade - 0.1,
+    l1: "This curved shape is",
+    l2: "made of straight lines",
+    c: PURPLE,
+  },
   { a: T.blade + 0.15, b: DUR + 2, l1: "What shape is hiding", l2: "in the exact middle?", c: RED },
 ];
 function drawTitles(t) {
@@ -749,7 +1106,10 @@ function equation(s, x, y, size, colour, a) {
     if (s[i] === "^") parts.push({ ch: s[++i], sup: true });
     else parts.push({ ch: s[i], sup: false });
   }
-  const font = (p) => (/[xyzh]/.test(p.ch) ? `italic ${size}px KaTeX_Math` : `${p.sup ? size * 0.66 : size}px KaTeX_Main`);
+  const font = (p) =>
+    /[xyzh]/.test(p.ch)
+      ? `italic ${size}px KaTeX_Math`
+      : `${p.sup ? size * 0.66 : size}px KaTeX_Main`;
   ctx.save();
   let w = 0;
   for (const p of parts) {
@@ -778,7 +1138,8 @@ function cardText(a, name, colour, eq, note, noteIsEq) {
   else label(note, TX, CY + 100, 46, "rgba(20,33,61,.82)", a, 600, TW);
 }
 // crossfade helper: visible from a to b, the old text gone before the new one arrives
-const vis = (t, a, b) => (a <= 0 ? 1 : seg(t, a + 0.02, a + 0.3)) * (b >= DUR ? 1 : 1 - seg(t, b - 0.14, b));
+const vis = (t, a, b) =>
+  (a <= 0 ? 1 : seg(t, a + 0.02, a + 0.3)) * (b >= DUR ? 1 : 1 - seg(t, b - 0.14, b));
 function drawHorizontalCard(t, a) {
   const q = qOf(t);
   plotClip(() => {
@@ -799,12 +1160,18 @@ function drawHorizontalCard(t, a) {
     // below the middle: the first pair stays as a ghost, so the quarter turn is visible
     const ghost = t > T.belowCut && t < T.up ? seg(t, T.belowCut + 0.1, T.belowCut + 0.5) : 0;
     if (ghost > 0) for (const pl of cutQ(Q0, 3.3)) stroke(pl.map(topPx), RED, 5, 0.3 * ghost * a);
-    for (const pl of cutQ(Math.abs(q) < 1e-4 ? 0 : q, 3.3)) stroke(pl.map(topPx), colourOfQ(q), 8, a, 14);
+    for (const pl of cutQ(Math.abs(q) < 1e-4 ? 0 : q, 3.3))
+      stroke(pl.map(topPx), colourOfQ(q), 8, a, 14);
   });
 }
 function drawCard(t) {
   // plots
-  const hor = t < T.up ? 1 - seg(t, T.upCut - 0.2, T.upCut) : t >= T.blade ? seg(t, T.blade, T.blade + 0.3) : 0;
+  const hor =
+    t < T.up
+      ? 1 - seg(t, T.upCut - 0.2, T.upCut)
+      : t >= T.blade
+        ? seg(t, T.blade, T.blade + 0.3)
+        : 0;
   if (hor > 0.003) drawHorizontalCard(t, hor);
   const pu = seg(t, T.upCut + 0.85, T.upCut + 1.05) * (1 - seg(t, T.turn, T.turn + 0.2));
   if (t >= T.upCut - 0.1 && t < T.turn + 0.3) {
@@ -814,7 +1181,8 @@ function drawCard(t) {
       stroke(SAMPLES.map(upPx), RED, 8, pu, 14);
     });
   }
-  const pd = seg(t, T.turnCut + 0.85, T.turnCut + 1.05) * (1 - seg(t, T.ruled - 0.1, T.ruled + 0.1));
+  const pd =
+    seg(t, T.turnCut + 0.85, T.turnCut + 1.05) * (1 - seg(t, T.ruled - 0.1, T.ruled + 0.1));
   if (t >= T.turn + 0.15 && t < T.ruled + 0.2) {
     const a0 = seg(t, T.turn + 0.2, T.turn + 0.45) * (1 - seg(t, T.ruled - 0.1, T.ruled + 0.1));
     plotClip(() => {
@@ -848,7 +1216,13 @@ function drawCard(t) {
   cardText(vis(t, tFlip, T.up + 0.1), "hyperbola", BLUE, "x^2 − y^2 = −h", "turned by 90°");
   cardText(vis(t, T.up + 0.15, T.turn), "parabola", RED, "z = x^2", "cut along y = 0");
   cardText(vis(t, T.turn + 0.2, T.ruled), "parabola", BLUE, "z = −y^2", "cut along x = 0");
-  cardText(vis(t, T.ruled + 0.15, T.blade), "all straight", PURPLE, "z = (x−y)(x+y)", "doubly ruled");
+  cardText(
+    vis(t, T.ruled + 0.15, T.blade),
+    "all straight",
+    PURPLE,
+    "z = (x−y)(x+y)",
+    "doubly ruled",
+  );
   cardText(vis(t, T.blade + 0.1, DUR + 1), "hyperbola", RED, "x^2 − y^2 = h", "not two parabolas");
 }
 
@@ -867,14 +1241,20 @@ function drawFlights(t) {
     const f = ez(clamp(u)),
       a = u < 1 ? seg(u, 0, 0.12) : 1 - (u - 1) / 0.25;
     let pairs;
-    if (F.kind === "q") pairs = cutQ(F.q, null).map((pl) => pl.map(([x, z]) => [project(new THREE.Vector3(x, K * F.q, z)), topPx([x, z])]));
+    if (F.kind === "q")
+      pairs = cutQ(F.q, null).map((pl) =>
+        pl.map(([x, z]) => [project(new THREE.Vector3(x, K * F.q, z)), topPx([x, z])]),
+      );
     else {
       const three = F.kind === "up" ? paraUp3 : paraDn3,
         flat = F.kind === "up" ? upPx : dnPx;
       pairs = [three.map((p, i) => [project(p), flat(-L + (2 * L * i) / 120)])];
     }
     for (const pl of pairs) {
-      const pts = pl.map(([s, d]) => [lerp(s[0], d[0], f), lerp(s[1], d[1], f) - 90 * Math.sin(Math.PI * f)]);
+      const pts = pl.map(([s, d]) => [
+        lerp(s[0], d[0], f),
+        lerp(s[1], d[1], f) - 90 * Math.sin(Math.PI * f),
+      ]);
       stroke(pts, "rgba(255,255,255,.9)", 17, 0.75 * a);
       stroke(pts, F.colour, 9, a, 22);
     }
@@ -904,6 +1284,8 @@ V.run((t) => {
   drawCard(t);
   drawFlights(t);
 });
-document.fonts.ready.then(() => window.dispatchEvent(new CustomEvent("hf-seek", { detail: { time: window.__lastSeek || 0 } })));
+document.fonts.ready.then(() =>
+  window.dispatchEvent(new CustomEvent("hf-seek", { detail: { time: window.__lastSeek || 0 } })),
+);
 window.addEventListener("hf-seek", (e) => (window.__lastSeek = e.detail.time));
 </script></body></html>
