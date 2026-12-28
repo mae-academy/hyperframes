@@ -1,17 +1,31 @@
-// usage: node check_loop.cjs <reel dir>   generic checks on dist/index.html: loop seam (t=0 vs t=18), motion in the first 0.5 s (>1.0 at 8 fps, 152x270 gray), stillest 0.5 s, text boxes inside the frame
+// usage: node check_loop.cjs <reel dir> [--http]   (--http for three.js reels: ES modules do not load over file://)
+// generic checks on dist/index.html: loop seam (t=0 vs t=18), motion in the first 0.5 s (>1.0 at 8 fps, 152x270 gray), stillest 0.5 s, text boxes inside the frame
 const { chromium } = require("playwright");
 const path = require("path");
 const fs = require("fs");
+const { spawn } = require("child_process");
 (async () => {
   const dir = path.resolve(process.argv[2]);
   const DUR = JSON.parse(fs.readFileSync(dir + "/assets/sched.json")).dur;
+  let srv = null,
+    url = "file://" + dir + "/dist/index.html";
+  if (process.argv.includes("--http")) {
+    const port = 8600 + Math.floor(Math.random() * 90);
+    srv = spawn(
+      "/opt/node22/lib/node_modules/http-server/bin/http-server",
+      [dir + "/dist", "-p", String(port), "-s"],
+      { stdio: "ignore" },
+    );
+    await new Promise((r) => setTimeout(r, 1200));
+    url = `http://localhost:${port}/index.html`;
+  }
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   const errs = [];
   p.on("pageerror", (e) => errs.push(String(e)));
-  await p.goto("file://" + dir + "/dist/index.html");
+  await p.goto(url);
   await p.evaluate(() => document.fonts.ready);
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(srv ? 2500 : 700);
   const seek = (t) =>
     p.evaluate((t) => {
       window.__timelines.main.seek(t, false);
@@ -96,5 +110,6 @@ const fs = require("fs");
   }
   console.log(fails.length ? "CHECK FAILED: " + fails.join("; ") : "CHECK PASSED");
   await b.close();
+  if (srv) srv.kill();
   process.exit(fails.length ? 1 : 0);
 })();
