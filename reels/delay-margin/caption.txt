@@ -1,0 +1,9 @@
+Same gain, same plant, same magnitude plot. Only the delay changes.
+
+L(s) = 10·e^(−sTd)/s with unity feedback: the crossover stays at ωc = 10 rad/s, but the delay removes ωc·Td radians of phase.
+PM = 90° − 57.3 × ωc·Td → 0 ms: 90° | 100 ms: 33° | 200 ms: −25° (unstable).
+The limit for this loop: Td = π/(2K) = 157 ms.
+
+Send it to the teammate who keeps blaming the gain.
+
+#ControlSystems #PID #Mechatronics #Robotics #Engineering
