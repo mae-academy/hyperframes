@@ -1,0 +1,22 @@
+{
+  "dur": 22,
+  "T": {
+    "snap": 4.6,
+    "below": 7.45,
+    "belowCut": 8.4,
+    "up": 10.8,
+    "upCut": 11.35,
+    "turn": 13.1,
+    "turnCut": 13.7,
+    "ruled": 15.1,
+    "ruler": 15.55,
+    "rodsStart": 16.45,
+    "rodsEnd": 18,
+    "bare": 18.3,
+    "fuse": 19.5,
+    "blade": 20.25,
+    "lift": 20.85,
+    "land": 21.6
+  },
+  "rodOrder": 26
+}

@@ -1,0 +1,6 @@
+out/
+snapshots/
+assets/fonts/
+assets/sfx.wav
+__pycache__/
+assets/three/

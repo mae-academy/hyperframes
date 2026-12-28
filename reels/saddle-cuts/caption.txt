@@ -1,0 +1,15 @@
+What shape is hiding in the exact middle of a saddle? Two perfectly straight lines.
+
+The surface is z = x² − y². Slice it and watch the 2D shape change:
+• above the middle (z = h > 0): a hyperbola, x² − y² = h. It looks like two facing parabolas, but it isn't.
+• exactly at z = 0: two straight lines, y = ±x
+• below the middle (z = −h): the hyperbola again, turned by 90°
+• upright along y = 0: a parabola that opens up, z = x²
+• upright along x = 0: a parabola that opens down, z = −y²
+And the whole curved surface is built from two families of straight lines (it is "doubly ruled"), because z = (x − y)(x + y).
+
+Where have you seen this shape in real life? 👇
+
+Piano: Salamander Grand Piano by Alexander Holm (CC BY 3.0), arranged and mixed by MAE Academy.
+
+#MAEAcademy #engineering #math #calculus #geometry #3d
