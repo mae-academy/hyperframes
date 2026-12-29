@@ -36,7 +36,12 @@ Short-period approximation, illustrative large jet on approach (V = 70 m/s, Za =
 elevator step -10 deg. Dip -17 cm at 0.97 s, back to start altitude at 1.42 s. These are not data for a specific aircraft.
 Altitude change in 3D is exaggerated x40 relative to the aircraft's own scale (A320-sized, 12 units = 37.6 m; stated on screen).
 The first set of stills said "x9", which was wrong (that was scene units per metre). Pitch and elevator angles are true.
-Run `node verify.mjs`, then `node stills.mjs` (writes `out/still_*.jpg`; approved copies live in `stills/`).
+Run `node verify.mjs`, then `node stills.mjs` (writes `out/still_*.jpg`; copies sent for review live in `stills/`).
+`node stills.mjs preview` writes `out/preview.mp4`: the whole 14 s as a silent 540x960 draft (not the final render, not yet a
+HyperFrames composition, so `hyperframes lint` / `check` have not been run on it).
+
+In the animation the path starts to curve up at 0.53 s (Z_alpha*alpha = -Z_delta*delta), reaches the bottom of the dip at
+0.97 s and is back at the start altitude at 1.42 s. The video plays these in slow motion with one rewind at 3.0-3.8 s.
 
 ## Look
 

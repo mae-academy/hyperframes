@@ -1,13 +1,14 @@
-// Three still frames of the RHP-zero reel (hook, mechanism, payoff). Data comes from physics.mjs via window.__DATA.
+// RHP-zero reel: window.__still(k) draws the three approved stills, window.__seek(v) the 14 s animation (pure function of v).
+// Data comes from physics.mjs via window.__DATA.
 import * as THREE from "./three.module.min.js";
 import { UNITS_PER_METRE, buildAircraft } from "./aircraft.js";
 import { buildEnvironment } from "./environment.js";
 
 const W = 1080,
   H = 1920;
-const { samples, zp, zm, delta, dip, tDip } = window.__DATA;
+const { samples, zp, zm, delta, dip, tDip, P } = window.__DATA;
 const C = { red: "#FF0044", blue: "#0088FF", purple: "#B026FF", white: "#FFFFFF", dim: "#B4BAD0" };
-const at = (t) => samples[Math.min(samples.length - 1, Math.round(t * 100))]; // 100 Hz table
+const at = (t) => samples[Math.max(0, Math.min(samples.length - 1, Math.round(t * 100)))]; // 100 Hz table, t<0 = level flight
 const EXAGGERATION = 40; // altitude change relative to the aircraft's own scale (printed on screen)
 const VS = EXAGGERATION * UNITS_PER_METRE; // scene units per metre of altitude change
 const HS = 13; // scene units per second along the path
@@ -131,8 +132,9 @@ function text(run, x, y, size, color, align = "center") {
   ctx.fillStyle = color;
   ctx.shadowColor = "rgba(0,0,0,0.85)";
   ctx.shadowBlur = 18 * dpr;
-  parts.forEach(([s, st], i) => {
+  parts.forEach(([s, st, c], i) => {
     ctx.font = font(st === "sub" ? size * 0.68 : size, st === "sub" ? "i" : st);
+    ctx.fillStyle = c || color;
     ctx.fillText(s, px, y + (st === "sub" ? size * 0.22 : 0));
     px += w[i];
   });
@@ -271,6 +273,11 @@ function payoff() {
   text([["right-half-plane zero.", "b"]], 480, 435, 74, C.white);
   text("Can a controller remove it?", 480, 935, 58, "#D08CFF");
 
+  plots(1.8, 1);
+}
+
+// h(t) traced up to sHi, and the s-plane (zeros pop in with `z` from 0 to 1)
+function plots(sHi, z) {
   panel(60, 990, 500, 465);
   const X = (s) => 100 + (430 * s) / 1.8,
     hMax = at(1.8).h,
@@ -292,8 +299,8 @@ function payoff() {
     ctx.stroke();
   };
   const back = samples.findIndex((s, i) => i > 50 && s.h >= 0) / 100;
-  curve(0, back, C.red);
-  curve(back, 1.8, C.blue);
+  if (sHi > 0) curve(0, Math.min(back, sHi), C.red);
+  if (sHi > back) curve(back, sHi, C.blue);
   text(
     [
       ["h", "i"],
@@ -307,7 +314,7 @@ function payoff() {
     C.white,
     "left",
   );
-  text(`−${Math.round(-dip * 100)} cm`, X(tDip), 1418, 46, C.red);
+  if (sHi >= tDip) text(`−${Math.round(-dip * 100)} cm`, X(tDip), 1418, 46, C.red);
 
   panel(590, 990, 310, 465);
   ctx.fillStyle = "rgba(255,0,68,0.18)";
@@ -322,13 +329,14 @@ function payoff() {
   ctx.stroke();
   const SX = (s) => 745 + s * 38;
   ctx.lineWidth = 7;
-  for (const [z, color] of [
+  if (z <= 0) return;
+  for (const [root, color] of [
     [zp, C.red],
     [zm, C.blue],
   ]) {
     ctx.strokeStyle = color;
     ctx.beginPath();
-    ctx.arc(SX(z), 1240, 17, 0, 2 * Math.PI);
+    ctx.arc(SX(root), 1240, 17 * (1 + 0.8 * (1 - z)), 0, 2 * Math.PI);
     ctx.stroke();
   }
   text(
@@ -344,6 +352,263 @@ function payoff() {
   );
   text(`+${zp.toFixed(2)}`, SX(zp), 1302, 46, C.red);
 }
+
+// ---------- the 14 s timeline
+const smooth = (x) => {
+  const u = Math.min(1, Math.max(0, x));
+  return u * u * (3 - 2 * u);
+};
+const lerp = (a, b, u) => a + (b - a) * u;
+// visibility window [from, to) with 0.2 s fades
+const vis = (v, from, to) => smooth((v - from) / 0.2) * smooth((to - v) / 0.2);
+function keyed(v, keys) {
+  let i = 0;
+  while (i < keys.length - 2 && v >= keys[i + 1][0]) i++;
+  const [v0, a] = keys[i],
+    [v1, b] = keys[i + 1];
+  return [a, b, Math.min(1, Math.max(0, (v - v0) / (v1 - v0)))];
+}
+// video time -> simulation time (end slope = start slope, so the loop has no jerk)
+const SIM = [
+  [0, 0.5],
+  [2.0, 0.97], // bottom of the dip
+  [3.0, 1.2],
+  [3.8, 0], // rewind to the command instant
+  [4.1, 0],
+  [6.8, 0.25],
+  [7.2, 0.3],
+  [8.3, 0.53], // Z_alpha*alpha = -Z_delta*delta
+  [9.0, 0.97],
+  [9.9, 1.42], // back at the start altitude
+  [10.4, 1.6],
+  [12.6, 1.6],
+  [13.3, 0.335],
+  [14, 0.5],
+];
+const simTime = (v) => {
+  const [a, b, u] = keyed(v, SIM);
+  return lerp(a, b, u);
+};
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const CAM = {
+  hook: () => {
+    const target = plane.position.clone().add(V(-0.35, 0.35, 0));
+    const el = THREE.MathUtils.radToDeg(Math.asin(-target.y / 43));
+    return { target, az: 48, el, d: 43, px: 484, py: 930 };
+  },
+  tail: () => ({
+    target: plane.localToWorld(V(-4.9, 0.3, 0)),
+    az: -38,
+    el: 17,
+    d: 26,
+    px: 390,
+    py: 850,
+  }),
+  proof: () => ({
+    target: plane.position.clone().add(V(-0.5, 0.6, 0)),
+    az: 14,
+    el: 6,
+    d: 52,
+    px: 480,
+    py: 900,
+  }),
+  payoffA: () => ({ target: V(-2.5, 0.4, 0), az: 15, el: 4, d: 114, px: 408, py: 745 }),
+  payoffB: () => ({ target: V(-2.5, 0.4, 0), az: 6, el: 4, d: 110, px: 408, py: 745 }),
+};
+const SHOTS = [
+  [0, "hook"],
+  [2.8, "hook"],
+  [3.9, "tail"],
+  [6.7, "tail"],
+  [7.4, "proof"],
+  [9.7, "proof"],
+  [10.5, "payoffA"],
+  [12.5, "payoffB"],
+  [13.4, "hook"],
+  [14, "hook"],
+];
+function camera(v) {
+  const [ka, kb, u] = keyed(v, SHOTS),
+    a = CAM[ka](),
+    b = CAM[kb](),
+    s = smooth(u),
+    m = (k) => lerp(a[k], b[k], s);
+  shoot(a.target.lerp(b.target, s), m("az"), m("el"), m("d"), m("px"), m("py"));
+}
+function arrow(from, dir, len, r, color) {
+  if (len < 0.15) return;
+  const head = Math.min(r * 6, len * 0.6);
+  for (const [k, mat] of [
+    [1, new THREE.MeshBasicMaterial({ color, toneMapped: false })],
+    [1.9, glowMat(color, 0.14)],
+  ]) {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * k, r * k, len - head, 24), mat);
+    shaft.position.copy(from).y += (dir * (len - head)) / 2;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 3 * (k > 1 ? 1.25 : 1), head, 32), mat);
+    if (dir < 0) tip.rotation.x = Math.PI;
+    tip.position.copy(from).y += dir * (len - head / 2);
+    extras.add(shaft, tip);
+  }
+}
+const alpha = (a, draw) => {
+  if (a <= 0.001) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  draw();
+  ctx.restore();
+};
+const title = (a, b, size = 74) => {
+  text([[a, "b"]], 480, 345, size, C.white);
+  if (b) text([[b, "b"]], 480, 440, size, C.white);
+};
+const dotOver = (x, y, color) => {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, 5.5, 0, 2 * Math.PI);
+  ctx.fill();
+};
+const heightNote = (y) => text(`flight-path height ×${EXAGGERATION}`, 480, y, 40, C.dim);
+
+function hookOverlay(t) {
+  text([["Pull up. It drops first.", "b"]], 480, 370, 76, C.white);
+  const h = at(t).h;
+  const [cx, cy] = project(plane.position);
+  const [, ry] = project(V(plane.position.x, 0, 0));
+  dimension(cx, ry, cy);
+  const label = "\u2212" + Math.max(0, Math.round(-h * 100)) + " cm";
+  ctx.font = font(72, "");
+  const wide = ctx.measureText(label).width;
+  panel(cx - 44 - wide, ry - 104, wide + 36, 96); // dark chip: red text on the pink sky is unreadable
+  text(label, cx - 26, ry - 54, 72, C.red, "right");
+  const [, yRef] = project(V(pos(t).x + 4, 0, 0));
+  text("start altitude", 905, yRef - 46, 46, C.white, "right");
+  heightNote(1290);
+}
+
+function tailOverlay() {
+  title("To point up,", "the tail pushes down.");
+  const [ex, ey] = project(plane.localToWorld(V(-5.55, 0.42, 1.7)));
+  ctx.strokeStyle = C.red;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(170, ey + 154);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+  text("elevator up 10°", 70, ey + 190, 46, C.red, "left");
+  panel(60, 1225, 840, 230);
+  text("first instant: total lift drops", 480, 1282, 46, C.dim);
+  const left = text(
+    [
+      ["γ", "i"],
+      [" = ", ""],
+      ["Z", "i"],
+      ["δ", "sub"],
+      ["δ", "i"],
+      [" < 0", ""],
+    ],
+    480,
+    1385,
+    76,
+    C.red,
+  );
+  dotOver(left + 24, 1346, C.red);
+}
+
+function proofOverlay(t) {
+  title("Nose rises.", "Then the wing wins.");
+  const wing = P.Za * at(t).alpha,
+    tail = P.Zd * delta, // < 0
+    up = wing + tail > 0;
+  panel(60, 1215, 840, 232);
+  const left = text(
+    [
+      ["γ", "i"],
+      [" = ", ""],
+      ["Z", "i", C.blue],
+      ["α", "sub", C.blue],
+      ["α", "i", C.blue],
+      [" + ", ""],
+      ["Z", "i", C.red],
+      ["δ", "sub", C.red],
+      ["δ", "i", C.red],
+    ],
+    480,
+    1268,
+    62,
+    C.white,
+  );
+  dotOver(left + 20, 1236, C.white);
+  const K = 300 / (P.Za * at(1.42).alpha); // px per rad/s, same scale for both bars
+  ctx.fillStyle = C.red;
+  ctx.fillRect(480 + tail * K, 1325, -tail * K, 34);
+  ctx.fillStyle = C.blue;
+  ctx.fillRect(480, 1325, wing * K, 34);
+  ctx.fillStyle = C.white;
+  ctx.fillRect(478, 1315, 4, 54);
+  text("tail", 480 + tail * K - 18, 1342, 40, C.red, "right");
+  text("wing", 838, 1342, 40, C.blue);
+  text(up ? "path now curves up" : "path still curves down", 480, 1412, 46, up ? C.blue : C.red);
+  heightNote(1170);
+}
+
+function payoffOverlay(v) {
+  title("That dip is a", "right-half-plane zero.");
+  heightNote(530);
+  alpha(smooth((v - 11.5) / 0.2), () =>
+    text("Can a controller remove it?", 480, 935, 58, "#D08CFF"),
+  );
+  plots(1.8 * smooth((v - 10.3) / 1.0), smooth((v - 11.0) / 0.3));
+}
+
+window.__seek = (v) => {
+  extras.traverse((o) => {
+    o.geometry?.dispose();
+    o.material?.dispose();
+  });
+  extras.clear();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const t = simTime(v);
+  plane.position.copy(pos(t));
+  plane.rotation.z = at(t).alpha + at(t).gamma;
+  // elevator: neutral during the rewind, then the 10 deg step
+  const defl = v < 3.0 ? 1 : v < 3.9 ? 1 - smooth((v - 3.4) / 0.4) : smooth((v - 3.9) / 0.2);
+  plane.userData.setElevator(delta * defl, v > 3.5 && v < 7.0);
+  plane.updateMatrixWorld();
+
+  const late = v > 10.0 && v < 13.0; // payoff shot: longer lines, blue path
+  dashLine(-45, 40, late ? 0.065 : 0.04);
+  if (late) glowPath(-1.5, t, 0x0088ff, 0.15);
+  else if (v < 3.0 || v > 7.0) glowPath(-2, t - 6.3 / HS, 0xff0044, 0.1);
+
+  // forces, drawn to one scale: tail = |Z_delta*delta|, wing = Z_alpha*alpha
+  const tailLen = lerp(2.0, 1.2, smooth((v - 6.8) / 0.5)) * smooth((v - 4.2) / 0.5);
+  if (v > 4.2 && v < 10.0)
+    arrow(plane.localToWorld(V(-5.35, -0.05, 1.3)), -1, tailLen, 0.085, 0xff0044);
+  if (v > 7.0 && v < 10.0) {
+    const ratio = (P.Za * at(t).alpha) / -(P.Zd * delta);
+    arrow(
+      plane.localToWorld(V(0.1, 0.55, 0)),
+      1,
+      1.2 * ratio * smooth((v - 7.0) / 0.3),
+      0.085,
+      0x0088ff,
+    );
+  }
+  camera(v);
+  gl.render(scene, cam);
+
+  const hookA = v < 7 ? vis(v, -1, 2.9) : smooth((v - 13.1) / 0.3),
+    payA = vis(v, 10.1, 12.7);
+  scrim(1100, H, 0, 0.8);
+  alpha(payA, () => scrim(880, 1100, 0, 0.6));
+  alpha(hookA, () => hookOverlay(t));
+  alpha(vis(v, 3.0, 3.9), () => text("rewind to t = 0", 480, 370, 66, C.dim));
+  alpha(vis(v, 4.1, 6.8), tailOverlay);
+  alpha(vis(v, 7.2, 10.0), () => proofOverlay(t));
+  alpha(payA, () => payoffOverlay(v));
+  text("@MAE.Academy", 480, 1482, 34, C.dim);
+};
 
 window.__still = (k) => {
   extras.clear();
