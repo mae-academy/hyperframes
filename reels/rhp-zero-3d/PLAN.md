@@ -1,7 +1,7 @@
-# RHP zero, 3D aircraft: Phase 1 + 2 gates (stills only)
+# RHP zero, 3D aircraft: Phase 1 + 2 gates
 
-`hook-master-skill` and `sound-effects` are NOT installed (the download was blocked in this session), so the hook audit below is a
-manual substitute and the 6-persona `viewer-panel` has NOT been run. No score is claimed.
+`hook-master-skill` is installed (`.claude/skills/`, gitignored, so a fresh container needs it again). `sound-effects` is NOT
+installed: the harness blocked adding its repository, so Phase 4 has not started.
 
 ## Angles
 
@@ -9,31 +9,51 @@ manual substitute and the 6-persona `viewer-panel` has NOT been run. No score is
 2. Edge case: a late landing flare makes you hit harder.
 3. Control failure: raise the altitude-loop gain and the autopilot goes unstable.
 
-## Hook audit, 0-3 s (manual)
+## Hook gate (`four-failures-check`), current opening
 
-| Failure     | Check                                   | Result |
-| ----------- | --------------------------------------- | ------ |
-| Delay       | frame 0 is mid-dip, moving              | pass   |
-| Confusion   | one object, one reference line, 5 words | pass   |
-| Irrelevance | every control student meets RHP zeros   | pass   |
-| Boredom     | the picture contradicts the command     | pass   |
+Spoken: none. Text: "Pull up. It drops first." Shot: airliner sinking below a fixed start-altitude line, blue "you pull" arrow.
+
+| Failure     | Evidence                                                 | Result     |
+| ----------- | -------------------------------------------------------- | ---------- |
+| Delay       | subject and paradox at frame 0, already below the line   | pass       |
+| Confusion   | "It" is the only object on screen; the command has arrow | pass       |
+| Irrelevance | second person; control theory is not named before 10 s   | pass, weak |
+| Disinterest | blue arrow up against red drop                           | pass       |
+
+## `viewer-panel` (a simulation by the same author who built the reel, not viewer data)
+
+First version: **4/6, failed** (the doom-scroller swiped: the camera followed the aircraft, so the line seemed to rise).
+Current version: **5/6 STAY**. Who matters most: doom-scroller and niche expert.
+
+| Viewer        | Verdict | Reason tied to the first 3 s                                   |
+| ------------- | ------- | -------------------------------------------------------------- |
+| Doom-scroller | STAY    | arrow says up, aircraft sinks under a still line               |
+| Sceptic       | STAY    | a specific number, and the x40 exaggeration is printed         |
+| Beginner      | STAY    | plain words, no jargon in the hook                             |
+| Niche expert  | STAY    | recognises the non-minimum-phase dip and waits for the zero    |
+| Buyer         | SWIPE   | reads as aviation trivia: nothing says "control" or "exam"     |
+| Rival creator | STAY    | opposite arrows on a 3D aircraft, not the usual pole-zero open |
+
+`visual-match`: the muted frame shows the command and the drop. `lock-in`: "Why? Watch the tail." at 3 s replaces a bare
+"rewind" card, then "To point up, the tail pushes down."
 
 ## Beat sheet (14 s, loop)
 
-| t (s)   | Beat                                                    | Visual change                                 |
-| ------- | ------------------------------------------------------- | --------------------------------------------- |
-| 0-3     | Hook: "Pull up. It drops first."                        | side view, dip below the start altitude       |
-| 3-7     | Lock-in: "To point up, the tail pushes down."           | camera flies to the tail, down-force arrow    |
-| 7-10    | Proof: moment rotates, angle of attack grows, lift wins | arrows swap, camera pulls back, path turns up |
-| 10-12.5 | Payoff: "That dip is a right-half-plane zero."          | h(t) and s-plane, zero at +2.18               |
-| 12.5-14 | Loop: "Can a controller remove it?"                     | camera returns to the frame-0 view            |
+| t (s)   | Beat                                   | Visual change                                      |
+| ------- | -------------------------------------- | -------------------------------------------------- |
+| 0-3     | Hook: "Pull up. It drops first."       | dip deepens to -0.17 m at 1.4 s, then starts back  |
+| 3-4     | Lock-in: "Why? Watch the tail."        | rewind, camera flies to the tail                   |
+| 4-7     | "To point up, the tail pushes down."   | down-force arrow, gamma-dot = Z_delta delta < 0    |
+| 7-10    | "Nose rises. Then the wing wins."      | two force arrows and bars, path turns up           |
+| 10-12.6 | "That dip is a right-half-plane zero." | h(t), zero at +2.18, "Can a controller remove it?" |
+| 12.6-14 | Loop                                   | camera returns to the frame-0 view                 |
 
 The open question is answered only in the caption/comments: a stable, causal controller cannot cancel an RHP zero.
 
 ## Model
 
 Short-period approximation, illustrative large jet on approach (V = 70 m/s, Za = 0.6, Zd = 0.07, Ma = -0.6, Mq = -0.7, Md = -0.8),
-elevator step -10 deg. Dip -17 cm at 0.97 s, back to start altitude at 1.42 s. These are not data for a specific aircraft.
+elevator step -10 deg. Dip -0.17 m at 0.97 s, back to start altitude at 1.42 s. These are not data for a specific aircraft.
 Altitude change in 3D is exaggerated x40 relative to the aircraft's own scale (A320-sized, 12 units = 37.6 m; stated on screen).
 The first set of stills said "x9", which was wrong (that was scene units per metre). Pitch and elevator angles are true.
 Run `node verify.mjs`, then `node stills.mjs` (writes `out/still_*.jpg`; copies sent for review live in `stills/`).

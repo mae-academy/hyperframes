@@ -15,7 +15,7 @@ ok(
 );
 const min = s.reduce((m, p) => (p.h < m.h ? p : m)),
   back = s.find((p) => p.t > min.t && p.h >= 0);
-ok(min.h < -0.05, `dip ${(min.h * 100).toFixed(1)} cm at t = ${min.t.toFixed(2)} s`);
+ok(min.h < -0.05, `dip ${min.h.toFixed(3)} m at t = ${min.t.toFixed(2)} s`);
 ok(
   back,
   `back to the start altitude at t = ${back.t.toFixed(2)} s, then climbs (h(4 s) = ${s[4000].h.toFixed(2)} m)`,

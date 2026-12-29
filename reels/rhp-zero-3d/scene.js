@@ -97,20 +97,6 @@ function dashLine(x0, x1, r = 0.04) {
     extras.add(d);
   }
 }
-function downArrow(from, len, r) {
-  const head = r * 6;
-  for (const [k, mat] of [
-    [1, new THREE.MeshBasicMaterial({ color: 0xff0044, toneMapped: false })],
-    [1.9, glowMat(0xff0044, 0.14)],
-  ]) {
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * k, r * k, len - head, 24), mat);
-    shaft.position.copy(from).y -= (len - head) / 2;
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 3 * (k > 1 ? 1.25 : 1), head, 32), mat);
-    tip.rotation.x = Math.PI;
-    tip.position.copy(from).y -= len - head / 2;
-    extras.add(shaft, tip);
-  }
-}
 
 // ---------- 2D overlay: text stays inside x 40..918, y 269..1498
 const font = (size, st) =>
@@ -190,92 +176,6 @@ function dimension(x, y0, y1) {
   ctx.restore();
 }
 
-// ---------- the three frames
-function hook() {
-  plane.position.copy(pos(tDip));
-  plane.rotation.z = at(tDip).alpha + at(tDip).gamma; // true pitch attitude theta = alpha + gamma
-  plane.userData.setElevator(delta);
-  dashLine(-30, 16);
-  glowPath(0, tDip - 6.3 / HS, 0xff0044, 0.1); // the path stops just behind the tail
-  const target = plane.position.clone().add(new THREE.Vector3(-0.35, 0.35, 0));
-  // camera level with the start altitude, so that reference line stays truly horizontal
-  shoot(target, 48, THREE.MathUtils.radToDeg(Math.asin(-target.y / 43)), 43, 484, 930);
-  gl.render(scene, cam);
-  scrim(1100, H, 0, 0.82);
-  text([["Pull up. It drops first.", "b"]], 480, 370, 76, C.white);
-  // dimension: start altitude -> centre of mass
-  const [cx, cy] = project(plane.position);
-  const [, ry] = project(new THREE.Vector3(plane.position.x, 0, 0));
-  dimension(cx, ry, cy);
-  text([["\u2212" + Math.round(-dip * 100) + " cm", ""]], cx + 34, ry + 58, 72, C.red, "left");
-  const [, yRef] = project(new THREE.Vector3(pos(tDip).x + 4, 0, 0));
-  text("start altitude", 905, yRef - 46, 46, C.white, "right");
-  text(`flight-path height ×${EXAGGERATION}`, 480, 1290, 44, C.dim);
-}
-
-function mechanism() {
-  const t = 0.25;
-  plane.position.copy(pos(t));
-  plane.rotation.z = at(t).alpha + at(t).gamma;
-  plane.userData.setElevator(delta, true); // white edges = neutral position
-  const tail = plane.localToWorld(new THREE.Vector3(-4.9, 0.3, 0));
-  shoot(tail, -38, 17, 26, 390, 850);
-  downArrow(plane.localToWorld(new THREE.Vector3(-5.35, -0.05, 1.3)), 2.0, 0.085);
-  gl.render(scene, cam);
-  scrim(1100, H, 0, 0.7);
-  text([["To point up,", "b"]], 480, 345, 74, C.white);
-  text([["the tail pushes down.", "b"]], 480, 440, 74, C.white);
-  // leader line from the label to the trailing edge
-  const [ex, ey] = project(plane.localToWorld(new THREE.Vector3(-5.55, 0.42, 1.7)));
-  const lx = 70,
-    ly = ey + 190;
-  ctx.strokeStyle = C.red;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(lx + 100, ly - 36);
-  ctx.lineTo(ex, ey);
-  ctx.stroke();
-  text("elevator up 10°", lx, ly, 46, C.red, "left");
-  panel(60, 1225, 840, 230);
-  text("first instant: total lift drops", 480, 1282, 46, C.dim);
-  const left = text(
-    [
-      ["γ", "i"],
-      [" = ", ""],
-      ["Z", "i"],
-      ["δ", "sub"],
-      ["δ", "i"],
-      [" < 0", ""],
-    ],
-    480,
-    1385,
-    76,
-    C.red,
-  );
-  ctx.fillStyle = C.red;
-  ctx.beginPath();
-  ctx.arc(left + 24, 1346, 6.5, 0, 2 * Math.PI);
-  ctx.fill();
-}
-
-function payoff() {
-  const t = 1.6;
-  plane.position.copy(pos(t));
-  plane.rotation.z = at(t).alpha + at(t).gamma;
-  plane.userData.setElevator(delta);
-  dashLine(-30, 26, 0.065);
-  glowPath(0, t, 0x0088ff, 0.15);
-  shoot(new THREE.Vector3(-2.5, 0.4, 0), 16, 4, 114, 408, 745);
-  gl.render(scene, cam);
-  scrim(880, 1100, 0, 0.75);
-  scrim(1100, H, 0.75, 0.88);
-  text([["That dip is a", "b"]], 480, 340, 74, C.white);
-  text([["right-half-plane zero.", "b"]], 480, 435, 74, C.white);
-  text("Can a controller remove it?", 480, 935, 58, "#D08CFF");
-
-  plots(1.8, 1);
-}
-
 // h(t) traced up to sHi, and the s-plane (zeros pop in with `z` from 0 to 1)
 function plots(sHi, z) {
   panel(60, 990, 500, 465);
@@ -314,7 +214,7 @@ function plots(sHi, z) {
     C.white,
     "left",
   );
-  if (sHi >= tDip) text(`−${Math.round(-dip * 100)} cm`, X(tDip), 1418, 46, C.red);
+  if (sHi >= tDip) text(`−${(-dip).toFixed(2)} m`, X(tDip), 1418, 46, C.red);
 
   panel(590, 990, 310, 465);
   ctx.fillStyle = "rgba(255,0,68,0.18)";
@@ -371,7 +271,7 @@ function keyed(v, keys) {
 // video time -> simulation time (end slope = start slope, so the loop has no jerk)
 const SIM = [
   [0, 0.5],
-  [2.0, 0.97], // bottom of the dip
+  [1.4, 0.97], // bottom of the dip
   [3.0, 1.2],
   [3.8, 0], // rewind to the command instant
   [4.1, 0],
@@ -382,7 +282,7 @@ const SIM = [
   [9.9, 1.42], // back at the start altitude
   [10.4, 1.6],
   [12.6, 1.6],
-  [13.3, 0.335],
+  [13.3, 0.265],
   [14, 0.5],
 ];
 const simTime = (v) => {
@@ -391,10 +291,11 @@ const simTime = (v) => {
 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const CAM = {
+  // vertically fixed on the world, not on the aircraft: the line stays put and the aircraft sinks
   hook: () => {
-    const target = plane.position.clone().add(V(-0.35, 0.35, 0));
-    const el = THREE.MathUtils.radToDeg(Math.asin(-target.y / 43));
-    return { target, az: 48, el, d: 43, px: 484, py: 930 };
+    const target = V(plane.position.x - 0.35, -0.9, 0);
+    const el = THREE.MathUtils.radToDeg(Math.asin(0.9 / 40)); // camera level with the start altitude
+    return { target, az: 48, el, d: 40, px: 445, py: 930 };
   },
   tail: () => ({
     target: plane.localToWorld(V(-4.9, 0.3, 0)),
@@ -475,13 +376,14 @@ function hookOverlay(t) {
   const [cx, cy] = project(plane.position);
   const [, ry] = project(V(plane.position.x, 0, 0));
   dimension(cx, ry, cy);
-  const label = "\u2212" + Math.max(0, Math.round(-h * 100)) + " cm";
-  ctx.font = font(72, "");
+  const label = "\u2212" + Math.max(0, -h).toFixed(2) + " m";
+  ctx.font = font(58, "");
   const wide = ctx.measureText(label).width;
-  panel(cx - 44 - wide, ry - 104, wide + 36, 96); // dark chip: red text on the pink sky is unreadable
-  text(label, cx - 26, ry - 54, 72, C.red, "right");
+  panel(cx - 40 - wide, ry - 90, wide + 28, 76); // dark chip: red text on the pink sky is unreadable
+  text(label, cx - 26, ry - 50, 58, C.red, "right"); // small enough to clear the fin
   const [, yRef] = project(V(pos(t).x + 4, 0, 0));
-  text("start altitude", 905, yRef - 46, 46, C.white, "right");
+  const [noseX] = project(plane.localToWorld(V(4.6, 0.75, 0)));
+  text("start altitude", noseX - 30, yRef - 46, 40, C.white, "right"); // left of the "pull" arrow
   heightNote(1290);
 }
 
@@ -595,28 +497,32 @@ window.__seek = (v) => {
       0x0088ff,
     );
   }
+  const hookA = v < 7 ? vis(v, -1, 2.9) : smooth((v - 13.1) / 0.3),
+    payA = vis(v, 10.1, 12.7);
+  const nose = plane.localToWorld(V(4.6, 0.75, 0));
+  arrow(nose, 1, 2.4 * hookA, 0.11, 0x0088ff);
   camera(v);
   gl.render(scene, cam);
 
-  const hookA = v < 7 ? vis(v, -1, 2.9) : smooth((v - 13.1) / 0.3),
-    payA = vis(v, 10.1, 12.7);
   scrim(1100, H, 0, 0.8);
   alpha(payA, () => scrim(880, 1100, 0, 0.6));
-  alpha(hookA, () => hookOverlay(t));
-  alpha(vis(v, 3.0, 3.9), () => text("rewind to t = 0", 480, 370, 66, C.dim));
+  alpha(hookA, () => {
+    hookOverlay(t);
+    const [ux, uy] = project(nose.clone().add(V(0, 2.4, 0)));
+    text("you pull", ux, uy - 42, 52, C.blue);
+  });
+  alpha(vis(v, 3.0, 3.9), () => {
+    title("Why? Watch the tail.");
+    text("rewind to t = 0", 480, 1290, 40, C.dim);
+  });
   alpha(vis(v, 4.1, 6.8), tailOverlay);
   alpha(vis(v, 7.2, 10.0), () => proofOverlay(t));
   alpha(payA, () => payoffOverlay(v));
-  text("@MAE.Academy", 480, 1482, 34, C.dim);
+  text("@MAE.Academy", 480, 1476, 34, C.dim);
 };
 
-window.__still = (k) => {
-  extras.clear();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-  [hook, mechanism, payoff][k]();
-  text("@MAE.Academy", 480, 1482, 34, C.dim);
-};
+// hook (frame 0), mechanism, payoff: the three review stills are frames of the animation
+window.__still = (k) => window.__seek([0, 5.5, 11.9][k]);
 
 // the fonts must be ready before the livery is painted
 Promise.all(
