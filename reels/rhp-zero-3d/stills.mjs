@@ -71,10 +71,12 @@ if (preview) {
       .concat(out),
     { stdio: ["pipe", "inherit", "inherit"] },
   );
+  const track = [];
   for (let n = 0; n < FPS * DUR; n++) {
-    await page.evaluate((v) => window.__seek(v), n / FPS);
+    track.push(await page.evaluate((v) => window.__seek(v), n / FPS));
     ff.stdin.write(await page.screenshot({ type: "jpeg", quality: 92 }));
   }
+  fs.writeFileSync(path.join(here, "out/track.json"), JSON.stringify(track));
   ff.stdin.end();
   await new Promise((r) => ff.on("close", r));
 } else {

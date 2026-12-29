@@ -4,11 +4,16 @@
 
 ## Sound (`python3 make_sfx.py`, after the preview)
 
-The first pass (nine soft one-shots) was rejected: it needs to sound like an aircraft. Current pass: a looping airliner bed
-(737 cabin airflow plus low 727 engine rumble) whose level follows the camera distance, three airliner passes on the camera
-moves, and effects on visible events (elevator servo, force arrows, dip bottom, zero reveal, cabin chime on the question).
-All real recordings; no synthesized tones, music or voice. The engine pitch is constant because the elevator does not change
-thrust. Measured on the MP4: -16.5 LUFS, true peak -4.6 dBFS, effect onsets within 8 ms. Needs `cdn.freesound.org` allowed.
+Rejected so far: soft one-shots (not an aircraft, "bubble" pops), then a static bed (no effects, sound never changes).
+Current pass, stereo, driven by `out/track.json` (altitude and camera of every frame):
+
+- Bed: climbing is brighter, higher (+14 % playback rate) and louder; sinking is darker and lower (-14 %). Exhaust roar
+  when the camera is behind the tail, muffled and quiet in the wide shot, pan follows the camera angle, wind grows with the
+  rate of climb or sink. This is sound design: real engine pitch would not change, the elevator does not change thrust.
+- Light effects: descending chime while it sinks, the same chime reversed through the climb, whooshes on camera moves,
+  soft impacts, triangle, bell, servo, cabin chime. No pops or clicks.
+- Measured on the bed: spectral centroid 0.9 kHz sinking, 2.1 kHz climbing, 0.4 kHz wide shot. On the MP4: about
+  -16 LUFS, true peak under -4 dBFS. Needs `cdn.freesound.org` allowed.
 
 | Recording (Freesound)                   | Author           | Licence checked 2026-12-29 |
 | --------------------------------------- | ---------------- | -------------------------- |
@@ -16,9 +21,11 @@ thrust. Measured on the MP4: -16.5 LUFS, true peak -4.6 dBFS, effect onsets with
 | 235956 Airliner Flyby                   | mffm             | CC0 on its page            |
 | 828887 Boeing 727-223(F) flyby          | MarioV360        | CC0 on its page            |
 | 568479 Mechanical Robotic Motor         | ItsThatRoboGuy   | CC0 on its page            |
-| 776016 POP SFX Neutral (skill kit)      | ethernel0        | CC0 on its page            |
+| 210220 Rolling Wind                     | ERR0             | CC0 on its page            |
+| 879801 Celesta Chime Descending         | Qvantor          | CC0 on its page            |
 | 841274 soft_impact3 (skill kit)         | peoplearehappy   | page refused; CC0 per kit  |
-| 671105 Classic Click (skill kit)        | adh.dreaming     | page refused; CC0 per kit  |
+
+Also from the skill library (CC0 per its manifest, pages not re-checked): broomstick whoosh, triangle, notification bell.
 
 ## Angles
 

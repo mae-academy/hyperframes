@@ -334,7 +334,10 @@ function camera(v) {
     b = CAM[kb](),
     s = smooth(u),
     m = (k) => lerp(a[k], b[k], s);
-  shoot(a.target.lerp(b.target, s), m("az"), m("el"), m("d"), m("px"), m("py"));
+  const az = m("az"),
+    d = m("d");
+  shoot(a.target.lerp(b.target, s), az, m("el"), d, m("px"), m("py"));
+  return { az, d };
 }
 function arrow(from, dir, len, r, color) {
   if (len < 0.15) return;
@@ -501,7 +504,7 @@ window.__seek = (v) => {
     payA = vis(v, 10.1, 12.7);
   const nose = plane.localToWorld(V(4.6, 0.75, 0));
   arrow(nose, 1, 2.4 * hookA, 0.11, 0x0088ff);
-  camera(v);
+  const view = camera(v);
   gl.render(scene, cam);
 
   scrim(1100, H, 0, 0.8);
@@ -519,6 +522,7 @@ window.__seek = (v) => {
   alpha(vis(v, 7.2, 10.0), () => proofOverlay(t));
   alpha(payA, () => payoffOverlay(v));
   text("@MAE.Academy", 480, 1476, 34, C.dim);
+  return { h: at(t).h, ...view }; // the sound pass follows altitude and camera (out/track.json)
 };
 
 // hook (frame 0), mechanism, payoff: the three review stills are frames of the animation
