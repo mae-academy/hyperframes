@@ -3,7 +3,8 @@
 Only real CC0 recordings (no synthesized tones, music or voice). Needs ffmpeg, curl, the `sound-effects` skill in
 .claude/skills/, and network access to cdn.freesound.org for the first run.
 
-  node stills.mjs preview && python3 make_sfx.py
+  node stills.mjs preview && python3 make_sfx.py          (draft)
+  node stills.mjs final && python3 make_sfx.py final      (out/final_rhp_zero_1080p30.mp4)
   -> out/preview_sfx.mp4, out/sound/{report.html,CREDITS.txt}
 """
 import array, base64, json, math, pathlib, re, shutil, subprocess, sys
@@ -13,7 +14,7 @@ SKILL = HERE.parents[1] / ".claude/skills/sound-effects"
 OUT = HERE / "out/sound"
 SRC, CLIPS = OUT / "src", OUT / "clips"
 SR, DUR, XF = 48000, 14.0, 0.6  # XF: tail-into-head crossfade so the bed loops without a click
-TARGET_LUFS, CEILING = -16.0, -4.0
+TARGET_LUFS, CEILING = -14.0, -1.3
 
 # Freesound recordings, each page showing Creative Commons 0 on 2026-12-29
 FS = {
@@ -158,9 +159,11 @@ def main():
         "rumble": (resample(layer("jet", 16.0, "lowpass=f=220,lowpass=f=220"), pos), -28, [1.0] * n),
     }
     level = [10 ** ((3.5 * c - 5 * f) / 20) for c, f in zip(climb, far)]  # climbing is louder, wide shot quieter
-    for k, (a, t_) in enumerate(zip(level, (i / SR for i in range(n)))):  # duck just before the reveal
-        if 9.7 < t_ < 10.3:
-            level[k] = a * 10 ** (-8 * max(0.0, 1 - abs(t_ - 10.0) / 0.3) / 20)
+    for k, a in enumerate(level):
+        x = k / SR
+        duck = 5 * min(1.0, max(0.0, (x - 3.2) / 0.2), max(0.0, (5.4 - x) / 0.2))  # tail close-up
+        duck += 8 * max(0.0, 1 - abs(x - 9.8) / 0.3)  # breath before the reveal
+        level[k] = a * 10 ** (-duck / 20)
     pan = [(math.cos((p + 1) * math.pi / 4) * 1.414, math.sin((p + 1) * math.pi / 4) * 1.414) for p in t["pan"]]
     for name, (audio, gain, weight) in voices.items():
         g = 10 ** (gain / 20)
@@ -195,26 +198,36 @@ def main():
     bell = lib("ding/fs-571513-soft-notifications-bell-ding-d.ogg")
     celesta = trim_onset(samples(source("celesta")))
     rising = fade(celesta[::-1], 0.05, 0.02)  # the descending chime played backwards rises with the climb
-    servo = fade(trim_onset(samples(source("servo"), filters="lowpass=f=5000"))[: int(0.35 * SR)], 0.005, 0.08)
-    chime = samples(source("cabin"), start=3.44, length=1.0,
+    # the dip: a whoosh whose pitch falls from 1.25x to 0.6x while the aircraft sinks (0.05-1.35 s)
+    air, drop, p = samples(source("wind"), start=2.0, length=2.0, filters="highpass=f=200,lowpass=f=3500"), [], 0.0
+    for k in range(int(1.3 * SR)):
+        u = k / (1.3 * SR)
+        i = int(p)
+        drop.append((air[i] + (air[i + 1] - air[i]) * (p - i)) * math.sin(math.pi * u) ** 0.7)
+        p += 1.25 - 0.65 * u
+    drop = [v / max(map(abs, drop)) for v in drop]
+    tick = lib("kit/tick.ogg")
+    servo = fade(trim_onset(samples(source("servo"), filters="lowpass=f=5000"))[: int(0.55 * SR)], 0.005, 0.1)
+    chime = samples(source("cabin"), start=3.44, length=1.4,
                     filters="bandpass=f=670:width_type=h:w=70,bandpass=f=670:width_type=h:w=70")
-    chime = fade(trim_onset(chime), 0.0, 0.25)
-    climb_end = 9.9 - len(rising) / SR
+    chime = fade(trim_onset(chime), 0.0, 0.5)
+    climb_end = 8.6 - len(rising) / SR
     for when, a, meta, gain, (p0, p1), kind, desc in [
-        (0.2, celesta, fs_meta("celesta"), -15, (0, 0), "celesta", "descending chime as it sinks"),
-        (1.4, impact[0], impact[1], -12, (0, 0), "impact", "bottom of the dip"),
-        (2.7, flyby, fs_meta("pass"), -14, (0.7, -0.7), "pass", "camera swings to the tail"),
-        (3.9, servo, fs_meta("servo"), -15, (-0.3, -0.3), "servo", "elevator deflects"),
-        (4.2, impact[0], impact[1], -11, (-0.3, -0.3), "impact", "tail down-force arrow"),
-        (6.8, whoosh[0], whoosh[1], -10, (-0.7, 0.5), "whoosh", "camera pulls out"),
-        (7.2, triangle[0], triangle[1], -19, (0.2, 0.2), "triangle", "wing lift arrow"),
-        (climb_end, rising, fs_meta("celesta"), -13, (-0.4, 0.4), "celesta-up", "rising chime through the climb"),
-        (9.7, whoosh[0], whoosh[1], -12, (0.5, -0.5), "whoosh", "camera pulls back"),
-        (10.1, impact[0], impact[1], -4, (0, 0), "impact", "reveal: right-half-plane zero"),
-        (10.1, triangle[0], triangle[1], -11, (0, 0), "triangle", "reveal shimmer"),
-        (11.1, bell[0], bell[1], -15, (0.4, 0.4), "bell", "zero lands on the s-plane"),
-        (11.6, chime, fs_meta("cabin"), -12, (0, 0), "chime", "cabin chime on the closing question"),
-        (12.4, flyby, fs_meta("pass"), -15, (-0.7, 0.7), "pass", "camera returns"),
+        (0.05, drop, fs_meta("wind"), -9, (0, 0), "drop", "falling-pitch whoosh as the aircraft dips"),
+        (1.35, impact[0], impact[1], -12, (0, 0), "impact", "bottom of the dip"),
+        (2.6, flyby, fs_meta("pass"), -16, (0.7, -0.7), "pass", "rewind, camera swings to the tail"),
+        (3.4, servo, fs_meta("servo"), -13, (-0.3, -0.3), "servo", "elevator deflects 0 to 10 deg"),
+        (3.4, tick[0], tick[1], -17, (-0.3, -0.3), "tick", "hydraulic tick"),
+        (3.85, impact[0], impact[1], -12, (-0.3, -0.3), "impact", "tail down-force arrow"),
+        (5.2, whoosh[0], whoosh[1], -11, (-0.7, 0.5), "whoosh", "camera pulls out"),
+        (climb_end, rising, fs_meta("celesta"), -19, (-0.4, 0.4), "celesta-up", "rising chime through the climb"),
+        (6.9, tick[0], tick[1], -9, (0, 0), "tick", "crossover: wing beats tail (click)"),
+        (6.9, bell[0], bell[1], -9, (0, 0), "bell", "crossover: wing beats tail (chime)"),
+        (8.6, whoosh[0], whoosh[1], -12, (0.5, -0.5), "whoosh", "camera pulls back"),
+        (9.9, impact[0], impact[1], -5, (0, 0), "impact", "reveal: the zeros land on the s-plane"),
+        (9.9, triangle[0], triangle[1], -13, (0, 0), "triangle", "reveal shimmer"),
+        (10.3, chime, fs_meta("cabin"), -6, (0, 0), "chime", "resonant chime on the question"),
+        (13.1, flyby, fs_meta("pass"), -17, (-0.7, 0.7), "pass", "glide back to level flight"),
     ]:
         g, i0, m = 10 ** (gain / 20), round(when * SR), len(a)
         for k in range(min(m, n - i0)):
@@ -227,6 +240,16 @@ def main():
     (OUT / "mix.f32").write_bytes(mix.tobytes())
     (OUT / "bed.f32").write_bytes(array.array("f", (bed[ch][k] for k in range(n) for ch in (0, 1))).tobytes())
     after = OUT / "after.mp4"
+    final = sys.argv[1:] == ["final"]
+    video = HERE / "out/preview.mp4"
+    if final:  # delivery encode of the picture: 2-pass x264 High@4.1 at 10 Mbps
+        video = OUT / "video.mp4"
+        x264 = ["ffmpeg", "-y", "-v", "error", "-i", str(HERE / "out/master.mp4"), "-an", "-c:v", "libx264",
+                "-preset", "slow", "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p", "-b:v", "10M",
+                "-maxrate", "12M", "-bufsize", "20M", "-colorspace", "bt709", "-color_primaries", "bt709",
+                "-color_trc", "bt709", "-color_range", "tv", "-passlogfile", str(OUT / "x264")]
+        subprocess.run([*x264, "-pass", "1", "-f", "null", "-"], check=True)
+        subprocess.run([*x264, "-pass", "2", str(video)], check=True)
 
     def measure():
         log = subprocess.run(["ffmpeg", "-nostats", "-i", str(after), "-af", "ebur128=peak=true", "-f", "null", "-"],
@@ -236,7 +259,7 @@ def main():
 
     gain, limit = 0.0, 10 ** ((CEILING - 1.0) / 20)  # sample limit 1 dB under the true-peak ceiling
     for _ in range(8):
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(HERE / "out/preview.mp4"), "-f", "f32le", "-ar", str(SR),
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(video), "-f", "f32le", "-ar", str(SR),
                         "-ac", "2", "-i", str(OUT / "mix.f32"), "-map", "0:v", "-map", "1:a", "-c:v", "copy",
                         "-af", f"volume={gain}dB,alimiter=limit={limit}:level=false:latency=true,aresample={SR}",
                         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(after)], check=True)
@@ -250,14 +273,14 @@ def main():
     # sync: onsets of the sharp hits on the effects stem, then the encoded file's offset against the mix at the reveal
     mono = [fx[0][k] + fx[1][k] for k in range(n)]
     worst = 0.0
-    for c in (c for c in placed if c["type"] in ("impact", "servo", "bell", "chime")):
+    for c in (c for c in placed if c["type"] in ("impact", "servo", "chime")):
         lo = round(c["t"] * SR)
         ref = max(map(abs, mono[lo: lo + 4800]))
         before = max(map(abs, mono[lo - 480: lo]))
         onset = next(i for i, v in enumerate(mono[lo - 480: lo + 4800]) if abs(v) > max(ref * 0.1, before * 1.3)) - 480
         worst = max(worst, abs(onset) / SR)
     enc = samples(after)
-    a0, w = round(10.1 * SR), 2400
+    a0, w = round(9.9 * SR), 2400
     ref = [(mix[2 * (a0 + k)] + mix[2 * (a0 + k) + 1]) / 2 for k in range(w)]
     lag = max(range(-960, 961), key=lambda d: sum(ref[k] * enc[a0 + k + d] for k in range(0, w, 2)))
     print(f"{lufs:.1f} LUFS integrated, true peak {peak:.1f} dBFS, gain {gain:+.1f} dB")
@@ -266,7 +289,12 @@ def main():
     sys.dont_write_bytecode = True  # a __pycache__ inside the skill breaks the repo's skill mirror check
     sys.path.insert(0, str(SKILL / "scripts"))
     import report
-    report.write(str(OUT), placed, str(after), lufs, peak)
+    shown = after
+    if final:  # a small copy inside the report keeps it light
+        shown = OUT / "proxy.mp4"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(after), "-vf", "scale=540:960", "-c:a", "copy",
+                        str(shown)], check=True)
+    report.write(str(OUT), placed, str(shown), lufs, peak)
 
     def inline(m):  # self-contained report: video and clips still play after download
         f = (OUT / m.group(1)).resolve()
@@ -276,7 +304,7 @@ def main():
     page = (OUT / "report.html").read_text()
     (OUT / "report.html").write_text(re.sub(r'src="([^"#]+\.(?:mp4|ogg))"', inline, page))
     (OUT / "CREDITS.txt").write_text("Sound effects (all CC0)\n" + "\n".join(dict.fromkeys(c["credit"] for c in placed)) + "\n")
-    shutil.copy(after, HERE / "out/preview_sfx.mp4")
+    shutil.copy(after, HERE / ("out/final_rhp_zero_1080p30.mp4" if final else "out/preview_sfx.mp4"))
 
 
 if __name__ == "__main__":

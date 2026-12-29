@@ -437,7 +437,7 @@ export function buildAircraft() {
 
   // tailplane: fixed part (0..68 % chord) + elevator (68..100 %) hinged on the swept line
   const elevators = [];
-  const red = paint(0xff0044, { emissive: 0xff0044, emissiveIntensity: 0.5 });
+  const red = paint(0xff6b7a, { emissive: 0xff6b7a, emissiveIntensity: 0.5 });
   const ghostMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,

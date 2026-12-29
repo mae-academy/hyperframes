@@ -1,4 +1,6 @@
 // usage: node stills.mjs          -> out/still_1..3.jpg (1080x1920)
+//        node stills.mjs final    -> out/master.mp4 (1080x1920, silent; then `python3 make_sfx.py final`)
+//        node stills.mjs frames 0 1.3 -> out/f_<t>.png check frames
 //        node stills.mjs preview  -> out/preview.mp4 (540x960, 30 fps, 14 s, silent draft, not the final render)
 // Serves dist/ over http (ES modules) and drives Chromium.
 import fs from "node:fs";
@@ -15,6 +17,10 @@ fs.mkdirSync(path.join(dist, "fonts"), { recursive: true });
 fs.mkdirSync(path.join(here, "out"), { recursive: true });
 for (const n of ["Main-Regular", "Main-Bold", "Math-Italic"])
   fs.copyFileSync(`${kit}/fonts/KaTeX_${n}.woff2`, `${dist}/fonts/${n}.woff2`);
+// GSAP drives the same __seek when dist/ is opened as a HyperFrames composition (lint, check, preview)
+const bun = path.join(here, "../../node_modules/.bun"),
+  gsap = fs.readdirSync(bun).find((n) => n.startsWith("gsap@"));
+fs.copyFileSync(`${bun}/${gsap}/node_modules/gsap/dist/gsap.min.js`, `${dist}/gsap.min.js`);
 // three.js is over the 500 KB repo limit: read it from the branch that already holds it
 for (const n of ["three.module.min.js", "three.core.min.js"]) {
   const src = `origin/claude/block-vs-mason:reels/magnet-pipe/assets/three/${n}`;
@@ -33,10 +39,12 @@ const face = (fam, file, extra) =>
   `@font-face{font-family:${fam};src:url(fonts/${file}.woff2);${extra}}`;
 fs.writeFileSync(
   `${dist}/index.html`,
-  `<!doctype html><meta charset="utf-8"><style>${face("KaTeX_Main", "Main-Regular", "")}${face("KaTeX_Main", "Main-Bold", "font-weight:700")}${face("KaTeX_Math", "Math-Italic", "font-style:italic")}
-*{margin:0}canvas{position:absolute;left:0;top:0;width:1080px;height:1920px}body{width:1080px;height:1920px;overflow:hidden;background:#0A0A10}</style>
-<canvas id="gl"></canvas><canvas id="ov"></canvas>
-<script>window.__DATA=${JSON.stringify({ samples, zp, zm, delta: DELTA, dip: min.h, tDip: min.t, P })}</script><script type="module" src="scene.js"></script>`,
+  `<!doctype html><html><head><meta charset="utf-8"><style>${face("KaTeX_Main", "Main-Regular", "")}${face("KaTeX_Main", "Main-Bold", "font-weight:700")}${face("KaTeX_Math", "Math-Italic", "font-style:italic")}
+*{margin:0}canvas{position:absolute;left:0;top:0;width:1080px;height:1920px}body{width:1080px;height:1920px;overflow:hidden;background:#0A0A10}</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="14" data-width="1080" data-height="1920"><canvas id="gl"></canvas><canvas id="ov"></canvas></div>
+<script src="gsap.min.js"></script>
+<script>const clock={t:0},tl=gsap.timeline({paused:true});tl.to(clock,{t:14,duration:14,ease:"none",onUpdate:()=>window.__ready&&window.__seek(clock.t)});window.__timelines = window.__timelines || {};window.__timelines["main"] = tl;addEventListener("hf-seek",e=>window.__ready&&window.__seek(e.detail.time));</script>
+<script>window.__DATA=${JSON.stringify({ samples, zp, zm, delta: DELTA, dip: min.h, tDip: min.t, P })}</script><script type="module">await import("./scene.js");</script></body></html>`,
 );
 const types = { ".html": "text/html", ".js": "text/javascript", ".woff2": "font/woff2" };
 const srv = http.createServer((req, res) => {
@@ -51,10 +59,11 @@ await new Promise((r) => srv.listen(0, r));
 const b = await chromium.launch({
   args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
-const preview = process.argv[2] === "preview";
+const final = process.argv[2] === "final",
+  preview = final || process.argv[2] === "preview"; // both write a video and out/track.json
 const page = await b.newPage({
   viewport: { width: 1080, height: 1920 },
-  deviceScaleFactor: preview ? 0.5 : 2, // stills are 2x supersampled
+  deviceScaleFactor: final || process.argv[2] === "frames" ? 1 : preview ? 0.5 : 2, // stills are 2x supersampled
 });
 const errs = [];
 page.on("pageerror", (e) => errs.push(String(e)));
@@ -63,10 +72,10 @@ await page.waitForFunction(() => window.__ready, null, { timeout: 120000 });
 const FPS = 30,
   DUR = 14;
 if (preview) {
-  const out = path.join(here, "out/preview.mp4");
+  const out = path.join(here, final ? "out/master.mp4" : "out/preview.mp4");
   const ff = spawn(
     "ffmpeg",
-    `-y -v error -f image2pipe -framerate ${FPS} -i - -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart`
+    `-y -v error -f image2pipe -framerate ${FPS} -i - -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -c:v libx264 -crf ${final ? 8 : 20}`
       .split(" ")
       .concat(out),
     { stdio: ["pipe", "inherit", "inherit"] },
@@ -74,11 +83,16 @@ if (preview) {
   const track = [];
   for (let n = 0; n < FPS * DUR; n++) {
     track.push(await page.evaluate((v) => window.__seek(v), n / FPS));
-    ff.stdin.write(await page.screenshot({ type: "jpeg", quality: 92 }));
+    ff.stdin.write(await page.screenshot({ type: "jpeg", quality: final ? 98 : 92 }));
   }
   fs.writeFileSync(path.join(here, "out/track.json"), JSON.stringify(track));
   ff.stdin.end();
   await new Promise((r) => ff.on("close", r));
+} else if (process.argv[2] === "frames") {
+  for (const v of process.argv.slice(3)) {
+    await page.evaluate((v) => window.__seek(v), Number(v));
+    await page.screenshot({ path: path.join(here, `out/f_${v}.png`) });
+  }
 } else {
   for (const k of [0, 1, 2]) {
     await page.evaluate((k) => window.__still(k), k);

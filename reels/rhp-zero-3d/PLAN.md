@@ -2,18 +2,15 @@
 
 `hook-master-skill` and `sound-effects` are installed in `.claude/skills/` (gitignored, so a fresh container needs them again).
 
-## Sound (`python3 make_sfx.py`, after the preview)
+## Sound (`python3 make_sfx.py`, after `stills.mjs preview` or `final`)
 
-Rejected so far: soft one-shots (not an aircraft, "bubble" pops), then a static bed (no effects, sound never changes).
-Current pass, stereo, driven by `out/track.json` (altitude and camera of every frame):
+Stereo, driven by `out/track.json` (altitude and camera of every frame). No voice, no music.
 
-- Bed: climbing is brighter, higher (+14 % playback rate) and louder; sinking is darker and lower (-14 %). Exhaust roar
-  when the camera is behind the tail, muffled and quiet in the wide shot, pan follows the camera angle, wind grows with the
-  rate of climb or sink. This is sound design: real engine pitch would not change, the elevator does not change thrust.
-- Light effects: descending chime while it sinks, the same chime reversed through the climb, whooshes on camera moves,
-  soft impacts, triangle, bell, servo, cabin chime. No pops or clicks.
-- Measured on the bed: spectral centroid 0.9 kHz sinking, 2.1 kHz climbing, 0.4 kHz wide shot. On the MP4: about
-  -16 LUFS, true peak under -4 dBFS. Needs `cdn.freesound.org` allowed.
+- Bed: brighter, higher and louder climbing; darker and lower sinking. Exhaust roar behind the tail, quiet in the wide
+  shot. Ducked 5 dB from 3.4 to 5.2 s. Sound design, not physics: real engine pitch would not change with the elevator.
+- Cues: falling-pitch whoosh 0.05-1.35, servo and tick 3.4, crossover click-chime 6.9, reveal 9.9, question chime 10.3,
+  plus soft impacts, camera whooshes and a rising chime through the climb.
+- Master: -14 LUFS, true peak under -1 dBTP, AAC 48 kHz 192 kb/s (this replaces the earlier -16 LUFS target).
 
 | Recording (Freesound)                   | Author           | Licence checked 2026-12-29 |
 | --------------------------------------- | ---------------- | -------------------------- |
@@ -35,57 +32,63 @@ Also from the skill library (CC0 per its manifest, pages not re-checked): brooms
 
 ## Hook gate (`four-failures-check`), current opening
 
-Spoken: none. Text: "Pull up. It drops first." Shot: airliner sinking below a fixed start-altitude line, blue "you pull" arrow.
+Spoken: none. Text: "Pull up. It drops first." from frame 0. Shot: airliner level on the start-altitude line, "you pull"
+arrow at 0.05 s, aircraft sinking along a crimson path to -0.17 m by 1.3 s.
 
-| Failure     | Evidence                                                 | Result     |
-| ----------- | -------------------------------------------------------- | ---------- |
-| Delay       | subject and paradox at frame 0, already below the line   | pass       |
-| Confusion   | "It" is the only object on screen; the command has arrow | pass       |
-| Irrelevance | second person; control theory is not named before 10 s   | pass, weak |
-| Disinterest | blue arrow up against red drop                           | pass       |
+| Failure     | Evidence                                                              | Result     |
+| ----------- | --------------------------------------------------------------------- | ---------- |
+| Delay       | title at frame 0; the drop is plain by about 0.7 s, not at frame 0    | pass, weak |
+| Confusion   | one object on screen; the command has an arrow, the drop has a number | pass       |
+| Irrelevance | second person; control theory is not named before 8.6 s               | pass, weak |
+| Disinterest | cyan arrow up against a path going down                               | pass       |
 
 ## `viewer-panel` (a simulation by the same author who built the reel, not viewer data)
 
-First version: **4/6, failed** (the doom-scroller swiped: the camera followed the aircraft, so the line seemed to rise).
-Current version: **5/6 STAY**. Who matters most: doom-scroller and niche expert.
+**5/6 STAY.** Who matters most: doom-scroller and niche expert. The level frame 0 (asked for, so the loop is seamless)
+means a muted frame 0 no longer shows the drop by itself; the title carries it until the aircraft moves.
 
-| Viewer        | Verdict | Reason tied to the first 3 s                                   |
-| ------------- | ------- | -------------------------------------------------------------- |
-| Doom-scroller | STAY    | arrow says up, aircraft sinks under a still line               |
-| Sceptic       | STAY    | a specific number, and the x40 exaggeration is printed         |
-| Beginner      | STAY    | plain words, no jargon in the hook                             |
-| Niche expert  | STAY    | recognises the non-minimum-phase dip and waits for the zero    |
-| Buyer         | SWIPE   | reads as aviation trivia: nothing says "control" or "exam"     |
-| Rival creator | STAY    | opposite arrows on a 3D aircraft, not the usual pole-zero open |
+| Viewer        | Verdict | Reason tied to the first 3 s                                |
+| ------------- | ------- | ----------------------------------------------------------- |
+| Doom-scroller | STAY    | arrow shoots up, aircraft goes the other way within 1 s     |
+| Sceptic       | STAY    | a specific number, and the x50 exaggeration is printed      |
+| Beginner      | STAY    | plain words, no jargon in the hook                          |
+| Niche expert  | STAY    | recognises the non-minimum-phase dip and waits for the zero |
+| Buyer         | SWIPE   | reads as aviation trivia: nothing says "control" or "exam"  |
+| Rival creator | STAY    | opposite arrows on a 3D aircraft, not a pole-zero open      |
 
 `visual-match`: the muted frame shows the command and the drop. `lock-in`: "Why? Watch the tail." at 3 s replaces a bare
 "rewind" card, then "To point up, the tail pushes down."
 
 ## Beat sheet (14 s, loop)
 
-| t (s)   | Beat                                   | Visual change                                      |
-| ------- | -------------------------------------- | -------------------------------------------------- |
-| 0-3     | Hook: "Pull up. It drops first."       | dip deepens to -0.17 m at 1.4 s, then starts back  |
-| 3-4     | Lock-in: "Why? Watch the tail."        | rewind, camera flies to the tail                   |
-| 4-7     | "To point up, the tail pushes down."   | down-force arrow, gamma-dot = Z_delta delta < 0    |
-| 7-10    | "Nose rises. Then the wing wins."      | two force arrows and bars, path turns up           |
-| 10-12.6 | "That dip is a right-half-plane zero." | h(t), zero at +2.18, "Can a controller remove it?" |
-| 12.6-14 | Loop                                   | camera returns to the frame-0 view                 |
+| t (s)     | Beat                                   | Visual change                                           |
+| --------- | -------------------------------------- | ------------------------------------------------------- |
+| 0-2.6     | Hook: "Pull up. It drops first."       | level, then dip to -0.17 m at 1.35 s, starts back       |
+| 2.6-3.4   | Lock-in: "Why? Watch the tail."        | rewind to t = 0, camera flies to the tail               |
+| 3.4-5.2   | "To point up, the tail pushes down."   | elevator 0 to 10 deg, down-force, gamma-dot = L_d d < 0 |
+| 5.2-8.6   | "Nose rises. Then the wing wins."      | wing lift grows, bars cross at 6.9 s                    |
+| 8.6-13.1  | "That dip is a right-half-plane zero." | h(t), zero at +2.18, question from 10.3 s               |
+| 13.1-14.0 | Loop                                   | glides back to level flight, frame 420 = frame 0        |
 
 The open question is answered only in the caption/comments: a stable, causal controller cannot cancel an RHP zero.
 
 ## Model
 
-Short-period approximation, illustrative large jet on approach (V = 70 m/s, Za = 0.6, Zd = 0.07, Ma = -0.6, Mq = -0.7, Md = -0.8),
-elevator step -10 deg. Dip -0.17 m at 0.97 s, back to start altitude at 1.42 s. These are not data for a specific aircraft.
-Altitude change in 3D is exaggerated x40 relative to the aircraft's own scale (A320-sized, 12 units = 37.6 m; stated on screen).
-The first set of stills said "x9", which was wrong (that was scene units per metre). Pitch and elevator angles are true.
-Run `node verify.mjs`, then `node stills.mjs` (writes `out/still_*.jpg`; copies sent for review live in `stills/`).
-`node stills.mjs preview` writes `out/preview.mp4`: the whole 14 s as a silent 540x960 draft (not the final render, not yet a
-HyperFrames composition, so `hyperframes lint` / `check` have not been run on it).
+Short-period approximation, illustrative large jet on approach (V = 70 m/s, L_alpha = 0.6, L_delta = 0.07 1/s, Ma = -0.6,
+Mq = -0.7, Md = -0.8; `physics.mjs` calls the lift derivatives Za and Zd), elevator step -10 deg. Dip -0.17 m at 0.97 s,
+back to start altitude at 1.42 s. These are not data for a specific aircraft. Altitude change in 3D is exaggerated x50
+relative to the aircraft's own scale (stated on screen); horizontal distance along the path is compressed to frame the
+shot. Pitch and elevator angles are the model's, except a 1.5 deg nose-up emphasis added from 3.9 to 6.9 s.
 
-In the animation the path starts to curve up at 0.53 s (Z_alpha*alpha = -Z_delta*delta), reaches the bottom of the dip at
-0.97 s and is back at the start altitude at 1.42 s. The video plays these in slow motion with one rewind at 3.0-3.8 s.
+The path starts to curve up at 0.53 s (L_alpha alpha = -L_delta delta), shown at 6.9 s of video.
+
+Run `node verify.mjs`, then:
+
+- `node stills.mjs final && python3 make_sfx.py final` writes `out/final_rhp_zero_1080p30.mp4` (1080x1920, 30 fps, 2-pass
+  H.264 High 4.1 at 10 Mb/s).
+- `node stills.mjs preview && python3 make_sfx.py` writes a 540x960 draft.
+- `dist/` is also a HyperFrames composition: `hyperframes lint dist` and `check dist` pass. The delivery file is rendered
+  by `stills.mjs`, not by `hyperframes render`.
 
 ## Look
 

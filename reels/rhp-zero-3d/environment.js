@@ -3,14 +3,16 @@ import * as THREE from "./three.module.min.js";
 
 const SUN = new THREE.Vector3(-0.45, 0.05, -0.89).normalize(); // low, just outside the hook frame
 
-const skyMaterial = () =>
+export const seed = { value: [0, 0] };
+
+const skyMaterial = (grain = 0) =>
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: { sun: { value: SUN } },
+    uniforms: { sun: { value: SUN }, seed, grain: { value: grain } },
     vertexShader: `varying vec3 vDir;
       void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 sun; varying vec3 vDir;
+    fragmentShader: `uniform vec3 sun; uniform vec2 seed; uniform float grain; varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
         float h = d.y;
@@ -20,11 +22,13 @@ const skyMaterial = () =>
         float s = max(dot(d, sun), 0.0);
         float band = exp(-abs(h - 0.015) * 24.0);
         col += band * (vec3(0.17, 0.028, 0.085) * (0.30 + 0.70 * pow(s, 3.0)) + vec3(0.30, 0.10, 0.03) * pow(s, 14.0));
-        col += vec3(1.0, 0.45, 0.22) * pow(s, 900.0) * 2.0;
+        col += vec3(1.0, 0.45, 0.22) * pow(s, 900.0) * 1.1;
         col = mix(col, vec3(0.010, 0.008, 0.028), smoothstep(0.0, -0.10, h));
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        // ~1.7 % film grain dithers the sky gradient against 8-bit banding; the seed follows the frame number
+        gl_FragColor.rgb += grain * (fract(sin(dot(gl_FragCoord.xy + seed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.034;
       }`,
   });
 
@@ -32,11 +36,11 @@ const cloudMaterial = () =>
   new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { sun: { value: SUN } },
+    uniforms: { sun: { value: SUN }, seed, grain: { value: 1 } },
     vertexShader: `varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     // value-noise fbm: deterministic, no textures
-    fragmentShader: `uniform vec3 sun; varying vec3 vW;
+    fragmentShader: `uniform vec3 sun; uniform vec2 seed; uniform float grain; varying vec3 vW;
       float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -59,13 +63,15 @@ const cloudMaterial = () =>
         gl_FragColor = vec4(col, max(cover, 0.55) * (1.0 - smoothstep(700.0, 1100.0, dist)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        // ~1.7 % film grain dithers the sky gradient against 8-bit banding; the seed follows the frame number
+        gl_FragColor.rgb += grain * (fract(sin(dot(gl_FragCoord.xy + seed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.034;
       }`,
   });
 
 export function buildEnvironment(renderer, scene) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1500, 64, 48), skyMaterial()));
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1500, 64, 48), skyMaterial(1)));
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), cloudMaterial());
   deck.rotation.x = -Math.PI / 2;
   deck.position.y = -26;

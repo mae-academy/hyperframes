@@ -2,18 +2,27 @@
 // Data comes from physics.mjs via window.__DATA.
 import * as THREE from "./three.module.min.js";
 import { UNITS_PER_METRE, buildAircraft } from "./aircraft.js";
-import { buildEnvironment } from "./environment.js";
+import { buildEnvironment, seed } from "./environment.js";
 
 const W = 1080,
   H = 1920;
 const { samples, zp, zm, delta, dip, tDip, P } = window.__DATA;
-const C = { red: "#FF0044", blue: "#0088FF", purple: "#B026FF", white: "#FFFFFF", dim: "#B4BAD0" };
+const C = {
+  red: "#FF6B7A", // tail, L_delta
+  blue: "#5CE1FF", // wing, L_alpha
+  ribbon: "#FF5C77",
+  gold: "#FFD166",
+  white: "#FFFFFF",
+  dim: "#E2E8F0",
+};
 const at = (t) => samples[Math.max(0, Math.min(samples.length - 1, Math.round(t * 100)))]; // 100 Hz table, t<0 = level flight
-const EXAGGERATION = 40; // altitude change relative to the aircraft's own scale (printed on screen)
+const EXAGGERATION = 50; // altitude change relative to the aircraft's own scale (printed on screen)
 const VS = EXAGGERATION * UNITS_PER_METRE; // scene units per metre of altitude change
-const HS = 13; // scene units per second along the path
+const HS = 8.5; // scene units per second along the path (horizontal scale only frames the shot)
+const theta = (t) => at(t).alpha + at(t).gamma; // pitch
 const pos = (t) => new THREE.Vector3((t - 1) * HS, at(t).h * VS, 0);
 
+const tCross = samples.findIndex((s) => P.Za * s.alpha + P.Zd * delta > 0) / 100;
 let gl, scene, plane, extras, cam;
 const ov = document.getElementById("ov"),
   ctx = ov.getContext("2d"),
@@ -64,25 +73,6 @@ const glowMat = (color, opacity) =>
     depthWrite: false,
     toneMapped: false,
   });
-function glowPath(t0, t1, color, r) {
-  const curve = new THREE.CatmullRomCurve3(
-    Array.from({ length: 90 }, (_, i) => pos(t0 + ((t1 - t0) * i) / 89)),
-  );
-  // crisp core + two soft halos; the halos use few segments so a short, thick tube does not fold into rings
-  extras.add(
-    new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 300, r, 16),
-      new THREE.MeshBasicMaterial({ color, toneMapped: false }),
-    ),
-  );
-  for (const [k, o] of [
-    [1.7, 0.16],
-    [2.8, 0.06],
-  ])
-    extras.add(
-      new THREE.Mesh(new THREE.TubeGeometry(curve, 24, r * k, 24, false), glowMat(color, o)),
-    );
-}
 function dashLine(x0, x1, r = 0.04) {
   const mat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
@@ -97,29 +87,41 @@ function dashLine(x0, x1, r = 0.04) {
     extras.add(d);
   }
 }
+function arrow(from, dir, len, r, color) {
+  if (len < 0.15) return;
+  const head = Math.min(r * 6, len * 0.6);
+  for (const [k, mat] of [
+    [1, new THREE.MeshBasicMaterial({ color, toneMapped: false })],
+    [1.9, glowMat(color, 0.14)],
+  ]) {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * k, r * k, len - head, 24), mat);
+    shaft.position.copy(from).y += (dir * (len - head)) / 2;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 3 * (k > 1 ? 1.25 : 1), head, 32), mat);
+    if (dir < 0) tip.rotation.x = Math.PI;
+    tip.position.copy(from).y += dir * (len - head / 2);
+    extras.add(shaft, tip);
+  }
+}
 
-// ---------- 2D overlay: text stays inside x 40..918, y 269..1498
+// ---------- 2D overlay. Safe area: x 70..920, y 240..1480
+const CX = 495;
 const font = (size, st) =>
   `${st === "i" ? "italic " : ""}${st === "b" ? "bold " : ""}${size}px ${st === "i" ? "KaTeX_Math" : "KaTeX_Main"}`;
+const runFont = (size, st) => font(st === "sub" ? size * 0.68 : size, st === "sub" ? "i" : st);
 function text(run, x, y, size, color, align = "center") {
   const parts = typeof run === "string" ? [[run, ""]] : run;
-  const w = parts.map(
-    ([s, st]) => (
-      (ctx.font = font(st === "sub" ? size * 0.68 : size, st === "sub" ? "i" : st)),
-      ctx.measureText(s).width
-    ),
-  );
+  const w = parts.map(([s, st]) => ((ctx.font = runFont(size, st)), ctx.measureText(s).width));
   const total = w.reduce((a, b) => a + b, 0);
   let px = x - (align === "center" ? total / 2 : align === "right" ? total : 0);
   const left = px;
   ctx.save();
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  ctx.fillStyle = color;
   ctx.shadowColor = "rgba(0,0,0,0.85)";
-  ctx.shadowBlur = 18 * dpr;
+  ctx.shadowBlur = 14 * dpr;
+  ctx.shadowOffsetY = 2 * dpr;
   parts.forEach(([s, st, c], i) => {
-    ctx.font = font(st === "sub" ? size * 0.68 : size, st === "sub" ? "i" : st);
+    ctx.font = runFont(size, st);
     ctx.fillStyle = c || color;
     ctx.fillText(s, px, y + (st === "sub" ? size * 0.22 : 0));
     px += w[i];
@@ -127,12 +129,21 @@ function text(run, x, y, size, color, align = "center") {
   ctx.restore();
   return left;
 }
-function panel(x, y, w, h) {
-  ctx.fillStyle = "rgba(9,9,20,0.82)";
-  ctx.strokeStyle = "rgba(150,160,220,0.28)";
-  ctx.lineWidth = 2;
+function panel(
+  x,
+  y,
+  w,
+  h,
+  fill = "rgba(9,9,20,0.84)",
+  stroke = "rgba(150,160,220,0.3)",
+  r = 28,
+  lw = 2,
+) {
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lw;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 28);
+  ctx.roundRect(x, y, w, h, r);
   ctx.fill();
   ctx.stroke();
 }
@@ -143,6 +154,50 @@ function scrim(y0, y1, a0, a1) {
   ctx.fillStyle = g;
   ctx.fillRect(0, y0, W, y1 - y0);
 }
+// soft dark ellipse behind a title that sits on the sunset
+function halo(x, y, rx, ry, a) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(rx / ry, 1);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
+  g.addColorStop(0, `rgba(10,6,22,${a})`);
+  g.addColorStop(0.6, `rgba(10,6,22,${a * 0.8})`);
+  g.addColorStop(1, "rgba(10,6,22,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(-ry, -ry, 2 * ry, 2 * ry);
+  ctx.restore();
+}
+
+// flight path of the centre of mass from the command instant to sim time t, projected to the screen.
+// It fades out before the left edge, so it is never cut off by the frame.
+function ribbon(t, a) {
+  if (t < 0.02 || a <= 0) return;
+  const back = samples.findIndex((s, i) => i > 50 && s.h >= 0) / 100;
+  const pts = Array.from({ length: 121 }, (_, i) => {
+    const s = (t * i) / 120;
+    return [...project(pos(s)), s];
+  });
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const [width, o] of [
+    [30, 0.1],
+    [18, 0.22],
+    [9, 1],
+  ]) {
+    ctx.lineWidth = width;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1],
+        [x1, y1, s] = pts[i];
+      ctx.globalAlpha = a * o * smooth((x1 - 60) / 160);
+      ctx.strokeStyle = s > back ? C.blue : C.ribbon;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 
 // red dimension arrow with the centre-of-mass symbol at its foot
 function dimension(x, y0, y1) {
@@ -151,15 +206,17 @@ function dimension(x, y0, y1) {
   ctx.shadowColor = "rgba(0,0,0,0.9)";
   ctx.shadowBlur = 10 * dpr;
   ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(x, y0);
-  ctx.lineTo(x, y1 - 26);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x, y1 - 18);
-  ctx.lineTo(x - 17, y1 - 48);
-  ctx.lineTo(x + 17, y1 - 48);
-  ctx.fill();
+  if (y1 - y0 > 30) {
+    ctx.beginPath();
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x, y1 - 26);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y1 - 18);
+    ctx.lineTo(x - 17, y1 - 48);
+    ctx.lineTo(x + 17, y1 - 48);
+    ctx.fill();
+  }
   const R = 18;
   for (let q = 0; q < 4; q++) {
     ctx.fillStyle = q % 2 ? "#101020" : "#FFFFFF";
@@ -176,12 +233,12 @@ function dimension(x, y0, y1) {
   ctx.restore();
 }
 
-// h(t) traced up to sHi, and the s-plane (zeros pop in with `z` from 0 to 1)
-function plots(sHi, z) {
-  panel(60, 990, 500, 465);
-  const X = (s) => 100 + (430 * s) / 1.8,
+// h(t) traced up to sHi, and the s-plane (zeros pop in with `z` from 0 to 1, the RHP zero then pulses)
+function plots(sHi, z, v) {
+  panel(70, 965, 505, 425);
+  const X = (s) => 112 + (425 * s) / 1.8,
     hMax = at(1.8).h,
-    Y = (h) => 1308 - (h / hMax) * 220;
+    Y = (h) => 1262 - (h / hMax) * 205;
   ctx.strokeStyle = C.dim;
   ctx.lineWidth = 3;
   ctx.setLineDash([8, 8]);
@@ -199,7 +256,7 @@ function plots(sHi, z) {
     ctx.stroke();
   };
   const back = samples.findIndex((s, i) => i > 50 && s.h >= 0) / 100;
-  if (sHi > 0) curve(0, Math.min(back, sHi), C.red);
+  if (sHi > 0) curve(0, Math.min(back, sHi), C.ribbon);
   if (sHi > back) curve(back, sHi, C.blue);
   text(
     [
@@ -208,49 +265,55 @@ function plots(sHi, z) {
       ["t", "i"],
       [")", ""],
     ],
-    100,
-    1043,
+    112,
+    1022,
     54,
     C.white,
     "left",
   );
-  if (sHi >= tDip) text(`−${(-dip).toFixed(2)} m`, X(tDip), 1418, 46, C.red);
+  if (sHi >= tDip) text(`−${(-dip).toFixed(2)} m`, X(tDip), 1350, 46, "#FF7A8A");
 
-  panel(590, 990, 310, 465);
-  ctx.fillStyle = "rgba(255,0,68,0.18)";
-  ctx.fillRect(746, 1090, 134, 300);
+  panel(595, 965, 325, 425);
+  const SX = (s) => 757 + s * 38,
+    Y0 = 1215;
+  ctx.fillStyle = "rgba(255,92,119,0.22)";
+  ctx.fillRect(SX(0), 1075, 145, 280);
   ctx.lineWidth = 3;
   ctx.strokeStyle = C.dim;
   ctx.beginPath();
-  ctx.moveTo(610, 1240);
-  ctx.lineTo(880, 1240);
-  ctx.moveTo(745, 1090);
-  ctx.lineTo(745, 1390);
+  ctx.moveTo(615, Y0);
+  ctx.lineTo(902, Y0);
+  ctx.moveTo(SX(0), 1075);
+  ctx.lineTo(SX(0), 1355);
   ctx.stroke();
-  const SX = (s) => 745 + s * 38;
-  ctx.lineWidth = 7;
-  if (z <= 0) return;
-  for (const [root, color] of [
-    [zp, C.red],
-    [zm, C.blue],
-  ]) {
-    ctx.strokeStyle = color;
-    ctx.beginPath();
-    ctx.arc(SX(root), 1240, 17 * (1 + 0.8 * (1 - z)), 0, 2 * Math.PI);
-    ctx.stroke();
-  }
   text(
     [
       ["s", "i"],
       ["-plane", ""],
     ],
-    620,
-    1043,
+    625,
+    1022,
     46,
     C.white,
     "left",
   );
-  text(`+${zp.toFixed(2)}`, SX(zp), 1302, 46, C.red);
+  if (z <= 0) return;
+  const pulse = z < 1 ? 0 : 0.5 - 0.5 * Math.cos((v - 9.9) * 2 * Math.PI * 1.1);
+  for (const [root, color, k] of [
+    [zp, C.ribbon, pulse],
+    [zm, C.blue, 0],
+  ]) {
+    ctx.save();
+    ctx.strokeStyle = ctx.shadowColor = color;
+    ctx.lineWidth = 2.5;
+    ctx.shadowBlur = (6 + 16 * k) * dpr;
+    ctx.beginPath();
+    ctx.arc(SX(root), Y0, 17 * (1 + 0.8 * (1 - z) + 0.2 * k), 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.stroke();
+    ctx.restore();
+  }
+  text(`+${zp.toFixed(2)}`, SX(zp), 1285, 46, "#FF7A8A");
 }
 
 // ---------- the 14 s timeline
@@ -268,91 +331,70 @@ function keyed(v, keys) {
     [v1, b] = keys[i + 1];
   return [a, b, Math.min(1, Math.max(0, (v - v0) / (v1 - v0)))];
 }
-// video time -> simulation time (end slope = start slope, so the loop has no jerk)
+// video time -> simulation time
 const SIM = [
-  [0, 0.5],
-  [1.4, 0.97], // bottom of the dip
-  [3.0, 1.2],
-  [3.8, 0], // rewind to the command instant
-  [4.1, 0],
-  [6.8, 0.25],
-  [7.2, 0.3],
-  [8.3, 0.53], // Z_alpha*alpha = -Z_delta*delta
-  [9.0, 0.97],
-  [9.9, 1.42], // back at the start altitude
-  [10.4, 1.6],
-  [12.6, 1.6],
-  [13.3, 0.265],
-  [14, 0.5],
+  [0, 0],
+  [0.05, 0], // command
+  [1.35, tDip], // bottom of the dip
+  [2.6, 1.2],
+  [3.4, 0], // rewind to the command instant
+  [4.0, 0],
+  [5.2, 0.22],
+  [6.9, tCross], // wing term overtakes the tail term
+  [8.6, tDip],
+  [10.3, 1.45],
+  [13.1, 1.62],
+  [14, 1.62],
 ];
 const simTime = (v) => {
   const [a, b, u] = keyed(v, SIM);
   return lerp(a, b, u);
 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const onPlane = (x, y, z) => plane.position.clone().add(V(x, y, z));
+// hook: vertically fixed on the world, not on the aircraft, so the line stays put and the aircraft sinks
 const CAM = {
-  // vertically fixed on the world, not on the aircraft: the line stays put and the aircraft sinks
-  hook: () => {
-    const target = V(plane.position.x - 0.35, -0.9, 0);
-    const el = THREE.MathUtils.radToDeg(Math.asin(0.9 / 40)); // camera level with the start altitude
-    return { target, az: 48, el, d: 40, px: 445, py: 930 };
-  },
-  tail: () => ({
-    target: plane.localToWorld(V(-4.9, 0.3, 0)),
-    az: -38,
-    el: 17,
-    d: 26,
-    px: 390,
-    py: 850,
+  hook: () => ({
+    target: V(plane.position.x, -1.1, 0),
+    az: 40,
+    el: THREE.MathUtils.radToDeg(Math.asin(1.1 / 48)), // camera level with the start altitude
+    d: 48,
+    px: 583,
+    py: 930,
   }),
-  proof: () => ({
-    target: plane.position.clone().add(V(-0.5, 0.6, 0)),
-    az: 14,
-    el: 6,
-    d: 52,
-    px: 480,
-    py: 900,
-  }),
-  payoffA: () => ({ target: V(-2.5, 0.4, 0), az: 15, el: 4, d: 114, px: 408, py: 745 }),
-  payoffB: () => ({ target: V(-2.5, 0.4, 0), az: 6, el: 4, d: 110, px: 408, py: 745 }),
+  tail: () => ({ target: onPlane(-4.9, 0.3, 0), az: -42, el: 18, d: 28, px: 410, py: 790 }),
+  tail2: () => ({ target: onPlane(-4.9, 0.3, 0), az: -28, el: 13, d: 25, px: 420, py: 800 }),
+  proof: () => ({ target: onPlane(-0.5, 0.6, 0), az: 18, el: 7, d: 56, px: 510, py: 880 }),
+  proof2: () => ({ target: onPlane(-0.5, 0.6, 0), az: 8, el: 4, d: 49, px: 505, py: 870 }),
+  payoffA: () => ({ target: V(-1.5, 0.4, 0), az: 17, el: 4, d: 100, px: 420, py: 695 }),
+  payoffB: () => ({ target: V(-1.5, 0.4, 0), az: 4, el: 4, d: 94, px: 420, py: 695 }),
 };
 const SHOTS = [
   [0, "hook"],
-  [2.8, "hook"],
-  [3.9, "tail"],
-  [6.7, "tail"],
-  [7.4, "proof"],
-  [9.7, "proof"],
-  [10.5, "payoffA"],
-  [12.5, "payoffB"],
-  [13.4, "hook"],
+  [2.6, "hook"],
+  [3.4, "tail"],
+  [5.2, "tail2"],
+  [5.8, "proof"],
+  [8.6, "proof2"],
+  [9.2, "payoffA"],
+  [13.1, "payoffB"],
+  [13.9, "hook"],
   [14, "hook"],
 ];
 function camera(v) {
   const [ka, kb, u] = keyed(v, SHOTS),
     a = CAM[ka](),
     b = CAM[kb](),
-    s = smooth(u),
+    // the long drifts inside one beat run at constant speed so no stretch of the video stands still
+    s =
+      ka.replace("2", "") === kb.replace("2", "") || (ka === "payoffA" && kb === "payoffB")
+        ? u
+        : smooth(u),
     m = (k) => lerp(a[k], b[k], s);
   const az = m("az"),
     d = m("d");
   shoot(a.target.lerp(b.target, s), az, m("el"), d, m("px"), m("py"));
   return { az, d };
-}
-function arrow(from, dir, len, r, color) {
-  if (len < 0.15) return;
-  const head = Math.min(r * 6, len * 0.6);
-  for (const [k, mat] of [
-    [1, new THREE.MeshBasicMaterial({ color, toneMapped: false })],
-    [1.9, glowMat(color, 0.14)],
-  ]) {
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * k, r * k, len - head, 24), mat);
-    shaft.position.copy(from).y += (dir * (len - head)) / 2;
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 3 * (k > 1 ? 1.25 : 1), head, 32), mat);
-    if (dir < 0) tip.rotation.x = Math.PI;
-    tip.position.copy(from).y += dir * (len - head / 2);
-    extras.add(shaft, tip);
-  }
 }
 const alpha = (a, draw) => {
   if (a <= 0.001) return;
@@ -362,8 +404,8 @@ const alpha = (a, draw) => {
   ctx.restore();
 };
 const title = (a, b, size = 74) => {
-  text([[a, "b"]], 480, 345, size, C.white);
-  if (b) text([[b, "b"]], 480, 440, size, C.white);
+  text([[a, "b"]], CX, 345, size, C.white);
+  if (b) text([[b, "b"]], CX, 440, size, C.white);
 };
 const dotOver = (x, y, color) => {
   ctx.fillStyle = color;
@@ -371,98 +413,105 @@ const dotOver = (x, y, color) => {
   ctx.arc(x, y, 5.5, 0, 2 * Math.PI);
   ctx.fill();
 };
-const heightNote = (y) => text(`flight-path height ×${EXAGGERATION}`, 480, y, 40, C.dim);
+const heightNote = (y) => text(`flight-path height ×${EXAGGERATION}`, CX, y, 40, C.dim);
 
-function hookOverlay(t) {
-  text([["Pull up. It drops first.", "b"]], 480, 370, 76, C.white);
-  const h = at(t).h;
+function hookOverlay(v, h, chip) {
   const [cx, cy] = project(plane.position);
   const [, ry] = project(V(plane.position.x, 0, 0));
-  dimension(cx, ry, cy);
-  const label = "\u2212" + Math.max(0, -h).toFixed(2) + " m";
-  ctx.font = font(58, "");
-  const wide = ctx.measureText(label).width;
-  panel(cx - 40 - wide, ry - 90, wide + 28, 76); // dark chip: red text on the pink sky is unreadable
-  text(label, cx - 26, ry - 50, 58, C.red, "right"); // small enough to clear the fin
-  const [, yRef] = project(V(pos(t).x + 4, 0, 0));
-  const [noseX] = project(plane.localToWorld(V(4.6, 0.75, 0)));
-  text("start altitude", noseX - 30, yRef - 46, 40, C.white, "right"); // left of the "pull" arrow
+  text("start altitude", cx + 112, ry - 126, 40, C.white, "right"); // clear of the chip and of "you pull"
   heightNote(1290);
+  if (v > 10) return;
+  dimension(cx, ry, cy);
+  alpha(chip * smooth(-h / 0.012), () => {
+    const label = "\u2212" + Math.max(0, -h).toFixed(2) + " m";
+    ctx.font = font(58, "");
+    const wide = ctx.measureText(label).width;
+    panel(cx - 44 - wide, ry - 94, wide + 36, 80, "rgba(150,20,40,0.85)", C.red, 40, 1);
+    text(label, cx - 26, ry - 53, 58, C.white, "right");
+  });
 }
 
-function tailOverlay() {
+function tailOverlay(v) {
   title("To point up,", "the tail pushes down.");
-  const [ex, ey] = project(plane.localToWorld(V(-5.55, 0.42, 1.7)));
-  ctx.strokeStyle = C.red;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(170, ey + 154);
-  ctx.lineTo(ex, ey);
-  ctx.stroke();
-  text("elevator up 10°", 70, ey + 190, 46, C.red, "left");
-  panel(60, 1225, 840, 230);
-  text("first instant: total lift drops", 480, 1282, 46, C.dim);
-  const left = text(
-    [
-      ["γ", "i"],
-      [" = ", ""],
-      ["Z", "i"],
-      ["δ", "sub"],
-      ["δ", "i"],
-      [" < 0", ""],
-    ],
-    480,
-    1385,
-    76,
-    C.red,
-  );
-  dotOver(left + 24, 1346, C.red);
+  alpha(vis(v, 3.4, 5.2), () => {
+    const [ex, ey] = project(plane.localToWorld(V(-5.55, 0.42, 1.7)));
+    const ly = Math.min(ey + 190, 1095);
+    ctx.strokeStyle = C.red;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(180, ly - 30);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+    halo(235, ly, 240, 60, 0.6);
+    text("elevator up 10°", 75, ly, 48, "#FF8593", "left");
+  });
+  alpha(smooth((v - 4.1) / 0.3), () => {
+    const y = 1160 + 30 * (1 - smooth((v - 4.1) / 0.4));
+    panel(70, y, 850, 230);
+    text("first instant: total lift drops", CX, y + 56, 46, C.dim);
+    const left = text(
+      [
+        ["γ", "i"],
+        [" = ", ""],
+        ["L", "i"],
+        ["δ", "sub"],
+        ["δ", "i"],
+        [" < 0", ""],
+      ],
+      CX,
+      y + 157,
+      76,
+      C.red,
+    );
+    dotOver(left + 24, y + 118, C.red);
+  });
 }
 
 function proofOverlay(t) {
   title("Nose rises.", "Then the wing wins.");
   const wing = P.Za * at(t).alpha,
     tail = P.Zd * delta, // < 0
-    up = wing + tail > 0;
-  panel(60, 1215, 840, 232);
+    up = t >= tCross - 1e-6;
+  panel(70, 1158, 850, 232);
   const left = text(
     [
       ["γ", "i"],
       [" = ", ""],
-      ["Z", "i", C.blue],
+      ["L", "i", C.blue],
       ["α", "sub", C.blue],
       ["α", "i", C.blue],
       [" + ", ""],
-      ["Z", "i", C.red],
+      ["L", "i", C.red],
       ["δ", "sub", C.red],
       ["δ", "i", C.red],
     ],
-    480,
-    1268,
+    CX,
+    1211,
     62,
     C.white,
   );
-  dotOver(left + 20, 1236, C.white);
-  const K = 300 / (P.Za * at(1.42).alpha); // px per rad/s, same scale for both bars
+  dotOver(left + 20, 1179, C.white);
+  const K = 260 / (P.Za * at(tDip).alpha); // px per rad/s, same scale for both bars
   ctx.fillStyle = C.red;
-  ctx.fillRect(480 + tail * K, 1325, -tail * K, 34);
+  ctx.fillRect(CX + tail * K, 1268, -tail * K, 34);
   ctx.fillStyle = C.blue;
-  ctx.fillRect(480, 1325, wing * K, 34);
+  ctx.fillRect(CX, 1268, wing * K, 34);
   ctx.fillStyle = C.white;
-  ctx.fillRect(478, 1315, 4, 54);
-  text("tail", 480 + tail * K - 18, 1342, 40, C.red, "right");
-  text("wing", 838, 1342, 40, C.blue);
-  text(up ? "path now curves up" : "path still curves down", 480, 1412, 46, up ? C.blue : C.red);
-  heightNote(1170);
+  ctx.fillRect(CX - 2, 1258, 4, 54);
+  text("tail", CX + tail * K - 18, 1285, 44, C.red, "right");
+  text("wing", 800, 1285, 44, C.blue, "left");
+  text(up ? "path now curves up" : "path still curves down", CX, 1353, 48, up ? C.blue : C.red);
+  heightNote(1115);
 }
 
 function payoffOverlay(v) {
   title("That dip is a", "right-half-plane zero.");
-  heightNote(530);
-  alpha(smooth((v - 11.5) / 0.2), () =>
-    text("Can a controller remove it?", 480, 935, 58, "#D08CFF"),
-  );
-  plots(1.8 * smooth((v - 10.3) / 1.0), smooth((v - 11.0) / 0.3));
+  heightNote(858);
+  alpha(smooth((v - 10.3) / 0.2), () => {
+    halo(CX, 920, 440, 55, 0.6);
+    text([["Can a controller remove it?", "b"]], CX, 920, 60, C.gold);
+  });
+  plots(1.8 * smooth((v - 9.2) / 1.1), smooth((v - 9.6) / 0.3), v);
 }
 
 window.__seek = (v) => {
@@ -473,60 +522,83 @@ window.__seek = (v) => {
   extras.clear();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  const t = simTime(v);
-  plane.position.copy(pos(t));
-  plane.rotation.z = at(t).alpha + at(t).gamma;
-  // elevator: neutral during the rewind, then the 10 deg step
-  const defl = v < 3.0 ? 1 : v < 3.9 ? 1 - smooth((v - 3.4) / 0.4) : smooth((v - 3.9) / 0.2);
-  plane.userData.setElevator(delta * defl, v > 3.5 && v < 7.0);
+  const frame = Math.round(v * 30) % 420;
+  seed.value = [(frame * 37) % 101, (frame * 59) % 103]; // grain moves, and repeats with the loop
+
+  // 13.1-14: glide back to level flight at the start altitude, so frame 420 is frame 0
+  const reset = smooth((v - 13.1) / 0.8),
+    t = simTime(v),
+    shown = reset >= 1 ? 0 : t;
+  plane.position.copy(pos(t)).lerp(pos(0), reset);
+  // nose-up emphasis while the tail force builds (same sense as the model, larger than life)
+  const rock = THREE.MathUtils.degToRad(1.5) * smooth((v - 3.9) / 0.8) * smooth((6.9 - v) / 1.3);
+  plane.rotation.z = lerp(theta(t), 0, reset) + rock;
+  // elevator: 10 deg step at the command, neutral while rewinding, then deflected again in slow motion
+  const defl =
+    v < 2.6
+      ? smooth((v - 0.05) / 0.15)
+      : v < 3.4
+        ? 1 - smooth((v - 2.6) / 0.4)
+        : smooth((v - 3.4) / 0.6) * (1 - reset);
+  plane.userData.setElevator(delta * defl, v > 3.4 && v < 8.6);
   plane.updateMatrixWorld();
+  const h = lerp(at(t).h, 0, reset);
 
-  const late = v > 10.0 && v < 13.0; // payoff shot: longer lines, blue path
-  dashLine(-45, 40, late ? 0.065 : 0.04);
-  if (late) glowPath(-1.5, t, 0x0088ff, 0.15);
-  else if (v < 3.0 || v > 7.0) glowPath(-2, t - 6.3 / HS, 0xff0044, 0.1);
+  dashLine(-70, 60, v > 9.0 && v < 13.3 ? 0.065 : 0.04);
 
-  // forces, drawn to one scale: tail = |Z_delta*delta|, wing = Z_alpha*alpha
-  const tailLen = lerp(2.0, 1.2, smooth((v - 6.8) / 0.5)) * smooth((v - 4.2) / 0.5);
-  if (v > 4.2 && v < 10.0)
-    arrow(plane.localToWorld(V(-5.35, -0.05, 1.3)), -1, tailLen, 0.085, 0xff0044);
-  if (v > 7.0 && v < 10.0) {
+  // forces, drawn to one scale: tail = |L_delta*delta|, wing = L_alpha*alpha
+  const gone = smooth((8.9 - v) / 0.3),
+    press = 1 + 0.07 * Math.sin((v - 3.8) * 2 * Math.PI * 2);
+  const tailLen = lerp(1.5, 1.2, smooth((v - 5.2) / 0.8)) * smooth((v - 3.8) / 0.9) * press * gone;
+  if (tailLen > 0) arrow(plane.localToWorld(V(-5.35, -0.05, 1.3)), -1, tailLen, 0.085, 0xff6b7a);
+  if (v > 5.4 && gone > 0) {
     const ratio = (P.Za * at(t).alpha) / -(P.Zd * delta);
     arrow(
       plane.localToWorld(V(0.1, 0.55, 0)),
       1,
-      1.2 * ratio * smooth((v - 7.0) / 0.3),
+      1.2 * ratio * smooth((v - 5.4) / 0.3) * gone,
       0.085,
-      0x0088ff,
+      0x4fd1ff,
     );
   }
-  const hookA = v < 7 ? vis(v, -1, 2.9) : smooth((v - 13.1) / 0.3),
-    payA = vis(v, 10.1, 12.7);
+  const pull = v < 7 ? smooth((v - 0.05) / 0.25) * smooth((2.7 - v) / 0.2) : 0;
   const nose = plane.localToWorld(V(4.6, 0.75, 0));
-  arrow(nose, 1, 2.4 * hookA, 0.11, 0x0088ff);
+  arrow(nose, 1, 2.4 * pull, 0.11, 0x5ce1ff);
   const view = camera(v);
   gl.render(scene, cam);
 
+  const hookA = v < 7 ? 1 - smooth((v - 2.5) / 0.2) : smooth((v - 13.45) / 0.4),
+    payA = vis(v, 8.6, 13.45);
   scrim(1100, H, 0, 0.8);
-  alpha(payA, () => scrim(880, 1100, 0, 0.6));
+  alpha(payA, () => scrim(860, 1100, 0, 0.6));
+  ribbon(
+    shown,
+    v < 5.4 ? smooth((3.4 - v) / 0.4) : smooth((v - 5.4) / 0.5) * (1 - smooth((v - 13.1) / 0.35)),
+  ); // hidden in the tail close-up
   alpha(hookA, () => {
-    hookOverlay(t);
-    const [ux, uy] = project(nose.clone().add(V(0, 2.4, 0)));
-    text("you pull", ux, uy - 42, 52, C.blue);
+    text([["Pull up. It drops first.", "b"]], CX, 370, 74, C.white);
+    hookOverlay(v, h, 1);
   });
-  alpha(vis(v, 3.0, 3.9), () => {
+  alpha(pull, () => {
+    const [ux, uy] = project(nose.clone().add(V(0, 2.4 * pull, 0)));
+    halo(Math.min(ux, 820), uy - 46, 150, 50, 0.55);
+    text("you pull", Math.min(ux + 90, 915), uy - 46, 54, C.blue, "right");
+  });
+  alpha(vis(v, 2.6, 3.45), () => {
+    halo(CX, 345, 520, 120, 0.55);
     title("Why? Watch the tail.");
-    text("rewind to t = 0", 480, 1290, 40, C.dim);
+    panel(CX - 190, 1255, 380, 72, "rgba(12,10,30,0.8)", "rgba(226,232,240,0.4)", 36);
+    text("rewind to t = 0", CX, 1291, 44, C.dim);
   });
-  alpha(vis(v, 4.1, 6.8), tailOverlay);
-  alpha(vis(v, 7.2, 10.0), () => proofOverlay(t));
+  alpha(vis(v, 3.4, 5.4), () => tailOverlay(v));
+  alpha(vis(v, 5.4, 8.6), () => proofOverlay(t));
   alpha(payA, () => payoffOverlay(v));
-  text("@MAE.Academy", 480, 1476, 34, C.dim);
-  return { h: at(t).h, ...view }; // the sound pass follows altitude and camera (out/track.json)
+  alpha(0.65, () => text("@MAE.Academy", CX, 1445, 34, C.dim));
+  return { h, ...view }; // the sound pass follows altitude and camera (out/track.json)
 };
 
-// hook (frame 0), mechanism, payoff: the three review stills are frames of the animation
-window.__still = (k) => window.__seek([0, 5.5, 11.9][k]);
+// hook, mechanism, payoff: the three review stills are frames of the animation
+window.__still = (k) => window.__seek([1.3, 7.2, 11.5][k]);
 
 // the fonts must be ready before the livery is painted
 Promise.all(
