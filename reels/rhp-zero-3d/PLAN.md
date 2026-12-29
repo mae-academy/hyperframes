@@ -4,10 +4,21 @@
 
 ## Sound (`python3 make_sfx.py`, after the preview)
 
-Nine soft CC0 one-shots (pop, click, soft impact) on the beats; no music, voice, whoosh, riser or ticking, as the reel plan asks.
-Measured on the MP4: cue onsets within 1 ms, true peak -4.5 dBFS, -27.8 LUFS integrated. That is under the -16 LUFS in
-CLAUDE.md Phase 4: sparse knocks cannot get there without heavy limiting, and a trending track goes on top in the app.
-Gaps longer than 0.8 s are silent for the same reason. Source licences have not been re-checked for the final export yet.
+The first pass (nine soft one-shots) was rejected: it needs to sound like an aircraft. Current pass: a looping airliner bed
+(737 cabin airflow plus low 727 engine rumble) whose level follows the camera distance, three airliner passes on the camera
+moves, and effects on visible events (elevator servo, force arrows, dip bottom, zero reveal, cabin chime on the question).
+All real recordings; no synthesized tones, music or voice. The engine pitch is constant because the elevator does not change
+thrust. Measured on the MP4: -16.5 LUFS, true peak -4.6 dBFS, effect onsets within 8 ms. Needs `cdn.freesound.org` allowed.
+
+| Recording (Freesound)                   | Author           | Licence checked 2026-12-29 |
+| --------------------------------------- | ---------------- | -------------------------- |
+| 585510 Mono 737 cabin noise at 10k feet | itinerantmonk108 | CC0 on its page            |
+| 235956 Airliner Flyby                   | mffm             | CC0 on its page            |
+| 828887 Boeing 727-223(F) flyby          | MarioV360        | CC0 on its page            |
+| 568479 Mechanical Robotic Motor         | ItsThatRoboGuy   | CC0 on its page            |
+| 776016 POP SFX Neutral (skill kit)      | ethernel0        | CC0 on its page            |
+| 841274 soft_impact3 (skill kit)         | peoplearehappy   | page refused; CC0 per kit  |
+| 671105 Classic Click (skill kit)        | adh.dreaming     | page refused; CC0 per kit  |
 
 ## Angles
 
