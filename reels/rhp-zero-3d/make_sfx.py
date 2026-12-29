@@ -71,7 +71,9 @@ def flight_track():
     """Per-sample controls from the animation itself (out/track.json: altitude h and camera az/d of every frame)."""
     f = json.loads((HERE / "out/track.json").read_text())
     n, fps = len(f), len(f) / DUR
-    vy = [(f[(k + 1) % n]["h"] - f[k - 1]["h"]) * fps / 2 for k in range(n)]
+    dh = [f[k]["h"] - f[k - 1]["h"] for k in range(n)]
+    dh = [d if abs(d) < 0.12 else 0.0 for d in dh]  # the loop dissolve is not a dive
+    vy = [(dh[k] + dh[(k + 1) % n]) * fps / 2 for k in range(n)]
     vy = [sum(vy[(k + j) % n] for j in range(-5, 6)) / 11 for k in range(n)]  # 0.37 s smoothing, wraps with the loop
     clamp = lambda x: min(1.0, max(0.0, x))
     per_frame = {
@@ -245,7 +247,7 @@ def main():
     if final:  # delivery encode of the picture: 2-pass x264 High@4.1 at 10 Mbps
         video = OUT / "video.mp4"
         x264 = ["ffmpeg", "-y", "-v", "error", "-i", str(HERE / "out/master.mp4"), "-an", "-c:v", "libx264",
-                "-preset", "slow", "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p", "-b:v", "10M",
+                "-preset", "slower", "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p", "-b:v", "11500k",
                 "-maxrate", "12M", "-bufsize", "20M", "-colorspace", "bt709", "-color_primaries", "bt709",
                 "-color_trc", "bt709", "-color_range", "tv", "-passlogfile", str(OUT / "x264")]
         subprocess.run([*x264, "-pass", "1", "-f", "null", "-"], check=True)

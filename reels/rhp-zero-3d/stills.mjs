@@ -63,7 +63,7 @@ const final = process.argv[2] === "final",
   preview = final || process.argv[2] === "preview"; // both write a video and out/track.json
 const page = await b.newPage({
   viewport: { width: 1080, height: 1920 },
-  deviceScaleFactor: final || process.argv[2] === "frames" ? 1 : preview ? 0.5 : 2, // stills are 2x supersampled
+  deviceScaleFactor: final ? 2 : process.argv[2] === "frames" ? 1 : preview ? 0.5 : 2, // stills are 2x supersampled
 });
 const errs = [];
 page.on("pageerror", (e) => errs.push(String(e)));
@@ -75,7 +75,7 @@ if (preview) {
   const out = path.join(here, final ? "out/master.mp4" : "out/preview.mp4");
   const ff = spawn(
     "ffmpeg",
-    `-y -v error -f image2pipe -framerate ${FPS} -i - -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -c:v libx264 -crf ${final ? 8 : 20}`
+    `-y -v error -f image2pipe -framerate ${FPS} -i - -vf scale=${final ? "1080:1920:" : ""}flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv,format=yuv420p -c:v libx264 -crf ${final ? 8 : 20}`
       .split(" ")
       .concat(out),
     { stdio: ["pipe", "inherit", "inherit"] },
@@ -83,7 +83,7 @@ if (preview) {
   const track = [];
   for (let n = 0; n < FPS * DUR; n++) {
     track.push(await page.evaluate((v) => window.__seek(v), n / FPS));
-    ff.stdin.write(await page.screenshot({ type: "jpeg", quality: final ? 98 : 92 }));
+    ff.stdin.write(await page.screenshot({ type: "jpeg", quality: final ? 100 : 92 }));
   }
   fs.writeFileSync(path.join(here, "out/track.json"), JSON.stringify(track));
   ff.stdin.end();

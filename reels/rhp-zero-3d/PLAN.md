@@ -68,7 +68,7 @@ means a muted frame 0 no longer shows the drop by itself; the title carries it u
 | 3.4-5.2   | "To point up, the tail pushes down."   | elevator 0 to 10 deg, down-force, gamma-dot = L_d d < 0 |
 | 5.2-8.6   | "Nose rises. Then the wing wins."      | wing lift grows, bars cross at 6.9 s                    |
 | 8.6-13.1  | "That dip is a right-half-plane zero." | h(t), zero at +2.18, question from 10.3 s               |
-| 13.1-14.0 | Loop                                   | glides back to level flight, frame 420 = frame 0        |
+| 13.1-14.0 | Loop                                   | dissolve to level flight before the next command        |
 
 The open question is answered only in the caption/comments: a stable, causal controller cannot cancel an RHP zero.
 
@@ -82,10 +82,15 @@ shot. Pitch and elevator angles are the model's, except a 1.5 deg nose-up emphas
 
 The path starts to curve up at 0.53 s (L_alpha alpha = -L_delta delta), shown at 6.9 s of video.
 
+Smoothness: the 100 Hz table is interpolated (nearest-sample lookup made slow motion step every 5 frames), and both the
+timeline and the camera are averaged over a 0.3 s window so no keyframe stops or kinks. The loop is a dissolve from the
+payoff into level flight before the command, so frame 420 is frame 0 without a rewind or a pause.
+
 Run `node verify.mjs`, then:
 
-- `node stills.mjs final && python3 make_sfx.py final` writes `out/final_rhp_zero_1080p30.mp4` (1080x1920, 30 fps, 2-pass
-  H.264 High 4.1 at 10 Mb/s).
+- `node stills.mjs final && python3 make_sfx.py final` writes `out/final_rhp_zero_1080p30.mp4` (rendered at 2160x3840 and
+  filtered to 1080x1920, 30 fps, 2-pass H.264 High 4.1 at 11.5 Mb/s).
+- `python3 qa.py <mp4>` checks frame count, timestamps, repeated frames, one-frame jumps or stalls and the loop seam.
 - `node stills.mjs preview && python3 make_sfx.py` writes a 540x960 draft.
 - `dist/` is also a HyperFrames composition: `hyperframes lint dist` and `check dist` pass. The delivery file is rendered
   by `stills.mjs`, not by `hyperframes render`.

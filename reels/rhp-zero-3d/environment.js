@@ -3,7 +3,7 @@ import * as THREE from "./three.module.min.js";
 
 const SUN = new THREE.Vector3(-0.45, 0.05, -0.89).normalize(); // low, just outside the hook frame
 
-export const seed = { value: [0, 0] };
+export const seed = { value: [0, 0, 1] }; // frame offset x, y and grain cell (= supersampling)
 
 const skyMaterial = (grain = 0) =>
   new THREE.ShaderMaterial({
@@ -12,7 +12,7 @@ const skyMaterial = (grain = 0) =>
     uniforms: { sun: { value: SUN }, seed, grain: { value: grain } },
     vertexShader: `varying vec3 vDir;
       void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 sun; uniform vec2 seed; uniform float grain; varying vec3 vDir;
+    fragmentShader: `uniform vec3 sun; uniform vec3 seed; uniform float grain; varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
         float h = d.y;
@@ -28,7 +28,7 @@ const skyMaterial = (grain = 0) =>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         // ~1.7 % film grain dithers the sky gradient against 8-bit banding; the seed follows the frame number
-        gl_FragColor.rgb += grain * (fract(sin(dot(gl_FragCoord.xy + seed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.034;
+        gl_FragColor.rgb += grain * (fract(sin(dot(floor(gl_FragCoord.xy / seed.z) + seed.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.034;
       }`,
   });
 
@@ -40,7 +40,7 @@ const cloudMaterial = () =>
     vertexShader: `varying vec3 vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     // value-noise fbm: deterministic, no textures
-    fragmentShader: `uniform vec3 sun; uniform vec2 seed; uniform float grain; varying vec3 vW;
+    fragmentShader: `uniform vec3 sun; uniform vec3 seed; uniform float grain; varying vec3 vW;
       float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -64,7 +64,7 @@ const cloudMaterial = () =>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         // ~1.7 % film grain dithers the sky gradient against 8-bit banding; the seed follows the frame number
-        gl_FragColor.rgb += grain * (fract(sin(dot(gl_FragCoord.xy + seed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.034;
+        gl_FragColor.rgb += grain * (fract(sin(dot(floor(gl_FragCoord.xy / seed.z) + seed.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.034;
       }`,
   });
 

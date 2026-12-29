@@ -15,7 +15,14 @@ const C = {
   white: "#FFFFFF",
   dim: "#E2E8F0",
 };
-const at = (t) => samples[Math.max(0, Math.min(samples.length - 1, Math.round(t * 100)))]; // 100 Hz table, t<0 = level flight
+// 100 Hz table, interpolated: nearest-sample lookup made slow motion jump every few frames. t<0 = level flight
+const at = (t) => {
+  const x = Math.max(0, Math.min(samples.length - 1.001, t * 100)),
+    k = Math.floor(x),
+    f = x - k,
+    mix = (key) => samples[k][key] + (samples[k + 1][key] - samples[k][key]) * f;
+  return { alpha: mix("alpha"), gamma: mix("gamma"), h: mix("h") };
+};
 const EXAGGERATION = 50; // altitude change relative to the aircraft's own scale (printed on screen)
 const VS = EXAGGERATION * UNITS_PER_METRE; // scene units per metre of altitude change
 const HS = 8.5; // scene units per second along the path (horizontal scale only frames the shot)
@@ -343,13 +350,17 @@ const SIM = [
   [6.9, tCross], // wing term overtakes the tail term
   [8.6, tDip],
   [10.3, 1.45],
-  [13.1, 1.62],
-  [14, 1.62],
+  [14, 1.68],
 ];
-const simTime = (v) => {
+const PRE = tDip / 1.3; // sim seconds per video second in the hook, also flown level before the command
+const rawSim = (v) => {
+  if (v < 0.05) return (v - 0.05) * PRE;
   const [a, b, u] = keyed(v, SIM);
   return lerp(a, b, u);
 };
+// triangular window: rounds every keyframe corner, leaves straight runs exactly as keyed
+const WINDOW = Array.from({ length: 13 }, (_, i) => [(i - 6) * 0.025, (7 - Math.abs(i - 6)) / 49]);
+const simTime = (v) => WINDOW.reduce((sum, [dv, w]) => sum + w * rawSim(v + dv), 0);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const onPlane = (x, y, z) => plane.position.clone().add(V(x, y, z));
 // hook: vertically fixed on the world, not on the aircraft, so the line stays put and the aircraft sinks
@@ -377,24 +388,27 @@ const SHOTS = [
   [5.8, "proof"],
   [8.6, "proof2"],
   [9.2, "payoffA"],
-  [13.1, "payoffB"],
-  [13.9, "hook"],
-  [14, "hook"],
+  [14, "payoffB"],
 ];
+// each preset's weight over the same window, so the camera never stops dead or kinks at a key
 function camera(v) {
-  const [ka, kb, u] = keyed(v, SHOTS),
-    a = CAM[ka](),
-    b = CAM[kb](),
-    // the long drifts inside one beat run at constant speed so no stretch of the video stands still
-    s =
-      ka.replace("2", "") === kb.replace("2", "") || (ka === "payoffA" && kb === "payoffB")
-        ? u
-        : smooth(u),
-    m = (k) => lerp(a[k], b[k], s);
-  const az = m("az"),
-    d = m("d");
-  shoot(a.target.lerp(b.target, s), az, m("el"), d, m("px"), m("py"));
-  return { az, d };
+  const weight = {};
+  for (const [dv, w] of WINDOW) {
+    const [ka, kb, u] = keyed(v + dv, SHOTS),
+      // the long drifts inside one beat run at constant speed so no stretch of the video stands still
+      s = ka.replace(/2|A|B/, "") === kb.replace(/2|A|B/, "") ? u : smooth(u);
+    weight[ka] = (weight[ka] || 0) + w * (1 - s);
+    weight[kb] = (weight[kb] || 0) + w * s;
+  }
+  const target = V(0, 0, 0),
+    out = { az: 0, el: 0, d: 0, px: 0, py: 0 };
+  for (const [name, w] of Object.entries(weight)) {
+    const c = CAM[name]();
+    target.addScaledVector(c.target, w);
+    for (const k in out) out[k] += w * c[k];
+  }
+  shoot(target, out.az, out.el, out.d, out.px, out.py);
+  return { az: out.az, d: out.d };
 }
 const alpha = (a, draw) => {
   if (a <= 0.001) return;
@@ -420,7 +434,6 @@ function hookOverlay(v, h, chip) {
   const [, ry] = project(V(plane.position.x, 0, 0));
   text("start altitude", cx + 112, ry - 126, 40, C.white, "right"); // clear of the chip and of "you pull"
   heightNote(1290);
-  if (v > 10) return;
   dimension(cx, ry, cy);
   alpha(chip * smooth(-h / 0.012), () => {
     const label = "\u2212" + Math.max(0, -h).toFixed(2) + " m";
@@ -514,7 +527,8 @@ function payoffOverlay(v) {
   plots(1.8 * smooth((v - 9.2) / 1.1), smooth((v - 9.6) / 0.3), v);
 }
 
-window.__seek = (v) => {
+// one frame at video time v. v<0 is the run-up to the command (the tail of the loop)
+function draw(v) {
   extras.traverse((o) => {
     o.geometry?.dispose();
     o.material?.dispose();
@@ -522,29 +536,23 @@ window.__seek = (v) => {
   extras.clear();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  const frame = Math.round(v * 30) % 420;
-  seed.value = [(frame * 37) % 101, (frame * 59) % 103]; // grain moves, and repeats with the loop
-
-  // 13.1-14: glide back to level flight at the start altitude, so frame 420 is frame 0
-  const reset = smooth((v - 13.1) / 0.8),
-    t = simTime(v),
-    shown = reset >= 1 ? 0 : t;
-  plane.position.copy(pos(t)).lerp(pos(0), reset);
+  const t = simTime(v);
+  plane.position.copy(pos(t));
   // nose-up emphasis while the tail force builds (same sense as the model, larger than life)
   const rock = THREE.MathUtils.degToRad(1.5) * smooth((v - 3.9) / 0.8) * smooth((6.9 - v) / 1.3);
-  plane.rotation.z = lerp(theta(t), 0, reset) + rock;
+  plane.rotation.z = theta(t) + rock;
   // elevator: 10 deg step at the command, neutral while rewinding, then deflected again in slow motion
   const defl =
     v < 2.6
       ? smooth((v - 0.05) / 0.15)
       : v < 3.4
         ? 1 - smooth((v - 2.6) / 0.4)
-        : smooth((v - 3.4) / 0.6) * (1 - reset);
+        : smooth((v - 3.4) / 0.6);
   plane.userData.setElevator(delta * defl, v > 3.4 && v < 8.6);
   plane.updateMatrixWorld();
-  const h = lerp(at(t).h, 0, reset);
+  const h = at(t).h;
 
-  dashLine(-70, 60, v > 9.0 && v < 13.3 ? 0.065 : 0.04);
+  dashLine(-70, 60, lerp(0.04, 0.065, smooth((v - 8.8) / 0.5)));
 
   // forces, drawn to one scale: tail = |L_delta*delta|, wing = L_alpha*alpha
   const gone = smooth((8.9 - v) / 0.3),
@@ -567,14 +575,12 @@ window.__seek = (v) => {
   const view = camera(v);
   gl.render(scene, cam);
 
-  const hookA = v < 7 ? 1 - smooth((v - 2.5) / 0.2) : smooth((v - 13.45) / 0.4),
-    payA = vis(v, 8.6, 13.45);
+  // (at the loop dissolve the old words leave before the new ones arrive)
+  const hookA = (1 - smooth((v - 2.5) / 0.2)) * (v < -0.05 ? smooth((v + 0.65) / 0.3) : 1),
+    payA = smooth((v - 8.6) / 0.2) * smooth((13.35 - v) / 0.25);
   scrim(1100, H, 0, 0.8);
   alpha(payA, () => scrim(860, 1100, 0, 0.6));
-  ribbon(
-    shown,
-    v < 5.4 ? smooth((3.4 - v) / 0.4) : smooth((v - 5.4) / 0.5) * (1 - smooth((v - 13.1) / 0.35)),
-  ); // hidden in the tail close-up
+  ribbon(t, v < 5.4 ? smooth((3.4 - v) / 0.4) : smooth((v - 5.4) / 0.5)); // hidden in the tail close-up
   alpha(hookA, () => {
     text([["Pull up. It drops first.", "b"]], CX, 370, 74, C.white);
     hookOverlay(v, h, 1);
@@ -595,6 +601,28 @@ window.__seek = (v) => {
   alpha(payA, () => payoffOverlay(v));
   alpha(0.65, () => text("@MAE.Academy", CX, 1445, 34, C.dim));
   return { h, ...view }; // the sound pass follows altitude and camera (out/track.json)
+}
+
+// 13.1-13.7: cross-dissolve from the payoff (still flying) to the run-up of the next loop. Frame 420 is frame 0.
+const hold = document.createElement("canvas").getContext("2d");
+window.__seek = (v) => {
+  const frame = Math.round(v * 30) % 420;
+  seed.value = [(frame * 37) % 101, (frame * 59) % 103, dpr]; // grain moves, and repeats with the loop
+  if (v < 13.1) return draw(v);
+  if (v >= 13.7) return draw(v - 14);
+  const out = draw(v);
+  hold.canvas.width = W * dpr;
+  hold.canvas.height = H * dpr;
+  hold.drawImage(gl.domElement, 0, 0, W * dpr, H * dpr);
+  hold.drawImage(ov, 0, 0);
+  const next = draw(v - 14),
+    u = smooth((v - 13.1) / 0.6);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1 - u;
+  ctx.drawImage(hold.canvas, 0, 0);
+  ctx.restore();
+  return u < 0.5 ? out : next;
 };
 
 // hook, mechanism, payoff: the three review stills are frames of the animation
