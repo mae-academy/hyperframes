@@ -21,7 +21,8 @@ for (const n of ["three.module.min.js", "three.core.min.js"]) {
     execFileSync("git", ["show", src], { cwd: here, maxBuffer: 1 << 24 }),
   );
 }
-fs.copyFileSync(`${here}/scene.js`, `${dist}/scene.js`);
+for (const n of ["scene.js", "aircraft.js", "environment.js"])
+  fs.copyFileSync(`${here}/${n}`, `${dist}/${n}`);
 const fine = simulate(6, 1e-3),
   samples = fine.filter((_, i) => i % 10 === 0);
 const min = fine.reduce((m, p) => (p.h < m.h ? p : m));
@@ -48,14 +49,27 @@ await new Promise((r) => srv.listen(0, r));
 const b = await chromium.launch({
   args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
-const page = await b.newPage({ viewport: { width: 1080, height: 1920 } });
+const page = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 2 }); // 2x supersampling
 const errs = [];
 page.on("pageerror", (e) => errs.push(String(e)));
 await page.goto(`http://localhost:${srv.address().port}/`);
-await page.waitForFunction(() => window.__ready, null, { timeout: 30000 });
+await page.waitForFunction(() => window.__ready, null, { timeout: 120000 });
 for (const k of [0, 1, 2]) {
   await page.evaluate((k) => window.__still(k), k);
-  await page.screenshot({ path: path.join(here, `out/still_${k + 1}.png`) });
+  const png = path.join(here, `out/still_${k + 1}.png`);
+  await page.screenshot({ path: png });
+  execFileSync("ffmpeg", [
+    "-y",
+    "-v",
+    "error",
+    "-i",
+    png,
+    "-vf",
+    "scale=1080:1920:flags=lanczos",
+    "-q:v",
+    "3",
+    path.join(here, `out/still_${k + 1}.jpg`),
+  ]);
 }
 console.log(errs.length ? errs : "3 stills, no page errors");
 await b.close();

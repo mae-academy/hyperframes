@@ -1,221 +1,115 @@
 // Three still frames of the RHP-zero reel (hook, mechanism, payoff). Data comes from physics.mjs via window.__DATA.
 import * as THREE from "./three.module.min.js";
+import { UNITS_PER_METRE, buildAircraft } from "./aircraft.js";
+import { buildEnvironment } from "./environment.js";
+
 const W = 1080,
   H = 1920;
 const { samples, zp, zm, delta, dip, tDip } = window.__DATA;
-const C = {
-  bg: 0x0a0a10,
-  blue: "#0088FF",
-  red: "#FF0044",
-  purple: "#B026FF",
-  white: "#FFFFFF",
-  dim: "#9AA0B4",
-};
-const gl = new THREE.WebGLRenderer({
-  canvas: document.getElementById("gl"),
-  antialias: true,
-  preserveDrawingBuffer: true,
-});
-gl.setPixelRatio(window.devicePixelRatio);
-gl.setSize(W, H, false);
+const C = { red: "#FF0044", blue: "#0088FF", purple: "#B026FF", white: "#FFFFFF", dim: "#B4BAD0" };
+const at = (t) => samples[Math.min(samples.length - 1, Math.round(t * 100))]; // 100 Hz table
+const EXAGGERATION = 40; // altitude change relative to the aircraft's own scale (printed on screen)
+const VS = EXAGGERATION * UNITS_PER_METRE; // scene units per metre of altitude change
+const HS = 13; // scene units per second along the path
+const pos = (t) => new THREE.Vector3((t - 1) * HS, at(t).h * VS, 0);
+
+let gl, scene, plane, extras, cam;
 const ov = document.getElementById("ov"),
   ctx = ov.getContext("2d"),
   dpr = window.devicePixelRatio;
-ov.width = W * dpr;
-ov.height = H * dpr;
-const at = (t) => samples[Math.min(samples.length - 1, Math.round(t * 100))]; // 100 Hz table
-const VS = 9; // scene units per metre of altitude (vertical motion exaggerated, stated on screen)
-const HS = 7.5; // scene units per second along the path
-const pos = (t) => new THREE.Vector3((t - 1) * HS, at(t).h * VS, 0);
 
-// ---------- aircraft (nose +x, built from primitives)
-function aircraft() {
-  const g = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({
-    color: 0xe8ecf6,
-    metalness: 0.35,
-    roughness: 0.38,
+function setup() {
+  gl = new THREE.WebGLRenderer({
+    canvas: document.getElementById("gl"),
+    antialias: true,
+    preserveDrawingBuffer: true,
   });
-  const blue = new THREE.MeshStandardMaterial({ color: 0x0088ff, metalness: 0.3, roughness: 0.4 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1b2440, metalness: 0.5, roughness: 0.3 });
-  const hot = new THREE.MeshStandardMaterial({
-    color: 0xff0044,
-    emissive: 0xff0044,
-    emissiveIntensity: 0.55,
-    roughness: 0.4,
-  });
-  const prof = [
-    [0.02, -4],
-    [0.14, -3.6],
-    [0.34, -2.4],
-    [0.5, -0.8],
-    [0.52, 1.8],
-    [0.46, 2.8],
-    [0.3, 3.45],
-    [0.02, 3.8],
-  ].map(([r, x]) => new THREE.Vector2(r, x));
-  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), skin);
-  body.rotation.z = -Math.PI / 2;
-  g.add(body);
-  const glass = new THREE.MeshBasicMaterial({ color: 0x7fc4ff });
-  for (const s of [1, -1]) {
-    for (let x = -1.9; x <= 2.3; x += 0.28) {
-      const w = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), glass);
-      w.scale.set(1, 1.3, 0.5);
-      w.position.set(x, 0.16, 0.49 * s);
-      g.add(w);
-    }
-    const line = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.07, 0.03), blue);
-    line.position.set(0.2, -0.04, 0.515 * s);
-    g.add(line);
-    const pane = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 10), dark);
-    pane.scale.set(1.5, 0.7, 0.6);
-    pane.position.set(2.95, 0.2, 0.27 * s);
-    g.add(pane);
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.035, 10, 32), skin);
-    lip.rotation.y = Math.PI / 2;
-    lip.position.set(0.9, -0.5, 1.7 * s);
-    g.add(lip);
-    const lamp = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 12, 8),
-      new THREE.MeshBasicMaterial({ color: s > 0 ? 0x00ff99 : 0xff0044 }),
-    );
-    lamp.position.set(-1.05, -0.08, 4.62 * s);
-    g.add(lamp);
-  }
-  const slab = (pts, th, mat) => {
-    const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z)));
-    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: false }), mat);
-    m.rotation.x = Math.PI / 2; // shape (x, z) -> horizontal plane
-    m.position.y = th / 2;
-    return m;
-  };
-  for (const s of [1, -1]) {
-    const wing = slab(
-      [
-        [0.9, 0.3 * s],
-        [-0.7, 4.6 * s],
-        [-1.35, 4.6 * s],
-        [-0.8, 0.3 * s],
-      ],
-      0.09,
-      skin,
-    );
-    wing.position.y = -0.12;
-    g.add(wing);
-    const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 1.1, 24), dark);
-    eng.rotation.z = -Math.PI / 2;
-    eng.position.set(0.35, -0.5, 1.7 * s);
-    g.add(eng);
-    g.add(
-      slab(
-        [
-          [-2.7, 0.15 * s],
-          [-3.45, 1.9 * s],
-          [-3.75, 1.9 * s],
-          [-3.45, 0.15 * s],
-        ],
-        0.07,
-        skin,
-      ),
-    );
-  }
-  const fin = new THREE.Shape(
-    [
-      [-2.3, 0.3],
-      [-3.6, 1.9],
-      [-4.1, 1.9],
-      [-3.7, 0.2],
-    ].map(([x, y]) => new THREE.Vector2(x, y)),
-  );
-  const finM = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(fin, { depth: 0.08, bevelEnabled: false }),
-    blue,
-  );
-  finM.position.z = -0.04;
-  g.add(finM);
-  // elevator: hinged at the trailing edge of the tailplane, trailing edge UP for delta < 0
-  const elev = new THREE.Group();
-  elev.position.set(-3.45, 0.02, 0);
-  for (const s of [1, -1]) {
-    const e = slab(
-      [
-        [0, 0.15 * s],
-        [-0.3, 1.9 * s],
-        [-0.72, 1.9 * s],
-        [-0.55, 0.15 * s],
-      ],
-      0.07,
-      hot,
-    );
-    elev.add(e);
-  }
-  g.add(elev);
-  g.userData.elev = elev;
-  return g;
+  gl.setPixelRatio(dpr);
+  gl.setSize(W, H, false);
+  ov.width = W * dpr;
+  ov.height = H * dpr;
+  scene = new THREE.Scene();
+  buildEnvironment(gl, scene);
+  plane = buildAircraft();
+  extras = new THREE.Group();
+  scene.add(plane, extras);
+  cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 4000);
 }
 
-const scene = new THREE.Scene();
-const sky = document.createElement("canvas");
-sky.width = 8;
-sky.height = 1024;
-const sg = sky.getContext("2d"),
-  grd = sg.createLinearGradient(0, 0, 0, 1024);
-[
-  [0, "#07070D"],
-  [0.4, "#0C1030"],
-  [0.64, "#2A1C5C"],
-  [0.69, "#4B2472"],
-  [0.73, "#120C26"],
-  [1, "#07070D"],
-].forEach(([o, c]) => grd.addColorStop(o, c));
-sg.fillStyle = grd;
-sg.fillRect(0, 0, 8, 1024);
-scene.background = new THREE.CanvasTexture(sky);
-scene.background.colorSpace = THREE.SRGBColorSpace;
-scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x241a3a, 1.5));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-sun.position.set(6, 10, 8);
-scene.add(sun);
-const rim = new THREE.DirectionalLight(0xb026ff, 2.0);
-rim.position.set(-8, 2, -6);
-scene.add(rim);
-const grid = new THREE.GridHelper(240, 96, 0x4a3f8f, 0x2a2456);
-grid.position.y = -11;
-scene.fog = new THREE.Fog(0x0c0a1e, 45, 130);
-scene.add(grid);
-const plane = aircraft();
-plane.scale.setScalar(1.12);
-scene.add(plane);
-const extras = new THREE.Group();
-scene.add(extras);
+// orbit camera: azimuth 0 = pure side view, positive = toward the nose; the target lands on screen pixel (px, py)
+function shoot(target, azimuth, elevation, distance, px, py) {
+  const a = THREE.MathUtils.degToRad(azimuth),
+    e = THREE.MathUtils.degToRad(elevation);
+  cam.position
+    .set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e))
+    .multiplyScalar(distance)
+    .add(target);
+  cam.lookAt(target);
+  cam.setViewOffset(W, H, W / 2 - px, H / 2 - py, W, H);
+  cam.updateMatrixWorld();
+}
+const project = (v) => {
+  const p = v.clone().project(cam);
+  return [((p.x + 1) / 2) * W, ((1 - p.y) / 2) * H];
+};
 
-const tube = (pts, color, r, opacity = 1) => {
-  const m = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 300, r, 12),
-    new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity }),
+// ---------- 3D annotations
+const glowMat = (color, opacity) =>
+  new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+function glowPath(t0, t1, color, r) {
+  const curve = new THREE.CatmullRomCurve3(
+    Array.from({ length: 90 }, (_, i) => pos(t0 + ((t1 - t0) * i) / 89)),
   );
-  extras.add(m);
-  return m;
-};
-const dashLine = (a, b) => {
-  const n = 46;
-  for (let i = 0; i < n; i += 2)
-    tube([a.clone().lerp(b, i / n), a.clone().lerp(b, (i + 1) / n)], 0xffffff, 0.035, 0.75);
-};
-const path = (t0, t1) => Array.from({ length: 61 }, (_, i) => pos(t0 + ((t1 - t0) * i) / 60));
-const arrow = (from, dir, len, color, r = 0.13) => {
-  const d = dir.clone().normalize(),
-    mat = new THREE.MeshBasicMaterial({ color });
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len - 0.7, 16), mat);
-  shaft.position.copy(from).addScaledVector(d, (len - 0.7) / 2);
-  shaft.quaternion.copy(q);
-  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.8, 0.7, 24), mat);
-  head.position.copy(from).addScaledVector(d, len - 0.35);
-  head.quaternion.copy(q);
-  extras.add(shaft, head);
-};
+  // crisp core + two soft halos; the halos use few segments so a short, thick tube does not fold into rings
+  extras.add(
+    new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 300, r, 16),
+      new THREE.MeshBasicMaterial({ color, toneMapped: false }),
+    ),
+  );
+  for (const [k, o] of [
+    [1.7, 0.16],
+    [2.8, 0.06],
+  ])
+    extras.add(
+      new THREE.Mesh(new THREE.TubeGeometry(curve, 24, r * k, 24, false), glowMat(color, o)),
+    );
+}
+function dashLine(x0, x1, r = 0.04) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.8,
+    toneMapped: false,
+  });
+  for (let x = x0; x < x1; x += 1.15) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.62, 8), mat);
+    d.rotation.z = Math.PI / 2;
+    d.position.set(x, 0, 0);
+    extras.add(d);
+  }
+}
+function downArrow(from, len, r) {
+  const head = r * 6;
+  for (const [k, mat] of [
+    [1, new THREE.MeshBasicMaterial({ color: 0xff0044, toneMapped: false })],
+    [1.9, glowMat(0xff0044, 0.14)],
+  ]) {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * k, r * k, len - head, 24), mat);
+    shaft.position.copy(from).y -= (len - head) / 2;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 3 * (k > 1 ? 1.25 : 1), head, 32), mat);
+    tip.rotation.x = Math.PI;
+    tip.position.copy(from).y -= len - head / 2;
+    extras.add(shaft, tip);
+  }
+}
 
 // ---------- 2D overlay: text stays inside x 40..918, y 269..1498
 const font = (size, st) =>
@@ -224,220 +118,247 @@ function text(run, x, y, size, color, align = "center") {
   const parts = typeof run === "string" ? [[run, ""]] : run;
   const w = parts.map(
     ([s, st]) => (
-      (ctx.font = font(st?.startsWith("sub") ? size * 0.68 : size, st)), ctx.measureText(s).width
+      (ctx.font = font(st === "sub" ? size * 0.68 : size, st === "sub" ? "i" : st)),
+      ctx.measureText(s).width
     ),
   );
-  let px =
-    x -
-    (align === "center"
-      ? w.reduce((a, b) => a + b, 0) / 2
-      : align === "right"
-        ? w.reduce((a, b) => a + b, 0)
-        : 0);
+  const total = w.reduce((a, b) => a + b, 0);
+  let px = x - (align === "center" ? total / 2 : align === "right" ? total : 0);
+  const left = px;
+  ctx.save();
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillStyle = color;
-  const left = px;
+  ctx.shadowColor = "rgba(0,0,0,0.85)";
+  ctx.shadowBlur = 18 * dpr;
   parts.forEach(([s, st], i) => {
     ctx.font = font(st === "sub" ? size * 0.68 : size, st === "sub" ? "i" : st);
     ctx.fillText(s, px, y + (st === "sub" ? size * 0.22 : 0));
     px += w[i];
   });
+  ctx.restore();
   return left;
 }
-const panel = (x, y, w, h) => {
-  ctx.fillStyle = "rgba(10,10,16,0.88)";
-  ctx.strokeStyle = "#2C2C44";
+function panel(x, y, w, h) {
+  ctx.fillStyle = "rgba(9,9,20,0.82)";
+  ctx.strokeStyle = "rgba(150,160,220,0.28)";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 24);
+  ctx.roundRect(x, y, w, h, 28);
   ctx.fill();
   ctx.stroke();
-};
-const cam = new THREE.PerspectiveCamera(34, W / H, 0.1, 400);
-const project = (v) => {
-  const p = v.clone().project(cam);
-  return [((p.x + 1) / 2) * W, ((1 - p.y) / 2) * H];
-};
-const pose = (t, elevOn = true) => {
+}
+function scrim(y0, y1, a0, a1) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, `rgba(6,6,14,${a0})`);
+  g.addColorStop(1, `rgba(6,6,14,${a1})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, y0, W, y1 - y0);
+}
+
+// red dimension arrow with the centre-of-mass symbol at its foot
+function dimension(x, y0, y1) {
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = C.red;
+  ctx.shadowColor = "rgba(0,0,0,0.9)";
+  ctx.shadowBlur = 10 * dpr;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(x, y0);
+  ctx.lineTo(x, y1 - 26);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x, y1 - 18);
+  ctx.lineTo(x - 17, y1 - 48);
+  ctx.lineTo(x + 17, y1 - 48);
+  ctx.fill();
+  const R = 18;
+  for (let q = 0; q < 4; q++) {
+    ctx.fillStyle = q % 2 ? "#101020" : "#FFFFFF";
+    ctx.beginPath();
+    ctx.moveTo(x, y1);
+    ctx.arc(x, y1, R, (q * Math.PI) / 2, ((q + 1) * Math.PI) / 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(x, y1, R, 0, 2 * Math.PI);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- the three frames
+function hook() {
+  plane.position.copy(pos(tDip));
+  plane.rotation.z = at(tDip).alpha + at(tDip).gamma; // true pitch attitude theta = alpha + gamma
+  plane.userData.setElevator(delta);
+  dashLine(-30, 16);
+  glowPath(0, tDip - 6.3 / HS, 0xff0044, 0.1); // the path stops just behind the tail
+  const target = plane.position.clone().add(new THREE.Vector3(-0.35, 0.35, 0));
+  // camera level with the start altitude, so that reference line stays truly horizontal
+  shoot(target, 48, THREE.MathUtils.radToDeg(Math.asin(-target.y / 43)), 43, 484, 930);
+  gl.render(scene, cam);
+  scrim(1100, H, 0, 0.82);
+  text([["Pull up. It drops first.", "b"]], 480, 370, 76, C.white);
+  // dimension: start altitude -> centre of mass
+  const [cx, cy] = project(plane.position);
+  const [, ry] = project(new THREE.Vector3(plane.position.x, 0, 0));
+  dimension(cx, ry, cy);
+  text([["\u2212" + Math.round(-dip * 100) + " cm", ""]], cx + 34, ry + 58, 72, C.red, "left");
+  const [, yRef] = project(new THREE.Vector3(pos(tDip).x + 4, 0, 0));
+  text("start altitude", 905, yRef - 46, 46, C.white, "right");
+  text(`flight-path height ×${EXAGGERATION}`, 480, 1290, 44, C.dim);
+}
+
+function mechanism() {
+  const t = 0.25;
   plane.position.copy(pos(t));
-  plane.rotation.z = at(t).alpha + at(t).gamma; // pitch attitude theta = alpha + gamma (true angle, not exaggerated)
-  plane.userData.elev.rotation.z = elevOn ? delta : 0; // true angle; on a part pointing -x a negative z-rotation lifts the trailing edge
-};
+  plane.rotation.z = at(t).alpha + at(t).gamma;
+  plane.userData.setElevator(delta, true); // white edges = neutral position
+  const tail = plane.localToWorld(new THREE.Vector3(-4.9, 0.3, 0));
+  shoot(tail, -38, 17, 26, 390, 850);
+  downArrow(plane.localToWorld(new THREE.Vector3(-5.35, -0.05, 1.3)), 2.0, 0.085);
+  gl.render(scene, cam);
+  scrim(1100, H, 0, 0.7);
+  text([["To point up,", "b"]], 480, 345, 74, C.white);
+  text([["the tail pushes down.", "b"]], 480, 440, 74, C.white);
+  // leader line from the label to the trailing edge
+  const [ex, ey] = project(plane.localToWorld(new THREE.Vector3(-5.55, 0.42, 1.7)));
+  const lx = 70,
+    ly = ey + 190;
+  ctx.strokeStyle = C.red;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(lx + 100, ly - 36);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+  text("elevator up 10°", lx, ly, 46, C.red, "left");
+  panel(60, 1225, 840, 230);
+  text("first instant: total lift drops", 480, 1282, 46, C.dim);
+  const left = text(
+    [
+      ["γ", "i"],
+      [" = ", ""],
+      ["Z", "i"],
+      ["δ", "sub"],
+      ["δ", "i"],
+      [" < 0", ""],
+    ],
+    480,
+    1385,
+    76,
+    C.red,
+  );
+  ctx.fillStyle = C.red;
+  ctx.beginPath();
+  ctx.arc(left + 24, 1346, 6.5, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+function payoff() {
+  const t = 1.6;
+  plane.position.copy(pos(t));
+  plane.rotation.z = at(t).alpha + at(t).gamma;
+  plane.userData.setElevator(delta);
+  dashLine(-30, 26, 0.065);
+  glowPath(0, t, 0x0088ff, 0.15);
+  shoot(new THREE.Vector3(-2.5, 0.4, 0), 16, 4, 114, 408, 745);
+  gl.render(scene, cam);
+  scrim(880, 1100, 0, 0.75);
+  scrim(1100, H, 0.75, 0.88);
+  text([["That dip is a", "b"]], 480, 340, 74, C.white);
+  text([["right-half-plane zero.", "b"]], 480, 435, 74, C.white);
+  text("Can a controller remove it?", 480, 935, 58, "#D08CFF");
+
+  panel(60, 990, 500, 465);
+  const X = (s) => 100 + (430 * s) / 1.8,
+    hMax = at(1.8).h,
+    Y = (h) => 1308 - (h / hMax) * 220;
+  ctx.strokeStyle = C.dim;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([8, 8]);
+  ctx.beginPath();
+  ctx.moveTo(X(0), Y(0));
+  ctx.lineTo(X(1.8), Y(0));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const curve = (a, b, color) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let s = a; s <= b + 1e-9; s += 0.01) ctx.lineTo(X(s), Y(at(s).h));
+    ctx.stroke();
+  };
+  const back = samples.findIndex((s, i) => i > 50 && s.h >= 0) / 100;
+  curve(0, back, C.red);
+  curve(back, 1.8, C.blue);
+  text(
+    [
+      ["h", "i"],
+      ["(", ""],
+      ["t", "i"],
+      [")", ""],
+    ],
+    100,
+    1043,
+    54,
+    C.white,
+    "left",
+  );
+  text(`−${Math.round(-dip * 100)} cm`, X(tDip), 1418, 46, C.red);
+
+  panel(590, 990, 310, 465);
+  ctx.fillStyle = "rgba(255,0,68,0.18)";
+  ctx.fillRect(746, 1090, 134, 300);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = C.dim;
+  ctx.beginPath();
+  ctx.moveTo(610, 1240);
+  ctx.lineTo(880, 1240);
+  ctx.moveTo(745, 1090);
+  ctx.lineTo(745, 1390);
+  ctx.stroke();
+  const SX = (s) => 745 + s * 38;
+  ctx.lineWidth = 7;
+  for (const [z, color] of [
+    [zp, C.red],
+    [zm, C.blue],
+  ]) {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(SX(z), 1240, 17, 0, 2 * Math.PI);
+    ctx.stroke();
+  }
+  text(
+    [
+      ["s", "i"],
+      ["-plane", ""],
+    ],
+    620,
+    1043,
+    46,
+    C.white,
+    "left",
+  );
+  text(`+${zp.toFixed(2)}`, SX(zp), 1302, 46, C.red);
+}
 
 window.__still = (k) => {
   extras.clear();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  const hinge = new THREE.Vector3(-3.6, 0, 0);
-  if (k === 0) {
-    // HOOK: plane at the bottom of the dip, the start altitude as a dashed line
-    pose(tDip);
-    dashLine(new THREE.Vector3(-12, 0, 0), new THREE.Vector3(12, 0, 0));
-    tube(
-      path(0, tDip).map((v) => v.setZ(-0.8)),
-      0xff0044,
-      0.11,
-    );
-    tube(path(tDip, 1.9), 0x0088ff, 0.06, 0.45);
-    for (const z of [4.9, -4.9])
-      tube(
-        path(0, tDip).map((v) => v.clone().add(new THREE.Vector3(-1.2, -0.1, z))),
-        0x8fbfff,
-        0.022,
-        0.4,
-      );
-    cam.position.set(9, 4.5, 33);
-    cam.lookAt(0.15, -3.0, 0);
-    cam.updateMatrixWorld();
-    gl.render(scene, cam);
-    text([["Pull up. It drops first.", "b"]], 480, 380, 74, C.white);
-    const [, yRef] = project(new THREE.Vector3(5, 0, 0));
-    text("start altitude", 900, yRef - 44, 44, C.dim, "right");
-    text(
-      [
-        ["Δ", ""],
-        ["h", "i"],
-        [` = −${Math.round(-dip * 100)} cm`, ""],
-      ],
-      480,
-      1240,
-      80,
-      C.red,
-    );
-    text("vertical motion ×9", 480, 1340, 44, C.dim);
-  } else if (k === 1) {
-    // MECHANISM: close on the tail, the down-force that starts the rotation
-    pose(0.25);
-    const p = pos(0.25);
-    const tail = p
-      .clone()
-      .add(hinge.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), plane.rotation.z));
-    cam.position.set(tail.x - 6, tail.y + 3.6, 19);
-    cam.lookAt(tail.x + 1.4, tail.y - 1.0, 0);
-    cam.updateMatrixWorld();
-    arrow(
-      tail.clone().add(new THREE.Vector3(0, -0.15, 1.2)),
-      new THREE.Vector3(0, -1, 0),
-      2.3,
-      0xff0044,
-      0.14,
-    );
-    const nose = p.clone().add(new THREE.Vector3(3.9, 0.3, 0));
-    arrow(nose, new THREE.Vector3(0.1, 1, 0), 2.0, 0xffffff, 0.09);
-    gl.render(scene, cam);
-    text([["To point up,", "b"]], 480, 350, 72, C.white);
-    text([["the tail pushes down.", "b"]], 480, 440, 72, C.white);
-    const [ex, ey] = project(tail.clone().add(new THREE.Vector3(-0.3, 0.25, 0)));
-    text("elevator up", Math.max(60, ex - 170), ey + 120, 46, C.red, "left");
-    panel(60, 1250, 840, 200);
-    text("first instant: total lift drops", 480, 1300, 46, C.dim);
-    const left = text(
-      [
-        ["γ", "i"],
-        [" = ", ""],
-        ["Z", "i"],
-        ["δ", "sub"],
-        ["δ", "i"],
-        [" < 0", ""],
-      ],
-      480,
-      1390,
-      70,
-      C.red,
-    );
-    ctx.beginPath();
-    ctx.arc(left + 22, 1355, 6, 0, 2 * Math.PI);
-    ctx.fillStyle = C.red;
-    ctx.fill();
-  } else {
-    // PAYOFF: the exact response and the zero that causes it
-    pose(1.6);
-    dashLine(new THREE.Vector3(-8, 0, 0), new THREE.Vector3(14, 0, 0));
-    tube(path(0, 1.6), 0x0088ff, 0.11);
-    cam.position.set(6, 2, 57);
-    cam.lookAt(1.9, -4.2, 0);
-    cam.updateMatrixWorld();
-    gl.render(scene, cam);
-    text([["That dip is a", "b"]], 480, 340, 72, C.white);
-    text([["right-half-plane zero.", "b"]], 480, 430, 72, C.white);
-    // h(t), 0..1.8 s
-    panel(60, 990, 500, 460);
-    const X = (t) => 100 + (430 * t) / 1.8,
-      hMax = at(1.8).h,
-      Y = (h) => 1305 - (h / hMax) * 220;
-    ctx.strokeStyle = C.dim;
-    ctx.setLineDash([8, 8]);
-    ctx.beginPath();
-    ctx.moveTo(X(0), Y(0));
-    ctx.lineTo(X(1.8), Y(0));
-    ctx.stroke();
-    ctx.setLineDash([]);
-    const draw = (a, b, col) => {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      for (let t = a; t <= b + 1e-9; t += 0.01) ctx.lineTo(X(t), Y(at(t).h));
-      ctx.stroke();
-    };
-    const back = samples.findIndex((s, i) => i > 50 && s.h >= 0) / 100;
-    draw(0, back, C.red);
-    draw(back, 1.8, C.blue);
-    text(
-      [
-        ["h", "i"],
-        ["(", ""],
-        ["t", "i"],
-        [")", ""],
-      ],
-      100,
-      1040,
-      52,
-      C.white,
-      "left",
-    );
-    text(`−${Math.round(-dip * 100)} cm`, X(tDip), 1415, 46, C.red);
-    // s-plane
-    panel(590, 990, 310, 460);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = C.dim;
-    ctx.beginPath();
-    ctx.moveTo(610, 1240);
-    ctx.lineTo(880, 1240);
-    ctx.moveTo(745, 1090);
-    ctx.lineTo(745, 1390);
-    ctx.stroke();
-    ctx.fillStyle = "rgba(255,0,68,0.14)";
-    ctx.fillRect(746, 1090, 134, 300);
-    const SX = (s) => 745 + s * 38;
-    ctx.lineWidth = 7;
-    for (const [z, col] of [
-      [zp, C.red],
-      [zm, C.blue],
-    ]) {
-      ctx.strokeStyle = col;
-      ctx.beginPath();
-      ctx.arc(SX(z), 1240, 17, 0, 2 * Math.PI);
-      ctx.stroke();
-    }
-    text(
-      [
-        ["s", "i"],
-        ["-plane", ""],
-      ],
-      620,
-      1040,
-      46,
-      C.white,
-      "left",
-    );
-    text(`+${zp.toFixed(2)}`, SX(zp), 1300, 46, C.red);
-    text("Can a controller remove it?", 480, 935, 56, C.purple);
-  }
+  [hook, mechanism, payoff][k]();
   text("@MAE.Academy", 480, 1482, 34, C.dim);
 };
+
+// the fonts must be ready before the livery is painted
 Promise.all(
   ["40px KaTeX_Main", "bold 40px KaTeX_Main", "italic 40px KaTeX_Math"].map((f) =>
     document.fonts.load(f),
   ),
-).then(() => (window.__ready = true));
+).then(() => {
+  setup();
+  window.__ready = true;
+});

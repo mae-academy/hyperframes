@@ -34,7 +34,14 @@ The open question is answered only in the caption/comments: a stable, causal con
 
 Short-period approximation, illustrative large jet on approach (V = 70 m/s, Za = 0.6, Zd = 0.07, Ma = -0.6, Mq = -0.7, Md = -0.8),
 elevator step -10 deg. Dip -17 cm at 0.97 s, back to start altitude at 1.42 s. These are not data for a specific aircraft.
-Vertical motion in 3D is exaggerated x9 (stated on screen); pitch and elevator angles are true. Run `node verify.mjs`.
+Altitude change in 3D is exaggerated x40 relative to the aircraft's own scale (A320-sized, 12 units = 37.6 m; stated on screen).
+The first set of stills said "x9", which was wrong (that was scene units per metre). Pitch and elevator angles are true.
+Run `node verify.mjs`, then `node stills.mjs` (writes `out/still_*.jpg`; approved copies live in `stills/`).
+
+## Look
+
+`aircraft.js` lofted fuselage with painted livery, NACA-section wings and tail, winglets, two turbofans.
+`environment.js` dusk sky, procedural cloud deck, image-based lighting. Everything is deterministic (no textures from the network).
 
 ## Open conflict with the earlier brief
 
