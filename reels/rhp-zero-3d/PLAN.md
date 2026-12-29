@@ -1,7 +1,13 @@
 # RHP zero, 3D aircraft: Phase 1 + 2 gates
 
-`hook-master-skill` is installed (`.claude/skills/`, gitignored, so a fresh container needs it again). `sound-effects` is NOT
-installed: the harness blocked adding its repository, so Phase 4 has not started.
+`hook-master-skill` and `sound-effects` are installed in `.claude/skills/` (gitignored, so a fresh container needs them again).
+
+## Sound (`python3 make_sfx.py`, after the preview)
+
+Nine soft CC0 one-shots (pop, click, soft impact) on the beats; no music, voice, whoosh, riser or ticking, as the reel plan asks.
+Measured on the MP4: cue onsets within 1 ms, true peak -4.5 dBFS, -27.8 LUFS integrated. That is under the -16 LUFS in
+CLAUDE.md Phase 4: sparse knocks cannot get there without heavy limiting, and a trending track goes on top in the app.
+Gaps longer than 0.8 s are silent for the same reason. Source licences have not been re-checked for the final export yet.
 
 ## Angles
 
@@ -67,8 +73,3 @@ In the animation the path starts to curve up at 0.53 s (Z_alpha*alpha = -Z_delta
 
 `aircraft.js` lofted fuselage with painted livery, NACA-section wings and tail, winglets, two turbofans.
 `environment.js` dusk sky, procedural cloud deck, image-based lighting. Everything is deterministic (no textures from the network).
-
-## Open conflict with the earlier brief
-
-CLAUDE.md Phase 4 asks for whooshes, risers and clicks at -16 LUFS; the new reel plan asks for light SFX only, no sweeps.
-Needs a decision before audio.
