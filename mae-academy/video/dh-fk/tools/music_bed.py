@@ -19,7 +19,9 @@ bed = np.pad(bed, ((0, max(0, N - len(bed))), (0, 0)))[:N]; src = lufs(bed)
 words = [(w["t0"], w["t1"]) for w in json.load(open("assets/audio/timeline_sync.json"))["words"]]; cuts = json.load(open("qa/sfx_events.json"))["cuts"]
 pauses = [(a[1], b[0]) for a, b in zip(words, words[1:]) if b[0] - a[1] >= .9]
 lifts = [(-9.0, words[0][0], "title")] + [(a, b, "title" if abs(a - 8.49) < .3 or abs(a - 16.32) < .3 else "scene") for a, b in pauses if any(a - .3 <= c <= b + .3 for c in cuts) or b - a >= 1.45] + [(words[-1][1], DUR + 9, "end")]
-dense = [(63.45, 102.75), (314.5, 320.0), (326.9, 340.0), (347.5, 353.3), (358.4, 370.2), (373.7, 378.6)]  # parameters, matrices, proofs
+D = lambda a, b, k: (a + SH[k] / 60, b + SH[k] / 60)  # written on the V3.5 clock, moved with their scenes
+SH = json.load(open("assets/audio/timeline_sync.json"))["shift_frames"]
+dense = [D(63.45, 102.75, "S3"), D(314.5, 320.0, "S8"), D(326.9, 340.0, "S9"), D(347.5, 353.3, "S9"), D(358.4, 370.2, "S10"), D(373.7, 378.6, "S10")]  # parameters, matrices, proofs
 f = 200; T = np.arange(int(DUR * f) + 2) / f; g = np.zeros(len(T)); ease = lambda x: .5 - .5 * np.cos(np.pi * np.clip(x, 0, 1))
 for a, b in dense: g = np.minimum(g, DENSE * ease((T - a + .8) / .8) * ease((b + .8 - T) / .8))
 for a, b, k in lifts:  # rises from just before the last word ends, is back down as the next word starts
