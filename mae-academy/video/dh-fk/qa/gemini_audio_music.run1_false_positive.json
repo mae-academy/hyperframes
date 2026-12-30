@@ -1,0 +1,13 @@
+{
+  "score": 85,
+  "passed": false,
+  "critical_errors": [
+    {
+      "timestamp": "00:37",
+      "issue": "Narration uses outdated PDF script wording ('Z i lies on joint axis i; X i is the perpendicular toward axis i plus one; Y i follows the right hand') instead of the mandatory V4 script line ('Z i minus one lies on joint axis i minus one; X i minus one is perpendicular toward axis i; Y i minus one follows the right-hand rule').",
+      "fix": "Re-record 00:37–00:51 using the exact V4 SCRIPT indices ('Z i minus one', 'X i minus one', 'Y i minus one')."
+    }
+  ],
+  "model": "gemini-3.6-flash",
+  "gate": "audio"
+}
