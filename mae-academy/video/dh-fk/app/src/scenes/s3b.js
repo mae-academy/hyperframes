@@ -57,10 +57,10 @@ export function s3b({ T, world, ui, add, H }) {
     add,
     "s3b.gt",
     "{n+1}",
-    () => F.O(3).addScaledVector(F.A(3, "X"), 0.62),
+    () => F.O(3).addScaledVector(F.A(3, "X"), 0.62).addScaledVector(F.A(3, "Z"), 0.42), // above its Z arrow
     "color:#475569",
-    -74,
-    84,
+    0,
+    -34,
     "big",
   );
   H.show("s3b.gt", gh.t0 + 0.2);

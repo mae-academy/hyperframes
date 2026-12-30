@@ -1,0 +1,7 @@
+{
+  "score": 100,
+  "passed": true,
+  "critical_errors": [],
+  "model": "gemini-3.6-flash",
+  "gate": "scene"
+}
