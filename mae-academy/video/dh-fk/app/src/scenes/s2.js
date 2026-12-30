@@ -1,8 +1,8 @@
 import { Vector3 } from "three";
-import { Robot, Poly, Right, Arc, arrow } from "../rig.js";
+import { Robot, Poly, Right, Arc } from "../rig.js";
 import { fit, robotPts, RECT, D } from "../macros.js";
-import { orbitQ, tex, ptx, COL } from "../world.js";
-import { snaps, phrase } from "../sync.js";
+import { orbitQ, tex, ptx } from "../world.js";
+import { snaps, phrase, cutAt } from "../sync.js";
 // Figure 3.2.1 drawn from true 3D geometry (oblique projection), so every perpendicular is a real one
 const pr = ([x, y, z]) => [250 + 150 * x - 78 * y, 236 - 128 * z - 46 * y - 10 * x];
 const ln = (a, b, c, w, x = "") => {
@@ -78,9 +78,8 @@ const FIG = {
 export function s2({ T, world, ui, add, H }) {
   const t0 = 17.25,
     tI = 29.0,
-    tF = 37.1,
-    tZ = 51.1,
-    tE = 63.45;
+    tF = cutAt("02b"),
+    tZ = cutAt("03");
   // (1) serial chain R-R-P-R
   const C = add(new Robot(world, T, "s2c", "SCARA", { ax: 0.2 })),
     q0 = [25, -55, 0, 0].map((v) => v * D);
@@ -249,261 +248,156 @@ export function s2({ T, world, ui, add, H }) {
     });
   });
   H.end(["s2.f"], tF);
-  // (3) Figure 3.2.2: Z_i on joint axis i, X_i along the common perpendicular toward axis i+1, Y_i by the right hand
-  const G = add(new Robot(world, T, "s2g", "GEN2", { ax: 0.42, fat: 0.042 })),
-    names = (s) => ({ X: `X_{${s}}`, Y: `Y_{${s}}`, Z: `Z_{${s}}` });
-  G.tags(0, "XZ", names("i-1"));
-  G.tags(1, "XYZ", names("i"));
-  for (const k of ["a0", "a2"]) T.def(`s2g.${k}`, 0);
-  T.def("s2g.f0", 0.25);
-  const S = snaps("5:S2c")[0],
-    gp = robotPts(G, [[0, 0]], { axes: false });
+  // (3) Figure 3.2.2 for frame {i-1}: Z on joint axis i-1, X along the common perpendicular toward axis i,
+  // Y by the right-hand rule. Only two joints, joined by link i-1; Z_i stands on axis i.
+  const G = add(new Robot(world, T, "s2g", "GEN1", { ax: 0.42, fat: 0.042 })),
+    q = (w, n) => phrase("5:S2c", w, n),
+    S = snaps("5:S2c")[0],
+    gp = robotPts(G, [[0]], { axes: false });
   gp.push(
-    ...[0, 1].flatMap((i) => ["X", "Y", "Z"].map((k) => G.O(i).addScaledVector(G.A(i, k), 0.46))),
+    ...["X", "Y", "Z"].map((k) => G.O(0).addScaledVector(G.A(0, k), 0.46)),
+    G.O(1).addScaledVector(G.A(1, "Z"), 0.46),
   );
-  const axl = (id, o, f) =>
+  T.def("s2g.f1", 1);
+  for (const k of ["a0X", "a0Y", "a0Z", "a1X", "a1Y", "a1Z"]) T.def(`s2g.${k}`, 0);
+  const AXIS = [
+    ["s2.x0", "s2.n0", "axis $i-1$", 0],
+    ["s2.x1", "s2.n1", "axis $i$", 1],
+  ];
+  for (const [line, tag, txt, i] of AXIS) {
+    const e = (u) => G.O(i).addScaledVector(G.A(i, "Z"), u);
+    gp.push(e(-0.4), e(0.46));
     add(
-      new Poly(world, T, id, {
+      new Poly(world, T, line, {
         color: 0x16a34a,
         w: 4,
         dashed: true,
-        pts: () => [
-          o().addScaledVector(G.A(f, "Z"), -0.34),
-          o().addScaledVector(G.A(f, "Z"), 0.42),
-        ],
+        pts: () => [e(-0.36), e(0.46)],
       }),
     );
-  axl("s2.x0", () => G.O(0), 0);
-  axl("s2.x1", () => G.P(1), 1);
-  axl("s2.x2", () => G.P(2), 2);
-  H.tag(
-    add,
-    "s2.n0",
-    "axis $i-1$",
-    () => G.O(0).addScaledVector(G.A(0, "Z"), -0.4),
-    "color:#15803D",
-    0,
-    26,
-  );
-  H.tag(
-    add,
-    "s2.n1",
-    "axis $i$",
-    () => G.P(1).addScaledVector(G.A(1, "Z"), -0.4),
-    "color:#15803D",
-    0,
-    26,
-  );
-  H.tag(
-    add,
-    "s2.n2",
-    "axis $i+1$",
-    () => G.P(2).addScaledVector(G.A(2, "Z"), -0.4),
-    "color:#15803D",
-    0,
-    26,
-  );
-  gp.push(
-    ...[0, 1, 2].flatMap((i) =>
-      [-0.38, 0.42].map((s) => (i ? G.P(i) : G.O(0)).addScaledVector(G.A(i, "Z"), s)),
-    ),
-  );
-  const g0 = fit(gp, orbitQ(-60, 22), [150, 75, 1770, 915]);
-  H.cut(tF, g0, { vis: ["s2g"], gnd: -0.62 });
-  const yi = phrase("5:S2c", "y i").t0,
-    gr = [110, 50, 1810, 925];
-  H.orbit(tF + 0.3, yi - 1.0, -60, -50, 22, gp, gr);
-  H.glide(yi - 1.0, yi + 0.1, fit(gp, orbitQ(-32, 38), gr));
-  H.orbit(yi + 0.1, S.t0, -32, -28, 38, gp, gr);
-  for (const k of ["s2.x0", "s2.x1", "s2.x2"]) H.draw(k, tF + 0.25, 0.7);
-  for (const k of ["s2.n0", "s2.n1", "s2.n2"]) H.show(k, tF + 0.4);
-  const q = (w) => phrase("5:S2c", w).t0;
-  for (const [k, w] of [
-    ["Z", "z i"],
-    ["X", "x i"],
-    ["Y", "y i"],
-  ]) {
-    T.def(`s2g.a1${k}`, 0);
-    T.to(`s2g.a1${k}`, q(w), q(w) + 0.4, 1);
+    H.tag(add, tag, txt, () => e(-0.4), "color:#15803D", 0, 26, "big");
   }
-  // labels of frame {i} follow their arrows
-  G.lbl.length = 0;
-  for (const [i, k, s] of [
-    [0, "X", "i-1"],
-    [0, "Z", "i-1"],
-    [1, "X", "i"],
-    [1, "Y", "i"],
-    [1, "Z", "i"],
-  ])
+  const gr = [110, 75, 1810, 895];
+  H.cut(tF, fit(gp, orbitQ(-66, 22), gr), { vis: ["s2g"], gnd: -0.62 });
+  const zw = q("z i minus one"),
+    xw = q("x i minus one"),
+    pw = q("perpendicular"),
+    aw = q("axis i", 1),
+    yw = q("y i minus one");
+  H.orbit(tF + 0.3, yw.t0 - 1.0, -66, -56, 22, gp, gr);
+  H.glide(yw.t0 - 1.0, yw.t0 + 0.1, fit(gp, orbitQ(-54, 34), gr));
+  H.orbit(yw.t0 + 0.1, S.t0, -54, -50, 34, gp, gr);
+  for (const [line, tag] of AXIS) {
+    H.draw(line, tF + 0.25, 0.7);
+    H.show(tag, tF + 0.45);
+  }
+  H.tag(
+    add,
+    "s2.lk",
+    "link $i-1$",
+    () =>
+      G.O(0)
+        .lerp(G.O(1), 0.6)
+        .add(new Vector3(0, 0, -0.05)),
+    "color:#0369A1",
+    0,
+    96,
+    "big",
+  );
+  H.show("s2.lk", tF + 0.7);
+  // axis tips, each label bound to its own frame and following it
+  const AX = [
+    [0, "Z", "i-1", zw.t0],
+    [0, "X", "i-1", xw.t0],
+    [0, "Y", "i-1", yw.t0],
+    [1, "Z", "i", aw.t0],
+  ];
+  for (const [i, k, s, tt] of AX) {
+    T.to(`s2g.a${i}${k}`, tt, tt + 0.4, 1);
     H.tag(
       add,
       `s2.t${i}${k}`,
       ptx(`${k}_{${s}}`),
-      () => G.O(i).addScaledVector(G.A(i, k), 0.43),
+      () => G.O(i).addScaledVector(G.A(i, k), 0.44),
       `color:${{ X: "#2563EB", Y: "#DC2626", Z: "#15803D" }[k]}`,
       0,
       -8,
       "big",
     );
-  H.show("s2.t1Z", q("z i"));
-  H.show("s2.t1X", q("x i"));
-  H.show("s2.t1Y", q("y i"));
+    H.show(`s2.t${i}${k}`, tt);
+  }
+  // common perpendicular from axis i-1 to axis i
   add(
     new Poly(world, T, "s2.cp", {
       color: 0x2563eb,
       w: 5,
       dashed: true,
-      pts: () => [G.O(1), G.P(2)],
+      pts: () => [G.O(0), G.P(1)],
     }),
   );
-  H.draw("s2.cp", q("x i") + 0.3, 1.0);
+  H.draw("s2.cp", pw.t0, 1.0);
   add(
     new Arc(world, T, "s2.rh", {
-      center: () => G.O(1),
-      axis: () => G.A(1, "Z"),
-      from: () => G.A(1, "X"),
+      center: () => G.O(0),
+      axis: () => G.A(0, "Z"),
+      from: () => G.A(0, "X"),
       ang: () => Math.PI / 2,
       r: 0.3,
       color: 0xf59e0b,
-      tex: "right hand: $X_i\\to Y_i$ about $Z_i$",
-      lr: 1.25,
-      dx: 210,
-      dy: -120,
+      tex: "right-hand rule: $X_{i-1}\\to Y_{i-1}$ about $Z_{i-1}$",
+      lr: 1,
+      dx: 380,
+      dy: -150,
     }),
   );
-  H.draw("s2.rh", q("y i") + 0.3, 1.0);
-  // View C: sight normal to X_{i-1}; both right angles are true 90 degrees
-  H.clear(
-    ["s2.rh", "s2.cp", "s2.x2", "s2.n0", "s2.n1", "s2.n2", "s2.t1X", "s2.t1Y", "s2.t1Z"],
-    S.t0 - 0.12,
-    0.2,
-  );
-  T.to("s2g.a1", S.t0 - 0.1, S.t0 + 0.2, 0);
-  T.to("s2g.f0", S.t0, S.t1, 1);
-  T.to("s2g.h2", S.t0, S.t0 + 0.25, 0);
-  T.to("s2g.a0", S.t0, S.t1, 1);
-  T.def("s2g.a0Y", 0);
-  const cp = [G.O(0), G.P(1)].flatMap((o, i) =>
-    [-0.3, 0.52].map((s) => o.clone().addScaledVector(G.A(i, "Z"), s)),
-  );
-  cp.push([-0.1, 0, 0], [1.1, 0, 0]);
+  H.clear(["s2.lk"], yw.t0 - 0.9);
+  H.draw("s2.rh", q("follows").t0, 1.0);
+  // View C, inside the 0.60 s silence: sight normal to X_{i-1}, so both right angles are true 90 degrees
+  H.clear(["s2.rh", "s2.cp", "s2.n0", "s2.n1", "s2.x0", "s2.x1", "s2.t0Y"], S.t0 - 0.02, 0.2);
+  T.to("s2g.a0Y", S.t0, S.t0 + 0.25, 0);
+  T.def("s2g.body", 1);
+  T.to("s2g.body", S.t0, S.t1, 0.35);
+  const cp = [0, 1].flatMap((i) => [-0.3, 0.52].map((s) => G.O(i).addScaledVector(G.A(i, "Z"), s)));
+  cp.push([-0.1, 0, 0], [1.46, 0, 0]);
   H.glide(S.t0, S.t1, fit(cp, orbitQ(-90, 0), [70, 130, 1340, 890], 0), {
     view: `VIEW C <b>·</b> NORMAL TO ${ptx("X_{i-1}")}`,
   });
-  add(
-    new Right(world, T, "s2.r0", {
-      o: () => G.O(0),
-      u: () => G.A(0, "X"),
-      v: () => G.A(0, "Z"),
-      px: 84,
-      tex: "90\\circ",
-      dx: 48,
-      dy: -26,
-    }),
-  );
-  add(
-    new Right(world, T, "s2.r1", {
-      o: () => G.P(1),
-      u: () => G.A(0, "X").negate(),
-      v: () => G.A(1, "Z"),
-      px: 84,
-      tex: "90\\circ",
-      dx: -48,
-      dy: -26,
-    }),
-  );
-  const tc = phrase("5:S2c", "ninety").t0;
-  H.show("s2.r0", S.t1 - 0.05);
-  H.show("s2.r1", S.t1 + 0.1);
-  H.show("s2.t0Z", S.t1 - 0.15);
-  H.show("s2.t0X", S.t1 - 0.15);
+  // frame {i} arrives with X_i; its Y_i follows in the Scene 3 perspective (here it would hide behind Z_i)
+  T.to("s2g.a1X", S.t1 - 0.2, S.t1 + 0.2, 1);
   H.tag(
     add,
-    "s2.zi",
-    ptx("Z_i"),
-    () => G.P(1).addScaledVector(G.A(1, "Z"), 0.52),
-    "color:#15803D",
+    "s2.t1X",
+    ptx("X_{i}"),
+    () => G.O(1).addScaledVector(G.A(1, "X"), 0.44),
+    "color:#2563EB",
     0,
     -8,
     "big",
   );
-  H.show("s2.zi", S.t1 - 0.15);
-  // Z_i drawn exactly like Z_{i-1}: same mesh, same length, solid green
-  const zi = arrow(COL.Z, 0.42, 0.42 * 0.042);
-  world.scene.add(zi);
-  T.def("s2.za.o", 0);
-  H.show("s2.za", S.t1 - 0.25, 0.3);
-  add({
-    update: (t) => {
-      const o = T.get("s2.za.o", t, 0);
-      zi.userData.set(o);
-      if (o < 0.004) return;
-      zi.position.copy(G.P(1));
-      zi.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), G.A(1, "Z"));
-    },
+  H.show("s2.t1X", S.t1 - 0.1);
+  [
+    ["s2.r0", 0, 1],
+    ["s2.r1", 1, -1],
+  ].forEach(([id, i, dir], k) => {
+    add(
+      new Right(world, T, id, {
+        o: () => G.O(i),
+        u: () => G.A(0, "X").multiplyScalar(dir),
+        v: () => G.A(i, "Z"),
+        px: 84,
+        tex: "90\\circ",
+        dx: 48 * dir,
+        dy: -26,
+      }),
+    );
+    H.show(id, S.t1 - 0.05 + 0.15 * k);
   });
-  T.def("s2g.body", 1);
-  T.to("s2g.body", S.t0, S.t1, 0.35);
-  const sk = 38 * D;
+  const sk = 45 * D;
   ui.card(
     "s2.c",
-    `<div class="eqn">${tex("X_{i-1}\\perp Z_{i-1}")}</div><div class="eqn" style="margin-top:10px">${tex("X_{i-1}\\perp Z_{i}")}</div><div style="height:1px;background:#CBD5E1;margin:20px 0 14px"></div><div style="font-size:21px" class="dim">Seen along X<sub>i−1</sub>: the axes are skew</div><svg width="400" height="265" viewBox="0 0 400 265"><g stroke-linecap="round" stroke-width="9"><line x1="200" y1="240" x2="200" y2="30" stroke="#16A34A"/><line x1="${200 + 60 * Math.sin(sk)}" y1="${175 + 60 * Math.cos(sk)}" x2="${200 - 165 * Math.sin(sk)}" y2="${175 - 165 * Math.cos(sk)}" stroke="#16A34A"/></g><path d="M200 75A100 100 0 0 0 ${200 - 100 * Math.sin(sk)} ${175 - 100 * Math.cos(sk)}" fill="none" stroke="#F59E0B" stroke-width="8"/><circle cx="200" cy="175" r="10" fill="#2563EB"/><g font-size="23" font-weight="700" fill="#16A34A"><text x="214" y="46">Z<tspan font-size="16" dy="6">i−1</tspan></text><text x="52" y="58">Z<tspan font-size="16" dy="6">i</tspan></text></g><text x="146" y="62" font-size="23" font-weight="700" fill="#B45309">α<tspan font-size="16" dy="6">i−1</tspan></text></svg>`,
+    `<div class="eqn">${tex("X_{i-1}\\perp Z_{i-1}")}</div><div class="eqn" style="margin-top:10px">${tex("X_{i-1}\\perp Z_{i}")}</div><div style="height:1px;background:#CBD5E1;margin:20px 0 14px"></div><div style="font-size:21px" class="dim">Seen along $X_{i-1}$: the axes are skew</div><svg width="400" height="265" viewBox="0 0 400 265"><g stroke-linecap="round" stroke-width="9"><line x1="200" y1="240" x2="200" y2="30" stroke="#16A34A"/><line x1="${200 + 60 * Math.sin(sk)}" y1="${175 + 60 * Math.cos(sk)}" x2="${200 - 165 * Math.sin(sk)}" y2="${175 - 165 * Math.cos(sk)}" stroke="#16A34A"/></g><path d="M200 75A100 100 0 0 0 ${200 - 100 * Math.sin(sk)} ${175 - 100 * Math.cos(sk)}" fill="none" stroke="#F59E0B" stroke-width="8"/><circle cx="200" cy="175" r="10" fill="#2563EB"/><g font-size="23" font-weight="700" fill="#16A34A"><text x="214" y="46">Z<tspan font-size="16" dy="6">i−1</tspan></text><text x="52" y="58">Z<tspan font-size="16" dy="6">i</tspan></text></g><text x="146" y="62" font-size="23" font-weight="700" fill="#B45309">α<tspan font-size="16" dy="6">i−1</tspan></text></svg>`,
     { x: 1390, y: 200, w: 462, t: "Perpendicular at both ends" },
   );
-  H.show("s2.c", tc);
+  H.show("s2.c", q("ninety").t0);
   H.end(["s2."], tZ);
-  // (4) zero pose, {0} on {1}, X_n after X_{n-1}, ghost frame {n+1}
-  const F = add(new Robot(world, T, "s2f", "R3", { ax: 0.42, ghost: true, ghostA: 0.62 })),
-    qa = [30, -40, 50];
-  F.callout(0, [0, 0, 0.62]);
-  T.def("s2f.df0", 1);
-  for (let i = 0; i <= 3; i++) F.tags(i, "XZ");
-  qa.forEach((v, k) => T.def(`s2f.q${k + 1}`, v * D));
-  const fp = [...robotPts(F, [[0, 0, 0], qa.map((v) => v * D)]), [0, 0, 1.0], [2.85, 0, 0]],
-    fr = [150, 235, 1690, 895];
-  H.cut(tZ, fit(fp, orbitQ(-80, 32), fr), { vis: ["s2f"], gnd: -0.375, view: "" });
-  H.orbit(tZ + 0.3, tE - 0.2, -80, -70, 32, fp, fr);
-  const z = (w) => phrase("6:S2d", w);
-  qa.forEach((_, k) => T.to(`s2f.q${k + 1}`, z("assign").t0 + 0.3, z("zero").t1, 0));
-  H.labs(F, z("zero").t0, true);
-  const fz = z("frame zero"),
-    xn = z("x n"),
-    gh = z("frame n");
-  T.to("s2f.df0", fz.t0 + 0.2, fz.t0 + 1.3, 0);
-  ui.list(
-    "s2.z",
-    [
-      tex("\\theta_1=\\theta_2=\\dots=0"),
-      tex("\\{0\\}\\equiv\\{1\\}"),
-      tex("X_n\\parallel X_{n-1}"),
-      tex("\\{n+1\\}\\ \\text{closes link}\\ n"),
-    ],
-    { x: 1420, y: 96, w: 440, t: "Zero-pose assignment", css: "font-size:30px;line-height:1.5" },
-  );
-  H.show("s2.z", z("assign").t0);
-  [z("all joint").t0, fz.t0, xn.t0, gh.t0].forEach((tt, k) => ui.line("s2.z", k, tt, tt + 1.4));
-  T.def("s2f.fg", 0);
-  T.to("s2f.fg", gh.t0, gh.t0 + 0.5, 1);
-  add(
-    new Poly(world, T, "s2.gx", {
-      color: 0x64748b,
-      w: 5,
-      dashed: true,
-      pts: () => [F.O(3), F.O(3).addScaledVector(F.A(3, "X"), 0.62)],
-    }),
-  );
-  H.draw("s2.gx", gh.t0, 0.6);
-  H.tag(
-    add,
-    "s2.gt",
-    "{n+1}",
-    () => F.O(3).addScaledVector(F.A(3, "X"), 0.62),
-    "color:#475569",
-    -74,
-    64,
-    "big",
-  );
-  H.show("s2.gt", gh.t0 + 0.2);
-  H.end(["s2."], tE);
-  H.labs(F, tE - 0.4, false);
 }

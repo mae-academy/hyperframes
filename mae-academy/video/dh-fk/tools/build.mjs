@@ -91,7 +91,7 @@ writeFileSync(
 <link rel="stylesheet" href="dist/katex/katex.min.css"><link rel="stylesheet" href="dist/style.css"><script src="dist/gsap.min.js"></script></head>
 <body><div id="root" data-composition-id="main" data-start="0" data-duration="${TOTAL}" data-width="1920" data-height="1080" data-fps="60">
 <div id="gl"></div><div id="lbl"></div><div id="wipe" data-layout-allow-overflow></div><div id="ov"></div><div id="mode"></div>
-<audio id="vo" class="clip" data-start="0" data-duration="${TOTAL}" data-track-index="2" data-volume="1" src="assets/audio/master_vo.wav"></audio>
+<audio id="vo" class="clip" data-start="0" data-duration="${TOTAL}" data-track-index="2" data-volume="1" src="assets/audio/master_vo_v4.wav"></audio>
 </div><script src="dist/app.js"></script>
 <script>
 // single paused root timeline: seeking it calls the pure function render(t)

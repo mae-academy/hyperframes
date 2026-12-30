@@ -2,15 +2,16 @@ import * as THREE from "three";
 import { Robot, Dim, Poly, Right } from "../rig.js";
 import { fit, robotPts, pairAnnos, RECT, D } from "../macros.js";
 import { orbitQ, ptx } from "../world.js";
-import { snaps, phrase, params, win } from "../sync.js";
+import { snaps, phrase, params, win, clock } from "../sync.js";
 import { ROWS } from "../tables.js";
 import { autoTable } from "../ui.js";
 import { PUMA } from "../kin.js";
 const V = (...a) => new THREE.Vector3(...a);
 // Scene 7 - PUMA 560 (Example 3.4)
 export function s7({ T, world, ui, add, H }) {
-  const t0 = 230.1,
-    tE = 294.1,
+  const at = clock("S7");
+  const t0 = at(230.1),
+    tE = at(294.1),
     R = add(new Robot(world, T, "s7r", "PUMA", { ax: 0.34, fat: 0.034 })),
     { a2, a3, d3, d4 } = PUMA,
     CY = 0x0891b2,
@@ -22,10 +23,10 @@ export function s7({ T, world, ui, add, H }) {
   const pts = [...robotPts(R), V(-0.1, 0.35, 0.72), V(-0.1, 0, 0.98), V(1.5, 0.3, -1)];
   H.cut(t0, fit(pts, orbitQ(-52, 18), RECT.full), { vis: ["s7r"], gnd: -1.3, view: "" });
   H.solo(R, [1, 2, 3, 4], t0 - 0.4);
-  H.orbit(t0 + 0.3, 232.0, -52, -49, 18, pts, RECT.full);
+  H.orbit(t0 + 0.3, at(232.0), -52, -49, 18, pts, RECT.full);
   const pd = [...robotPts(R), V(a2 + 0.45, d3, -0.5), V(0, d3, 0.32)];
-  H.glide(232.0, 232.9, fit(pd, orbitQ(-48, 17), [180, 95, 1330, 910]));
-  H.orbit(232.9, 235.5, -48, -44, 17, pd, [180, 95, 1330, 910]);
+  H.glide(at(232.0), at(232.9), fit(pd, orbitQ(-48, 17), [180, 95, 1330, 910]));
+  H.orbit(at(232.9), at(235.5), -48, -44, 17, pd, [180, 95, 1330, 910]);
   H.labs(R, t0 + 0.35, [1, 2, 3]);
   add(
     new Poly(world, T, "s7.cv", {
@@ -39,9 +40,9 @@ export function s7({ T, world, ui, add, H }) {
         }),
     }),
   );
-  H.draw("s7.cv", 230.7, 0.6);
-  T.to("s7r.df2", 231.4, 232.2, 0);
-  H.hide("s7.cv", 232.1);
+  H.draw("s7.cv", at(230.7), 0.6);
+  T.to("s7r.df2", at(231.4), at(232.2), 0);
+  H.hide("s7.cv", at(232.1));
   const dim = (id, tex, a, b, off, c, dx, dy, t) => {
     add(
       new Dim(world, T, id, {
@@ -56,17 +57,17 @@ export function s7({ T, world, ui, add, H }) {
     );
     H.draw(id, t, 0.5);
   };
-  dim("s7.a2", "a_2", [0, d3, 0], [a2, d3, 0], [0, 0, 0.3], CY, 0, -36, 232.4);
-  dim("s7.d3", "d_3", [a2, 0, 0], [a2, d3, 0], [0, 0, 0.3], CY, 20, -38, 233.0);
-  dim("s7.a3", "a_3", [a2, d3, 0], [a2 + a3, d3, 0], [0, 0, 0.17], RD, 62, 0, 233.6);
-  dim("s7.d4", "d_4", [a2 + a3, d3, 0], [a2 + a3, d3, -d4], [0.3, 0, 0], CY, 52, 0, 234.2);
+  dim("s7.a2", "a_2", [0, d3, 0], [a2, d3, 0], [0, 0, 0.3], CY, 0, -36, at(232.4));
+  dim("s7.d3", "d_3", [a2, 0, 0], [a2, d3, 0], [0, 0, 0.3], CY, 20, -38, at(233.0));
+  dim("s7.a3", "a_3", [a2, d3, 0], [a2 + a3, d3, 0], [0, 0, 0.17], RD, 62, 0, at(233.6));
+  dim("s7.d4", "d_4", [a2 + a3, d3, 0], [a2 + a3, d3, -d4], [0.3, 0, 0], CY, 52, 0, at(234.2));
   ui.card(
     "s7.k",
     `<b>7</b> links <span class="dim">(0 to 6)</span>&emsp;<b>6</b> revolute joints`,
     { x: 1370, y: 96, w: 490, t: "PUMA 560<em>Example 3.4</em>" },
   );
   H.show("s7.k", phrase("21:S7a", "seven links").t0 - 0.1);
-  const wA1 = win(235.5, 0.6);
+  const wA1 = win(at(235.5), 0.6);
   H.clear(["s7.k", "s7.a2", "s7.d3", "s7.a3", "s7.d4"], wA1.t0 - 0.02, 0.2);
   ui.table("s7.tb", ROWS.PUMA, { x: 1316, y: 110, w: 560, t: "PUMA 560<em>Example 3.4</em>" });
   H.show("s7.tb", wA1.t1);
@@ -92,7 +93,7 @@ export function s7({ T, world, ui, add, H }) {
     pw = (w) => ({ t0: w.t0, t1: w.t1 });
   H.pair(R, an[0], 1, {
     A: { w: wA1 },
-    B: { w: win(239.9, 0.5), view: "Btop", thT: q("22:S7b", "theta one"), sweep: 40 },
+    B: { w: win(at(239.9), 0.5), view: "Btop", thT: q("22:S7b", "theta one"), sweep: 40 },
   });
   // the shoulder
   const persp = (w, nodes, keep, az, rect = RECT.left) => {
@@ -105,7 +106,7 @@ export function s7({ T, world, ui, add, H }) {
       view: "3D PERSPECTIVE",
     });
   };
-  const wS = win(241.8, 0.6),
+  const wS = win(at(241.8), 0.6),
     [a2w, b2w] = snaps("23:S7c"),
     [a3w, b3w] = snaps("24:S7d"),
     [a4w, b4w] = snaps("25:S7e"),
@@ -120,7 +121,7 @@ export function s7({ T, world, ui, add, H }) {
     A: { w: pw(a2w), alphaT: q("23:S7c", "alpha one") },
     B: { w: pw(b2w), view: "Bleft", thT: q("23:S7c", "theta two"), sweep: 35 },
   });
-  const wE = win(253.0, 0.6);
+  const wE = win(at(253.0), 0.6);
   H.clear(
     an[1].all.map((x) => x.id),
     wE.t0,
@@ -158,7 +159,7 @@ export function s7({ T, world, ui, add, H }) {
   H.clear(["s7.in"], a5w.t0 - 0.3, 0.25);
   // {4},{5} and {5},{6}: both A views, then both B views
   const f = "26:S7f",
-    wB5 = win(280.4, 0.5);
+    wB5 = win(at(280.4), 0.5);
   H.pair(R, an[4], 5, { A: { w: pw(a5w), alphaT: q(f, "alpha four") } });
   H.tag(
     add,
@@ -176,13 +177,13 @@ export function s7({ T, world, ui, add, H }) {
   H.pair(R, an[4], 5, {
     B: { w: wB5, view: "Bleft", thT: q(f, "theta five"), sweep: 40, dur: 0.9 },
   });
-  const w6 = { t0: 287.16, t1: 287.6 };
-  H.pair(R, an[5], 6, { B: { w: w6, view: "Bbot", thT: 287.65, sweep: 40, dur: 0.7 } });
+  const w6 = { t0: at(287.16), t1: at(287.6) };
+  H.pair(R, an[5], 6, { B: { w: w6, view: "Bbot", thT: at(287.65), sweep: 40, dur: 0.7 } });
   for (const b of ["22:S7b", "23:S7c", "24:S7d", "25:S7e", "26:S7f"])
     autoTable(T, "s7.tb", params(b));
   // spherical wrist: three axes through one point
   const g = "27:S7g",
-    tG = 288.95;
+    tG = at(288.95);
   H.clear(
     an[5].all.map((x) => x.id),
     tG,

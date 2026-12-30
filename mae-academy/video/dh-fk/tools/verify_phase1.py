@@ -1,6 +1,6 @@
 import json, numpy as np, soundfile as sf, os, sys
 O = os.path.join(os.path.dirname(__file__), "..", "assets", "audio")
-m = json.load(open(f"{O}/timeline_sync.json")); x, sr = sf.read(f"{O}/master_vo.wav"); x = x.astype(np.float32)
+m = json.load(open(f"{O}/timeline_sync.json")); x, sr = sf.read(f"{O}/master_vo_v4.wav"); x = x.astype(np.float32)
 hop = sr // 200; n = len(x) // hop; e = 20 * np.log10(np.maximum(np.sqrt((x[:n*hop].reshape(n, hop) ** 2).mean(1)), 1e-9))
 fl = float(np.percentile(e[e > -100], 5)); speech = e > fl + 9.0   # voiced = 9 dB over the room-tone floor
 bad = 0; res = []

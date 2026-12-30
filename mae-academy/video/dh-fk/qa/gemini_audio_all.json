@@ -2,6 +2,6 @@
   "score": 100,
   "passed": true,
   "critical_errors": [],
-  "model": "gemini-3.6-flash",
+  "model": "gemini-3.8-flash",
   "gate": "audio"
 }

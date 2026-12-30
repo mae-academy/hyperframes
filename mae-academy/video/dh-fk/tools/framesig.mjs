@@ -2,7 +2,7 @@
 // Two frames with the same fingerprint are the same picture, so capture.mjs draws only the first of them.
 // usage: node tools/framesig.mjs [fps=60] [pages=4] -> qa/frame_reps.json: for frame k, the first frame of its run of identical frames
 import { createRequire } from "node:module";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -92,7 +92,9 @@ const signature = () => {
 
 const fps = +(process.argv[2] ?? 60),
   P = +(process.argv[3] ?? 4),
-  N = Math.ceil(391.365 * fps - 1e-6);
+  N = Math.ceil(
+    JSON.parse(readFileSync("assets/audio/timeline_sync.json", "utf8")).total_sec * fps - 1e-6,
+  );
 const part = async (k0, k1) => {
   const br = await chromium.launch({
     args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],

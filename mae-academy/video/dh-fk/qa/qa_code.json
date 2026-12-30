@@ -75,24 +75,39 @@
     "info": "2.4e-16"
   },
   {
-    "name": "GEN2 det R = +1 (200 poses)",
+    "name": "GEN1 det R = +1 (200 poses)",
+    "pass": true,
+    "info": "2.2e-16"
+  },
+  {
+    "name": "GEN1 Y = Z x X",
+    "pass": true,
+    "info": "1.1e-16"
+  },
+  {
+    "name": "GEN1 (alpha,a,d,theta) recovered from world transforms == table",
     "pass": true,
     "info": "4.4e-16"
   },
   {
-    "name": "GEN2 Y = Z x X",
+    "name": "GEN3 det R = +1 (200 poses)",
     "pass": true,
-    "info": "3.3e-16"
+    "info": "4.4e-16"
   },
   {
-    "name": "GEN2 (alpha,a,d,theta) recovered from world transforms == table",
+    "name": "GEN3 Y = Z x X",
+    "pass": true,
+    "info": "3.7e-16"
+  },
+  {
+    "name": "GEN3 (alpha,a,d,theta) recovered from world transforms == table",
     "pass": true,
     "info": "4.4e-16"
   },
   {
     "name": "RN det R = +1 (200 poses)",
     "pass": true,
-    "info": "6.7e-16"
+    "info": "8.9e-16"
   },
   {
     "name": "RN Y = Z x X",

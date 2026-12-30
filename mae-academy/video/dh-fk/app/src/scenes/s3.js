@@ -1,15 +1,16 @@
 import * as THREE from "three";
-import { Robot, Arc, Dim, Mover } from "../rig.js";
+import { Robot, Arc, Dim, Mover, Poly, Right } from "../rig.js";
 import { fit, robotPts, pairAnnos, RECT } from "../macros.js";
 import { orbitQ, tex, ptx } from "../world.js";
-import { snaps, phrase } from "../sync.js";
+import { snaps, phrase, clock, cutAt } from "../sync.js";
 const LOCK = `<svg width="20" height="24" viewBox="0 0 20 24" style="vertical-align:-3px;margin-right:9px"><rect x="1" y="10" width="18" height="13" rx="3" fill="#475569"/><path d="M5 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#475569" stroke-width="3"/></svg>`;
 // Scene 3 - the four parameters on the general pair {i-1},{i}, then revolute vs prismatic
 export function s3({ T, world, ui, add, H }) {
-  const t0 = 63.45,
-    tS = 102.75,
-    tE = 119.3,
-    G = add(new Robot(world, T, "s3g", "GEN", { ax: 0.42, fat: 0.042 })),
+  const at = clock("S3");
+  const t0 = at(63.45),
+    tS = at(102.75),
+    tE = cutAt("03b"),
+    G = add(new Robot(world, T, "s3g", "GEN3", { ax: 0.42, fat: 0.042 })),
     nm = (s) => ({ X: `X_{${s}}`, Y: `Y_{${s}}`, Z: `Z_{${s}}` });
   G.tags(0, "XZ", nm("i-1"));
   G.tags(1, "XZ", nm("i"));
@@ -19,22 +20,92 @@ export function s3({ T, world, ui, add, H }) {
     fx: { 1: { Bdot: { dx: 86, dy: 70 }, Adot: { dx: -96, dy: 60 } } },
   });
   P.all.forEach(add);
-  const pts = robotPts(G);
-  H.cut(t0, fit(pts, orbitQ(-64, 22), RECT.left), { vis: ["s3g"], gnd: -0.42 });
+  // Figure 3.2.3: X_i runs along the common perpendicular from axis i to the next joint axis, so the next link and
+  // Z_{i+1} are ghosted in the perspective opener; they leave with the snap to View A
+  const N = 0.36,
+    O2 = () => G.O(1).addScaledVector(G.A(1, "X"), G.def.rows[1].a),
+    nz = (u) => O2().addScaledVector(G.A(2, "Z"), u),
+    pts = [...robotPts(G, [[0, 0]], { nodes: [0, 1] }), nz(-N), nz(N)];
+  T.def("s3g.f2", 0.25);
+  T.def("s3g.h2", 0.88); // 0.25 x 0.88 = 22 %
+  T.def("s3g.a2", 0);
+  H.cut(t0, fit(pts, orbitQ(-80, 26), RECT.left), { vis: ["s3g"], gnd: -0.42, view: "" });
   const S = snaps("8:S3b")[0],
     SB = snaps("9:S3c")[0];
-  H.orbit(t0 + 0.3, S.t0, -64, -48, 22, pts, RECT.left);
+  add(
+    new Poly(world, T, "s3.xn", {
+      color: 0x2563eb,
+      w: 3.5,
+      dashed: true,
+      pts: () => [G.O(1).addScaledVector(G.A(1, "X"), G.ax), O2()],
+    }),
+  );
+  add(
+    new Poly(world, T, "s3.zn", {
+      color: 0x16a34a,
+      w: 5,
+      dashed: true,
+      arrow: true,
+      hs: 26,
+      headAfter: 0.8,
+      pts: () => [nz(-N), nz(N)],
+    }),
+  );
+  add(
+    new Right(world, T, "s3.rn", {
+      o: O2,
+      u: () => G.A(1, "X").negate(),
+      v: () => G.A(2, "Z"),
+      px: 26,
+    }),
+  );
+  H.tag(
+    add,
+    "s3.tn",
+    "$Z_{i+1}$ <span style='font-weight:500'>(next axis)</span>",
+    () => nz(N),
+    "color:#15803D;opacity:.8",
+    0,
+    -22,
+  );
+  for (const [i, s] of [
+    [0, "i-1"],
+    [1, "i"],
+  ]) {
+    H.tag(
+      add,
+      `s3.y${i}`,
+      ptx(`Y_{${s}}`),
+      () => G.O(i).addScaledVector(G.A(i, "Y"), G.ax * 1.02),
+      "color:#DC2626",
+      0,
+      -4,
+    );
+    H.show(`s3.y${i}`, t0 + 0.4, 0.25);
+  }
+  const ghost = (id, t, o, d) => {
+    T.to(id + ".o", t, t + 0.15, o);
+    T.set(id + ".p", t - 0.01, 0);
+    T.to(id + ".p", t, t + d, 1, "io");
+  };
+  ghost("s3.xn", t0 + 0.6, 0.75, 0.6);
+  ghost("s3.zn", t0 + 1.0, 0.35, 0.6);
+  T.to("s3.rn.o", t0 + 1.5, t0 + 1.8, 0.7);
+  H.show("s3.tn", t0 + 1.3);
+  H.clear(["s3.xn", "s3.zn", "s3.rn", "s3.tn", "s3.y0", "s3.y1"], S.t0, 0.2);
+  T.to("s3g.h2", S.t0, S.t0 + 0.25, 0);
+  H.orbit(t0 + 0.3, S.t0, -80, -70, 26, pts, RECT.left);
   H.labs(G, t0 + 0.4, true);
   const p = (w, n) => phrase("7:S3a", w, n);
   // {i-1} rides onto {i}
   add(new Mover(world, T, "s3.mv", { len: 0.42, row: () => G.row(1) }));
   T.def("s3.mv.p", 0);
-  H.show("s3.mv", 64.4, 0.2);
-  T.to("s3.mv.p", 64.9, 65.8, 1);
-  T.to("s3.mv.p", 65.8, 66.7, 2);
-  T.to("s3.mv.p", 66.7, 67.5, 3);
-  T.to("s3.mv.p", 67.5, 68.3, 4);
-  H.hide("s3.mv", 68.4);
+  H.show("s3.mv", at(64.4), 0.2);
+  T.to("s3.mv.p", at(64.9), at(65.8), 1);
+  T.to("s3.mv.p", at(65.8), at(66.7), 2);
+  T.to("s3.mv.p", at(66.7), at(67.5), 3);
+  T.to("s3.mv.p", at(67.5), at(68.3), 4);
+  H.hide("s3.mv", at(68.4));
   const M = (sym, txt) =>
     `<span style="display:inline-block;width:92px;font-size:30px">${tex(sym)}</span><span style="font-size:22px">${txt}</span>`;
   const z = (s) => ptx(s);
@@ -103,23 +174,23 @@ export function s3({ T, world, ui, add, H }) {
   T.def("s3p.f0", 0.3);
   T.def("s3p.f1", 0.3);
   H.joint(L, 1, [
-    [103.5, 104.6, 50],
-    [104.6, 106.2, -28],
-    [106.2, 107.8, 50],
-    [107.8, 109.4, -28],
-    [109.4, 110.5, 25],
+    [at(103.5), at(104.6), 50],
+    [at(104.6), at(106.2), -28],
+    [at(106.2), at(107.8), 50],
+    [at(107.8), at(109.4), -28],
+    [at(109.4), at(110.5), 25],
   ]);
   for (const k of ["f0", "f1"]) {
     T.to(`s3p.${k}`, pr.t0 - 0.35, pr.t0, 1);
     T.to(`s3r.${k}`, pr.t0 - 0.35, pr.t0, 0.3);
-    T.to(`s3r.${k}`, 116.2, 116.6, 1);
+    T.to(`s3r.${k}`, at(116.2), at(116.6), 1);
   }
   H.joint(Q, 1, [
-    [111.3, 112.4, 0.48],
-    [112.4, 113.8, -0.1],
-    [113.8, 115.2, 0.48],
-    [115.2, 116.6, -0.1],
-    [116.6, 118.4, 0.3],
+    [at(111.3), at(112.4), 0.48],
+    [at(112.4), at(113.8), -0.1],
+    [at(113.8), at(115.2), 0.48],
+    [at(115.2), at(116.6), -0.1],
+    [at(116.6), at(118.4), 0.3],
   ]);
   add(
     new Arc(world, T, "s3.th", {
@@ -145,7 +216,7 @@ export function s3({ T, world, ui, add, H }) {
   );
   H.show("s3.th", b("theta i").t0);
   H.hide("s3.th", pr.t0 - 0.35);
-  H.show("s3.th", 116.2);
+  H.show("s3.th", at(116.2));
   H.show("s3.d", b("d i", 1).t0);
   ui.el("s3.sp", "", "", "split free");
   H.show("s3.sp", tS + 0.05);
@@ -185,6 +256,6 @@ export function s3({ T, world, ui, add, H }) {
     "left:0;top:112px;width:1920px;text-align:center",
     "free",
   );
-  H.show("s3.3n", 116.3);
+  H.show("s3.3n", at(116.3));
   H.end(["s3."], tE);
 }

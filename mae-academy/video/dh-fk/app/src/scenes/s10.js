@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Robot, Poly, Arc } from "../rig.js";
 import { fit, robotPts, D } from "../macros.js";
 import { orbitQ, tex, ptx } from "../world.js";
-import { phrase } from "../sync.js";
+import { phrase, clock } from "../sync.js";
 import { lockup } from "../brand.js";
 import { worldFrames, ROBOTS } from "../kin.js";
 import * as P2 from "../path2.js";
@@ -13,9 +13,10 @@ const badge = (x) =>
   `<span style="display:inline-block;background:#16A34A;color:#fff;border-radius:999px;padding:9px 26px;font-size:24px;font-weight:600;white-space:nowrap">${CHK}${x}</span>`;
 // Scene 10 - Path 2: the same poses without a single matrix product
 export function s10({ T, world, ui, add, H }) {
-  const t0 = 357.6,
-    tP = 370.8,
-    tE = 379.4,
+  const at = clock("S10");
+  const t0 = at(357.6),
+    tP = at(370.8),
+    tE = at(379.4),
     st = [985, 172, 1895, 770],
     a = (w) => phrase("33:S10a", w).t0,
     b = (w) => phrase("34:S10b", w).t0;
@@ -78,9 +79,9 @@ export function s10({ T, world, ui, add, H }) {
     sp = robotPts(S, [[0, 0, 0, 0]]),
     sq = robotPts(S, [[qs[0], qs[1], 0.08, 0], qs]);
   H.cut(t0, fit(sp, orbitQ(-66, 24), st), { vis: ["s10s"], gnd: 0 });
-  H.orbit(t0 + 0.3, 362.7, -66, -63, 24, sp, st);
-  H.glide(362.7, 363.95, fit(sq, orbitQ(-58, 24), st));
-  H.orbit(364.0, 370.4, -58, -52, 24, sq, st);
+  H.orbit(t0 + 0.3, at(362.7), -66, -63, 24, sp, st);
+  H.glide(at(362.7), at(363.95), fit(sq, orbitQ(-58, 24), st));
+  H.orbit(at(364.0), at(370.4), -58, -52, 24, sq, st);
   readout("sa", "SCARA", 4, S);
   H.show("s10.sa", t0 + 0.35);
   H.show("s10.sa1", t0 + 0.45);
@@ -97,6 +98,21 @@ export function s10({ T, world, ui, add, H }) {
   H.show("s10.sp", t0 + 0.05);
   head("s10.g1", "PATH 1 · MATRIX CHAIN", t0 + 0.35, 50, "#0369A1");
   head("s10.h1", "PATH 2 · DIRECT GEOMETRY · NO MATRICES", a("path two"));
+  // numeric inputs of the example
+  const chip = (id, h, t) => {
+    ui.el(
+      id,
+      `<span style="display:inline-block;padding:9px 26px 10px;border-radius:999px;background:rgba(255,255,255,.92);border:1.5px solid rgba(3,105,161,.35);box-shadow:0 8px 22px rgba(15,23,42,.10);font-size:23px;white-space:nowrap">${h}</span>`,
+      "left:360px;top:26px;width:1200px;text-align:center",
+    );
+    H.show(id, t);
+  };
+  const BAR = `&ensp;<span style="color:#94A3B8">|</span>&ensp;`;
+  chip(
+    "s10.in1",
+    `${tex("L_1=0.40,\\; L_2=0.50,\\; L_3=0.40\\text{ m}")}${BAR}${tex("q=(30^\\circ,\\; 60^\\circ,\\; 0.15\\text{ m},\\; 45^\\circ)")}`,
+    t0 + 0.5,
+  );
   const ad = a("add the link"),
     lw = a("lower"),
     an = a("add the angles");
@@ -104,8 +120,20 @@ export function s10({ T, world, ui, add, H }) {
   T.to("s10s.q2", ad - 0.3, ad + 0.9, qs[1]);
   T.to("s10s.q3", lw, lw + 0.8, qs[2]);
   T.to("s10s.q4", an, an + 0.9, qs[3]);
-  const vec = (id, f, tx, dx, dy, c = 0x0891b2) =>
-    add(new Poly(world, T, id, { color: c, w: 10, arrow: true, hs: 38, pts: f, tex: tx, dx, dy }));
+  const vec = (id, f, tx, dx, dy, c = 0x0891b2, o = {}) =>
+    add(
+      new Poly(world, T, id, {
+        color: c,
+        w: 10,
+        arrow: true,
+        hs: 38,
+        pts: f,
+        tex: tx,
+        dx,
+        dy,
+        ...o,
+      }),
+    );
   const top = (R, i, z) => R.O(i).add(V(0, 0, z));
   vec("s10.v2", () => [S.O(1), S.O(2)], "L_2", 0, -54);
   vec("s10.v3", () => [S.O(2), V(S.O(3).x, S.O(3).y, 0.4)], "L_3", 40, -50);
@@ -116,6 +144,7 @@ export function s10({ T, world, ui, add, H }) {
     92,
     0,
     0xb45309,
+    { headAfter: 0.3 }, // no loose arrowhead before the shaft has grown
   );
   H.draw("s10.v2", a("path two") + 0.9, 0.5);
   H.draw("s10.v3", a("path two") + 1.4, 0.5);
@@ -146,14 +175,14 @@ export function s10({ T, world, ui, add, H }) {
   U.tags(6);
   const up = robotPts(U, [[0, 0, 0, 0, 0, 0], [45 * D, 0, -45 * D, 0, 0, 0], qu]);
   H.cut(tP, fit(up, orbitQ(-28, 18), st), { vis: ["s10u"], gnd: -1.3 });
-  T.to("s10u.q1", tP + 0.2, 371.85, qu[0]);
-  T.to("s10u.q3", tP + 0.2, 371.85, qu[2]);
+  T.to("s10u.q1", tP + 0.2, at(371.85), qu[0]);
+  T.to("s10u.q3", tP + 0.2, at(371.85), qu[2]);
   H.glide(
-    371.9,
-    373.0,
+    at(371.9),
+    at(373.0),
     fit(robotPts(U, [qu], { axes: false }), orbitQ(-20, 14), [1010, 235, 1850, 768]),
   );
-  H.labs(U, 371.8, [0, 6]);
+  H.labs(U, at(371.8), [0, 6]);
   readout("pu", "PUMA", 6, U);
   H.show("s10.pu", tP + 0.3);
   H.show("s10.pu1", tP + 0.3);
@@ -162,6 +191,11 @@ export function s10({ T, world, ui, add, H }) {
   head("s10.g2", "PATH 1 · MATRIX CHAIN", tP + 0.3, 50, "#0369A1");
   H.show("s10.pu2", tP + 0.3);
   head("s10.h2", "PATH 2 · DIRECT GEOMETRY · NO MATRICES", tP + 0.3);
+  chip(
+    "s10.in2",
+    `${tex("a_2=1.0,\\; a_3=0.1,\\; d_3=0.3,\\; d_4=1.0")}${BAR}${tex("q=(90^\\circ,\\; 0,\\; -90^\\circ,\\; 0,\\; 0,\\; 0)")}`,
+    tP + 0.4,
+  );
   const Q = (k) => U.O(k);
   vec("s10.w1", () => [Q(2), Q(2).addScaledVector(U.A(2, "Z"), 0.3)], "d_3", -50, -20);
   vec("s10.w2", () => [Q(2).addScaledVector(U.A(2, "Z"), 0.3), Q(3)], "a_2", 0, -56);
@@ -182,7 +216,8 @@ export function s10({ T, world, ui, add, H }) {
 }
 // Close
 export function sC({ T, ui, add, H }) {
-  const t0 = 379.4,
+  const at = clock("Close");
+  const t0 = at(379.4),
     p = (w) => phrase("35:C", w).t0;
   H.cut(
     t0,
@@ -211,7 +246,7 @@ export function sC({ T, ui, add, H }) {
     110,
     `<circle cx="22" cy="58" r="11"/><circle cx="58" cy="26" r="11"/><path d="M30 50 50 34M66 18a28 28 0 0 1 10 26"/>`,
     "Joint Space",
-    ptx("q=(\\theta_1,\\theta_2,\\dots,\\theta_n)"),
+    `${ptx("q=(q_1,q_2,\\dots,q_n)")} · (${ptx("\\theta_i")} or ${ptx("d_i")})`,
   );
   box(
     "sC.t",
@@ -226,7 +261,7 @@ export function sC({ T, ui, add, H }) {
     w: 840,
     css: "padding:16px 20px;text-align:center;border-radius:999px;background:rgba(255,255,255,.72)",
   });
-  H.show("sC.lk", 388.35, 0.6);
+  H.show("sC.lk", at(388.35), 0.6);
   ui.el(
     "sC.h",
     `<span style="font-size:52px;font-weight:700">Forward Kinematics</span>`,

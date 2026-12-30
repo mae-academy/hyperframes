@@ -1,16 +1,17 @@
-# The 35 VO blocks of "DH parameters and forward kinematics video script.pdf", in order.
+# The 35 VO blocks of "DH parameters and forward kinematics video script.pdf", in V4 order: Clip #5 re-recorded, the zero-pose
+# block (Clip #6, scene "S3B") moved from Scene 2 to just before Scene 4. The number in a block name is the number of its recorded clip.
 # markers: | = 0.30 s, || = 0.80 s, ◆ = 0.60 s (camera snap, silent)
 BLOCKS = [
  ("S1","1:S1a","Kinematics is motion without forces or torques. || Joint values go in; | one position and orientation come out."),
  ("S1","2:S1b","Chapter 3: links, frames, D-H parameters, transforms, | verified two ways."),
  ("S2","3:S2a","Revolute joints rotate; prismatic joints translate. || Joint i connects link i minus one to link i, | from base link zero to link n."),
  ("S2","4:S2b","Between two axes, the common perpendicular is unique, | double if they intersect, | infinite if parallel."),
- ("S2","5:S2c","Z i lies on joint axis i; | X i is the perpendicular toward axis i plus one; | Y i follows the right hand. ◆ Ninety degrees at both ends."),
- ("S2","6:S2d","Assign frames with all joint variables zero. | Frame zero matches frame one; | X n follows X n minus one; | frame n plus one closes the last link."),
+ ("S2","5:S2c","Z i minus one lies on joint axis i minus one; | X i minus one is perpendicular toward axis i; | Y i minus one follows the right-hand rule. ◆ Ninety degrees at both ends."),
  ("S3","7:S3a","Four parameters carry frame i minus one onto frame i: || a i minus one and alpha i minus one for the Z axes; | d i and theta i for the X axes."),
  ("S3","8:S3b","◆ Down X i minus one. || Alpha i minus one is a true angle, Z i minus one to Z i, counterclockwise positive. | d i is in true length. | a i minus one points at your eye. ||"),
  ("S3","9:S3c","◆ Down Z i. || Theta i is a true angle, X i minus one to X i. | a i minus one is in true length, never negative. ||"),
  ("S3","10:S3d","Revolute: theta i varies; a i minus one, alpha i minus one and d i are fixed. || Prismatic: d i varies; a i minus one, alpha i minus one and theta i are fixed."),
+ ("S3B","6:S2d","Assign frames with all joint variables zero. | Frame zero matches frame one; | X n follows X n minus one; | frame n plus one closes the last link."),
  ("S4","11:S4a","Three R planar: two links, L one and L two. | Joint three sits at the end of L two. | All Z axes point out of the plane."),
  ("S4","12:S4b","◆ Alpha zero, a zero and d one are zero; theta one varies."),
  ("S4","13:S4c","◆ Alpha one and d two are zero. ◆ a one is L one; theta two varies."),

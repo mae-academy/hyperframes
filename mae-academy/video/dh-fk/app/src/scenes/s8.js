@@ -1,13 +1,14 @@
 import { Robot, Mover } from "../rig.js";
 import { fit, robotPts } from "../macros.js";
 import { orbitQ, tex, typeset } from "../world.js";
-import { phrase } from "../sync.js";
+import { phrase, clock } from "../sync.js";
 import { EQ, E38 } from "../eq.js";
 import { matrix } from "../ui.js";
 // Scene 8 - Path 1: the link transform (Figure 3.4, Equations 3.2 and 3.4 to 3.8)
 export function s8({ T, world, ui, add, H }) {
-  const t0 = 294.1,
-    tE = 320.5,
+  const at = clock("S8");
+  const t0 = at(294.1),
+    tE = at(320.5),
     G = add(new Robot(world, T, "s8g", "GEN", { ax: 0.33, fat: 0.036 })),
     nm = (s) => ({ X: `X_{${s}}`, Y: `Y_{${s}}`, Z: `Z_{${s}}` });
   G.tags(0, "XZ", nm("i-1"));
@@ -19,7 +20,7 @@ export function s8({ T, world, ui, add, H }) {
     // {R}: Z after the first rotation leans out to the left; padded so the arrow head clears the frame edge
     mp = [...pts, [0, -0.47 * Math.sin(al), 0.47 * Math.cos(al)]];
   H.cut(t0, fit(mp, orbitQ(-66, 22), lf), { vis: ["s8g"], gnd: -0.42, view: "" });
-  H.orbit(t0 + 0.3, 312.0, -66, -50, 22, mp, lf);
+  H.orbit(t0 + 0.3, at(312.0), -66, -50, 22, mp, lf);
   H.labs(G, t0 + 0.4, [0]);
   const p = (w) => phrase("28:S8a", w).t0,
     row = () => G.row(1);
@@ -51,7 +52,7 @@ export function s8({ T, world, ui, add, H }) {
       "translate d<sub>i</sub> along Z<sub>P</sub>",
     ],
   ];
-  const ends = [299.4, 303.4, 307.7, 312.0];
+  const ends = [at(299.4), at(303.4), at(307.7), at(312.0)];
   st.forEach(([, , mv], k) => T.to("s8.mv.p", mv, mv + 1.5, k + 1, "io"));
   const el = world.label("", "color:#fff;background:#B45309;border-color:#B45309", { cls: "big" });
   let cur = "";
@@ -82,11 +83,11 @@ export function s8({ T, world, ui, add, H }) {
   );
   H.show("s8.k", st[0][1] - 0.3);
   st.forEach((s, k) => ui.line("s8.k", k, s[1], ends[k] - 0.6));
-  T.to("s8g.a1", 311.4, 311.8, 1);
-  H.labs(G, 311.4, true);
-  H.hide("s8.mv", 311.7);
+  T.to("s8g.a1", at(311.4), at(311.8), 1);
+  H.labs(G, at(311.4), true);
+  H.hide("s8.mv", at(311.7));
   // Equation 3.2 multiplies out to Equation 3.8
-  const g0 = 312.0,
+  const g0 = at(312.0),
     b = (w) => phrase("29:S8b", w);
   H.hide("s8.k", g0 - 0.05);
   H.glide(g0, g0 + 0.8, fit(pts, orbitQ(-50, 22), [50, 150, 900, 890]));

@@ -82,15 +82,21 @@ ROBOTS.GEN = {
   name: "generic link",
   rows: [{ al: rad(45), a: 1.0, d: 0.5, th: rad(35), v: "th" }],
 };
-// axes i-1, i, i+1 (Figure 3.2.2): X_i is the common perpendicular from axis i toward axis i+1
-ROBOTS.GEN2 = {
+// clean two-joint skew model of Scene 2: axis i-1 and axis i joined by link i-1, {i} drawn on the common perpendicular
+ROBOTS.GEN1 = {
+  n: 1,
+  skin: "gen",
+  stub: 0,
+  name: "link i-1 between two skew axes",
+  rows: [{ al: rad(45), a: 1.0, d: 0, th: 0, v: "th" }],
+};
+// the generic pair with the next link and axis i+1 (Figure 3.2.3): shows where X_i points
+ROBOTS.GEN3 = {
   n: 2,
   skin: "gen",
-  name: "generic two-link chain",
-  rows: [
-    { al: rad(38), a: 1.0, d: 0.36, th: rad(32), v: "th" },
-    { al: rad(-46), a: 0.85, d: 0.22, th: 0, v: "th" },
-  ],
+  stub: 1,
+  name: "generic link and its successor",
+  rows: [ROBOTS.GEN.rows[0], { al: rad(-50), a: 0.62, d: 0, th: 0, v: "th" }],
 };
 // NR planar chain (first four joints identical to R4)
 ROBOTS.RN = {

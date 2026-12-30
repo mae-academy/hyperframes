@@ -9,7 +9,7 @@ if os.path.exists(cache) and "--redo" not in sys.argv: ww = json.load(open(cache
 else:
     import subprocess, numpy as np
     w = WhisperModel(model, device="cpu", compute_type="int8")
-    audio = np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i",f"{O}/master_vo.wav","-ac","1","-ar","16000","-f","f32le","-"],capture_output=True).stdout, dtype=np.float32)
+    audio = np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i",f"{O}/master_vo_v4.wav","-ac","1","-ar","16000","-f","f32le","-"],capture_output=True).stdout, dtype=np.float32)
     seg, _ = w.transcribe(audio, language="en", word_timestamps=True, beam_size=5, vad_filter=False, condition_on_previous_text=False,
         initial_prompt="Modified Denavit-Hartenberg parameters: alpha, a, d, theta, SCARA, PUMA, revolute, prismatic, kinematics.")
     ww = [dict(w=x.word.strip(), s=round(x.start, 3), e=round(x.end, 3)) for s in seg for x in s.words]

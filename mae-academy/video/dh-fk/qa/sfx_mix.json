@@ -1,17 +1,17 @@
 {
   "counts": {
     "swell": 64,
-    "tick": 59,
+    "tick": 58,
     "servo": 12,
     "marimba": 3
   },
-  "ticks_moved_off_subscripts": 1,
+  "ticks_moved_off_subscripts": 0,
   "ticks_dropped": 25,
   "ticks_on_spoken_parameter": 0,
   "lufs": -16.0,
-  "true_peak_dbtp": -4.74,
-  "speech_minus_sfx_db_under_voice": 51.9,
-  "samples": 18785518,
+  "true_peak_dbtp": -4.7,
+  "speech_minus_sfx_db_under_voice": 52.0,
+  "samples": 18822318,
   "events": [
     {
       "t": 3.65,
@@ -39,297 +39,297 @@
       "level_db": -28
     },
     {
-      "t": 44.32,
+      "t": 44.585,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 47.63,
+      "t": 48.33,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 50.95,
+      "t": 51.55,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 63.3,
+      "t": 65.72,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 77.47,
+      "t": 80.9,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 92.65,
+      "t": 90.85,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 102.6,
+      "t": 107.4,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 119.15,
+      "t": 119.917,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 129.815,
+      "t": 130.582,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 134.04,
+      "t": 134.807,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 136.245,
+      "t": 137.012,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 139.805,
+      "t": 140.572,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 144.6,
+      "t": 145.367,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 146.99,
+      "t": 147.757,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 151.01,
+      "t": 151.777,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 155.3,
+      "t": 156.067,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 159.49,
+      "t": 160.257,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 164.35,
+      "t": 165.117,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 177.25,
+      "t": 178.017,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 181.5,
+      "t": 182.267,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 186.8,
+      "t": 187.567,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 191.02,
+      "t": 194.532,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 196.12,
+      "t": 196.887,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 198.29,
+      "t": 199.057,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 204.76,
+      "t": 205.527,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 208.02,
+      "t": 208.787,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 215.715,
+      "t": 216.482,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 220.01,
+      "t": 220.777,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 224.51,
+      "t": 225.277,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 229.95,
+      "t": 230.717,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 232,
+      "t": 232.767,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 235.62,
+      "t": 236.387,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 239.99,
+      "t": 240.757,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 241.84,
+      "t": 242.607,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 243.89,
+      "t": 244.657,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 247.715,
+      "t": 248.482,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 253.06,
+      "t": 253.827,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 254.88,
+      "t": 255.647,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 260.115,
+      "t": 260.882,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 264.835,
+      "t": 265.602,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 269.8,
+      "t": 270.567,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 274.18,
+      "t": 274.947,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 277.325,
+      "t": 278.092,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 280.5,
+      "t": 281.267,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 287.16,
+      "t": 287.927,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 288.95,
+      "t": 289.717,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 293.95,
+      "t": 294.717,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 312,
+      "t": 312.767,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 320.35,
+      "t": 321.117,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 326.2,
+      "t": 326.967,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 331.3,
+      "t": 332.067,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 335.5,
+      "t": 336.267,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 340.15,
+      "t": 340.917,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 353.75,
+      "t": 354.517,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 357.45,
+      "t": 358.217,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 362.7,
+      "t": 363.467,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 370.65,
+      "t": 371.417,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 371.9,
+      "t": 372.667,
       "kind": "swell",
       "level_db": -28
     },
     {
-      "t": 379.25,
+      "t": 380.017,
       "kind": "swell",
       "level_db": -28
     },
@@ -364,327 +364,322 @@
       "level_db": -29
     },
     {
-      "t": 48.18,
+      "t": 48.88,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 51.505,
+      "t": 57.205,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 52.455,
+      "t": 57.485,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 54.46,
+      "t": 59.385,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 56.77,
+      "t": 62.075,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 59.58,
+      "t": 63.085,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 68.955,
+      "t": 109.055,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 69.235,
+      "t": 111.06,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 71.135,
+      "t": 113.37,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 73.825,
+      "t": 116.18,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 74.835,
+      "t": 120.617,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 119.85,
+      "t": 130.882,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 130.115,
+      "t": 137.327,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 136.56,
+      "t": 145.937,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 145.17,
+      "t": 150,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 150.45,
+      "t": 158.892,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 158.125,
+      "t": 166.767,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 166,
+      "t": 178.747,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 177.98,
+      "t": 179.942,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 179.175,
+      "t": 180.812,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 180.045,
+      "t": 182.547,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 181.78,
+      "t": 184.537,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 183.77,
+      "t": 188.167,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 187.4,
+      "t": 188.532,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 187.765,
+      "t": 197.477,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 196.71,
+      "t": 211.172,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 210.405,
+      "t": 223.822,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 223.055,
+      "t": 233.582,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 232.815,
+      "t": 236.987,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 236.22,
+      "t": 245.112,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 244.345,
+      "t": 256.022,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 255.255,
+      "t": 265.922,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 265.155,
+      "t": 275.297,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 274.53,
+      "t": 278.837,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 278.07,
+      "t": 291.317,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 290.55,
+      "t": 291.617,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 290.85,
+      "t": 295.392,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 294.625,
+      "t": 300.262,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 299.495,
+      "t": 304.562,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 303.795,
+      "t": 309.247,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 308.48,
+      "t": 313.632,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 312.865,
+      "t": 314.612,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 313.845,
+      "t": 321.847,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 321.08,
+      "t": 327.417,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 326.65,
+      "t": 332.517,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 331.75,
+      "t": 336.717,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 335.95,
+      "t": 348.287,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 347.52,
+      "t": 351.827,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 351.06,
+      "t": 358.717,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 357.95,
+      "t": 359.137,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 358.37,
+      "t": 371.867,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 371.1,
+      "t": 374.352,
       "kind": "tick",
       "level_db": -29
     },
     {
-      "t": 373.585,
-      "kind": "tick",
-      "level_db": -29
-    },
-    {
-      "t": 103.5,
+      "t": 91.75,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 104.6,
+      "t": 92.85,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 106.2,
+      "t": 94.45,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 107.8,
+      "t": 96.05,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 109.4,
+      "t": 97.65,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 111.3,
+      "t": 99.55,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 112.4,
+      "t": 100.65,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 113.8,
+      "t": 102.05,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 115.2,
+      "t": 103.45,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 116.6,
+      "t": 104.85,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 353.75,
+      "t": 354.517,
       "kind": "servo",
       "level_db": -32
     },
     {
-      "t": 355.3,
+      "t": 356.067,
       "kind": "servo",
       "level_db": -32
     },
@@ -694,12 +689,12 @@
       "level_db": -28
     },
     {
-      "t": 369.4,
+      "t": 370.167,
       "kind": "marimba",
       "level_db": -28
     },
     {
-      "t": 388.4,
+      "t": 389.167,
       "kind": "marimba",
       "level_db": -28
     }

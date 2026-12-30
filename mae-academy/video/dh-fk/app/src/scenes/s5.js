@@ -1,15 +1,16 @@
 import { Robot } from "../rig.js";
 import { fit, robotPts, pairAnnos } from "../macros.js";
 import { orbitQ } from "../world.js";
-import { phrase, params, win } from "../sync.js";
+import { phrase, params, win, clock } from "../sync.js";
 import { ROWS } from "../tables.js";
 import { autoTable, cellAt } from "../ui.js";
 import { linkDims } from "./s4.js";
 // Scene 5 - 4R planar (Example 3.2) and the NR generalisation (Example 3.8)
 export function s5({ T, world, ui, add, H }) {
-  const t0 = 155.45,
-    tN = 164.5,
-    tE = 177.4,
+  const at = clock("S5");
+  const t0 = at(155.45),
+    tN = at(164.5),
+    tE = at(177.4),
     R = add(new Robot(world, T, "s5r", "R4", { ax: 0.4, fat: 0.034 }));
   for (let i = 0; i <= 4; i++) R.tags(i);
   const lf = [70, 130, 1270, 905];
@@ -32,10 +33,10 @@ export function s5({ T, world, ui, add, H }) {
     ],
     -0.4,
   );
-  [156.4, 156.9, 157.6].forEach((t, k) => H.draw(`s5.L${k + 1}`, t, 0.5));
+  [at(156.4), at(156.9), at(157.6)].forEach((t, k) => H.draw(`s5.L${k + 1}`, t, 0.5));
   H.tag(add, "s5.j4", "joint $4$", () => R.O(4), "color:#B45309", 0, 96, "big");
-  H.show("s5.j4", 158.2);
-  const w = win(159.4, 0.28);
+  H.show("s5.j4", at(158.2));
+  const w = win(at(159.4), 0.28);
   H.orbit(t0 + 0.3, w.t0, -68, -60, 38, pts, [50, 200, 1290, 905]);
   H.clear(["s5.L1", "s5.L2", "s5.L3", "s5.j4"], w.t0 - 0.2, 0.18);
   const P = pairAnnos(world, T, R, 4, { r: 0.3, fx: { 4: { Bdot: { dx: -84, dy: 66 } } } });
@@ -75,7 +76,7 @@ export function s5({ T, world, ui, add, H }) {
   H.orbit(tN + 0.3, tE - 0.2, -80, -72, 44, np, nr);
   for (const i of [5, 6]) {
     T.def(`s5n.h${i}`, 0);
-    T.to(`s5n.h${i}`, 165.2 + (i - 5) * 0.6, 165.7 + (i - 5) * 0.6, 1);
+    T.to(`s5n.h${i}`, at(165.2) + (i - 5) * 0.6, at(165.7) + (i - 5) * 0.6, 1);
   }
   linkDims(
     world,
@@ -110,7 +111,7 @@ export function s5({ T, world, ui, add, H }) {
       css: "",
     },
   );
-  H.show("s5.tn", 166.0);
+  H.show("s5.tn", at(166.0));
   const al = q("every alpha"),
     d = q("d i"),
     a = q("a one"),
@@ -125,8 +126,8 @@ export function s5({ T, world, ui, add, H }) {
   [0, 1, 2, 3, 4].forEach((k) => H.draw(`s5n.d.L${k + 1}`, l1.t0 + k * 0.35, 0.4));
   bend.forEach((v, k) =>
     H.joint(N, k + 1, [
-      [166.6, 169.6, v],
-      [175.0, 177.1, v * 0.4],
+      [at(166.6), at(169.6), v],
+      [at(175.0), at(177.1), v * 0.4],
     ]),
   );
   H.end(["s5.", "s5n."], tE);

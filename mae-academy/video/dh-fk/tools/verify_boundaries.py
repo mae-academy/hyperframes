@@ -4,7 +4,7 @@ end boundary verified    <=> a voiced->quiet fall (energy offset) or flux peak l
 otherwise: 'unverified' (continuous speech gives no acoustic edge to test)."""
 import json, numpy as np, soundfile as sf, os
 O = os.path.join(os.path.dirname(__file__), "..", "assets", "audio")
-m = json.load(open(f"{O}/timeline_sync.json")); x, sr = sf.read(f"{O}/master_vo.wav"); x = x.astype(np.float32)
+m = json.load(open(f"{O}/timeline_sync.json")); x, sr = sf.read(f"{O}/master_vo_v4.wav"); x = x.astype(np.float32)
 H = sr // 100; N = 1024  # 10 ms hop
 win = np.hanning(N); fr = np.stack([x[i:i + N] * win for i in range(0, len(x) - N, H)]); S = np.abs(np.fft.rfft(fr, axis=1))
 S = np.log1p(S * 50); flux = np.maximum(S[1:] - S[:-1], 0).sum(1); flux = np.concatenate([[0], flux])

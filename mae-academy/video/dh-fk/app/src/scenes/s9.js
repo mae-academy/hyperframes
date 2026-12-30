@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Robot, Poly, Dim, triad } from "../rig.js";
 import { fit, robotPts, D } from "../macros.js";
 import { orbitQ, tex } from "../world.js";
-import { phrase } from "../sync.js";
+import { phrase, clock } from "../sync.js";
 import { EQ, SCARA_T, PUMA_T } from "../eq.js";
 import { matrix } from "../ui.js";
 import { cyl, box, STEEL, MID, DARK, CHROME } from "../body.js";
@@ -11,12 +11,13 @@ import { worldFrames, ROBOTS } from "../kin.js";
 const V = (...a) => new THREE.Vector3(...a);
 // Scene 9 - forward kinematics results (Examples 3.6 to 3.10) and the standard frames (Figure 3.5)
 export function s9({ T, world, ui, add, H }) {
-  const t0 = 320.5,
-    tP = 326.35,
-    tS = 331.45,
-    tU = 335.65,
-    tF = 340.3,
-    tE = 357.6,
+  const at = clock("S9");
+  const t0 = at(320.5),
+    tP = at(326.35),
+    tS = at(331.45),
+    tU = at(335.65),
+    tF = at(340.3),
+    tE = at(357.6),
     p = (b, w, n) => phrase(b, w, n).t0,
     A = "30:S9a",
     A2 = "31:S9b";
@@ -29,7 +30,7 @@ export function s9({ T, world, ui, add, H }) {
     lf = [60, 110, 1150, 905];
   H.cut(t0, fit(rp, orbitQ(-58, 16), lf), { vis: ["s9r"], gnd: -1.3, view: "" });
   H.orbit(t0 + 0.3, tP, -58, -46, 16, rp, lf);
-  H.joint(R, 1, [[321.2, 325.8, 40]]);
+  H.joint(R, 1, [[at(321.2), at(325.8), 40]]);
   H.tag(
     add,
     "s9.tb",
@@ -86,7 +87,7 @@ export function s9({ T, world, ui, add, H }) {
     qn = [30, 25, -40, 30].map((v) => v * D);
   for (const i of [1, 2, 3]) T.def(`s9n.a${i}`, 0);
   qn.forEach((v, k) => T.def(`s9n.q${k + 1}`, v * 0.9));
-  qn.forEach((v, k) => T.to(`s9n.q${k + 1}`, tP + 0.3, 328.6, v));
+  qn.forEach((v, k) => T.to(`s9n.q${k + 1}`, tP + 0.3, at(328.6), v));
   const np = robotPts(N, [qn]);
   H.cut(tP, fit(np, orbitQ(-84, 56), [40, 100, 1125, 910]), { vis: ["s9n"], gnd: -0.375 });
   [1, 2, 3].forEach((k) => {
@@ -115,10 +116,10 @@ export function s9({ T, world, ui, add, H }) {
       dy: 90,
     }),
   );
-  H.draw("s9.lp", 328.5, 0.6);
+  H.draw("s9.lp", at(328.5), 0.6);
   ui.card(
     "s9.pl",
-    `<div style="font-size:27px;line-height:2.1;white-space:nowrap">${tex("\\sigma_k=\\theta_1+\\dots+\\theta_k")}<br>${tex("p_x=\\sum_k L_k\\cos\\sigma_k")}<br>${tex("p_y=\\sum_k L_k\\sin\\sigma_k")}<br><span id="s9_ph" style="padding:4px 12px;margin-left:-12px;border-radius:8px">${tex("\\varphi=\\theta_1+\\dots+\\theta_N,\\ \\ R=R_Z(\\varphi)")}</span></div>`,
+    `<div style="font-size:27px;line-height:2.1;white-space:nowrap">${tex("\\sigma_k=\\theta_1+\\dots+\\theta_k")}<br>${tex("p_x=\\sum_{k=1}^{N-1}L_k\\cos\\sigma_k")}<br>${tex("p_y=\\sum_{k=1}^{N-1}L_k\\sin\\sigma_k")}<br>${tex("p_z=0")}<br><span id="s9_ph" style="padding:4px 12px;margin-left:-12px;border-radius:8px">${tex("\\varphi=\\theta_1+\\dots+\\theta_N,\\ \\ R=R_Z(\\varphi)")}</span></div>`,
     {
       x: 1190,
       y: 220,
@@ -143,7 +144,7 @@ export function s9({ T, world, ui, add, H }) {
   const sp = robotPts(S, [qs, [qs[0], qs[1], 0, qs[3]]]);
   H.cut(tS, fit(sp, orbitQ(-72, 18), [60, 110, 1030, 905]), { vis: ["s9s"], gnd: 0 });
   const zt = phrase(A2, "l one", 0);
-  T.to("s9s.q3", zt.t0, 334.6, 0.15);
+  T.to("s9s.q3", zt.t0, at(334.6), 0.15);
   add(
     new Dim(world, T, "s9.z", {
       p0: () => {
@@ -188,9 +189,9 @@ export function s9({ T, world, ui, add, H }) {
   ]);
   H.cut(tU, fit(up, orbitQ(-54, 14), [60, 110, 1050, 905]), { vis: ["s9u"], gnd: -1.3 });
   const sw = [
-    [336.0, 337.0, 1],
-    [337.0, 338.6, -1],
-    [338.6, 339.9, 0.6],
+    [at(336.0), at(337.0), 1],
+    [at(337.0), at(338.6), -1],
+    [at(338.6), at(339.9), 0.6],
   ];
   H.joint(
     U,
@@ -208,9 +209,9 @@ export function s9({ T, world, ui, add, H }) {
     sw.map(([a, b, s]) => [a, b, 50 * s]),
   );
   reticle(world, T, add, "s9.ret", () => U.O(6), 1, "#16A34A");
-  H.show("s9.ret", 336.0);
+  H.show("s9.ret", at(336.0));
   H.tag(add, "s9.pp", "$p$ locked", () => U.O(6), "color:#15803D", 150, -40, "big");
-  H.show("s9.pp", 336.6);
+  H.show("s9.pp", at(336.6));
   const L = (a, b) =>
     `<div style="display:grid;grid-template-columns:66px 1fr;height:47px;align-items:center;white-space:nowrap"><span>${tex(a)}</span><span>${tex("=" + b)}</span></div>`;
   const rows = (k) =>
@@ -220,7 +221,7 @@ export function s9({ T, world, ui, add, H }) {
       .join("");
   ui.card(
     "s9.pu",
-    `<div style="font-size:22.5px">${rows("r")}<div id="s9_pb" style="margin:12px -14px 0;padding:8px 14px;border-radius:10px">${rows("p")}<div style="font-size:21px;font-weight:600;color:#B45309;margin-top:4px">$p$ depends on θ<sub>1</sub>, θ<sub>2</sub>, θ<sub>3</sub> only</div></div></div>`,
+    `<div style="font-size:22.5px">${rows("r")}<div id="s9_pb" style="margin:12px -14px 0;padding:8px 14px;border-radius:10px">${rows("p")}<div style="font-size:21px;font-weight:600;color:#B45309;margin-top:4px">$p$ depends on θ<sub>1</sub>, θ<sub>2</sub>, θ<sub>3</sub> only</div></div><div class="dim" style="font-size:17px;margin-top:10px">showing entries corrected from handout p.26</div></div>`,
     { x: 1080, y: 150, w: 796, t: "PUMA 560<em>Example 3.10, corrected</em>" },
   );
   H.show("s9.pu", tU + 0.3);
@@ -322,7 +323,7 @@ export function s9({ T, world, ui, add, H }) {
   ];
   const ff = [40, 95, 1200, 912];
   H.cut(tF, fit(fp, orbitQ(-66, 24), ff), { vis: ["s9c", "s9f"], gnd: FL });
-  H.orbit(tF + 0.3, 353.6, -66, -54, 24, fp, ff);
+  H.orbit(tF + 0.3, at(353.6), -66, -54, 24, fp, ff);
   const B = "32:S9c";
   [
     ["B", "Base", () => V(0, 0, 0), "base", -120, 20],
@@ -403,18 +404,18 @@ export function s9({ T, world, ui, add, H }) {
   H.show("s9.ea", tw);
   H.show("s9.eb", p(B, "solve") - 0.2);
   // the arm carries {T} onto {G}
-  const mv = 353.75;
+  const mv = at(353.75);
   H.clear(
     ["s9.p1", "s9.p2", "s9.p3", "s9.p4", "s9.ea", "s9.eb", "s9.tW", "s9.tS", "s9.tB"],
     mv - 0.1,
   );
-  T.to("s9c.q1", mv, 355.4, qg[0]);
-  T.to("s9c.q2", mv, 355.4, qg[1]);
-  T.to("s9c.q4", mv, 355.4, qg[3]);
-  T.to("s9c.q3", 355.3, 356.1, qg[2]);
+  T.to("s9c.q1", mv, at(355.4), qg[0]);
+  T.to("s9c.q2", mv, at(355.4), qg[1]);
+  T.to("s9c.q4", mv, at(355.4), qg[3]);
+  T.to("s9c.q3", at(355.3), at(356.1), qg[2]);
   H.glide(
     mv,
-    355.8,
+    at(355.8),
     fit(
       [
         gp.clone().add(V(-0.36, -0.3, -0.1)),
@@ -426,7 +427,7 @@ export function s9({ T, world, ui, add, H }) {
       [260, 120, 1660, 900],
     ),
   );
-  H.clear(["s9.tT", "s9.tG", "s9.fG"], 355.9);
+  H.clear(["s9.tT", "s9.tG", "s9.fG"], at(355.9));
   H.tag(
     add,
     "s9.co",
@@ -437,13 +438,13 @@ export function s9({ T, world, ui, add, H }) {
     -30,
     "big",
   );
-  H.show("s9.co", 356.15);
+  H.show("s9.co", at(356.15));
   const ring = world.pin(
     `<div style="width:220px;height:220px;border-radius:50%;border:7px solid #16A34A"></div>`,
   );
   add({
     update: (t) => {
-      const u = (t - 356.1) / 1.3;
+      const u = (t - at(356.1)) / 1.3;
       ring(gp, u > 0 && u < 1 ? 1 - u : 0, 0.25 + 0.75 * Math.max(0, Math.min(1, u)));
     },
   });

@@ -40,10 +40,10 @@ const ev = await p.evaluate(() => {
   }
   // close-up joint demonstrations only: Scene 3 split screen, Scene 9 docking
   for (const [k, lo, hi] of [
-    ["s3r.q1", 103, 119],
-    ["s3p.q1", 111, 119],
-    ["s9c.q1", 353, 358],
-    ["s9c.q3", 353, 358],
+    ["s3r.q1", 103 - 11.75, 119 - 11.75],
+    ["s3p.q1", 111 - 11.75, 119 - 11.75],
+    ["s9c.q1", 353, 360],
+    ["s9c.q3", 353, 360],
   ]) {
     const ks = m.get(k) ?? [];
     for (let i = 1; i < ks.length; i++)

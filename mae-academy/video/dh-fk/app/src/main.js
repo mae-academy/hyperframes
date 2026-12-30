@@ -3,6 +3,7 @@ import { createWorld, VW, typeset } from "./world.js";
 import { UI } from "./ui.js";
 import { mountCaptions, SEN } from "./captions.js";
 import { helpers } from "./macros.js";
+import { meta, clock } from "./sync.js";
 import { watermark } from "./brand.js";
 const $ = (id) => document.getElementById(id);
 export async function start(scenes) {
@@ -30,12 +31,12 @@ export async function start(scenes) {
     wipe = $("wipe"),
     cap = mountCaptions($("root"));
   // glass pulse just after every scene boundary, and once in the middle of the long scenes
-  const B = [17.25, 63.45, 119.3, 155.45, 177.4, 230.1, 294.1, 320.5, 357.6],
-    pulses = B.flatMap((b, i) => {
-      const e = B[i + 1] ?? 379.4;
+  const B = meta.cuts.filter((c) => c[0] !== "01" && c[0] !== "02b").map((c) => c[1]),
+    pulses = B.slice(0, -1).flatMap((b, i) => {
+      const e = B[i + 1];
       return e - b > 38 ? [b + 0.6, (b + e) / 2] : [b + 0.6];
     }),
-    wm = watermark(T, $("root"), 17.3, 388.2, pulses);
+    wm = watermark(T, $("root"), 17.3, clock("Close")(388.2), pulses);
   let pv = null;
   const state = (t) => {
     world.updateCamera(t);

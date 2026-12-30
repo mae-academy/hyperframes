@@ -10,6 +10,11 @@ export const snaps = (id) =>
     .filter((p) => p.block === id && p.snap.length)
     .map((p) => ({ t0: p.snap_t0, t1: p.snap_t1 }))
     .sort((a, b) => a.t0 - b.t0);
+// V4 re-order: absolute times in the scenes are written on the V3.5 clock; clock("S7")(287.16) is that instant now.
+// Shifts are whole frames and come from the audio manifest, so picture and voice always move together.
+export const clock = (s) => (t) => t + M.shift_frames[s] / M.fps;
+// start time of picture cut "02b", "03b", ...
+export const cutAt = (id) => M.cuts.find((c) => c[0] === id)[1];
 const tk = (s) => s.toLowerCase().split(/\s+/).filter(Boolean);
 // first time a spoken phrase (consecutive words in a block) starts; nth occurrence
 export function phrase(id, text, nth = 0) {

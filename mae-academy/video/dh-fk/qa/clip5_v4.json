@@ -1,0 +1,111 @@
+{
+  "cuts": [
+    {
+      "part": "z i minus one",
+      "take": [1.04, 2.53],
+      "clip": [0.03, 1.52]
+    },
+    {
+      "part": "lies ... minus one.",
+      "take": [2.945, 4.905],
+      "clip": [1.935, 3.895]
+    },
+    {
+      "part": "x ... axis i.",
+      "take": [5.84, 9.33],
+      "clip": [4.195, 7.685]
+    },
+    {
+      "part": "y i minus one",
+      "take": [10.255, 11.512],
+      "clip": [7.985, 9.242]
+    },
+    {
+      "part": "follows ... rule.",
+      "take": [11.95, 13.155],
+      "clip": [9.53, 10.735]
+    },
+    {
+      "part": "ninety ... ends.",
+      "take": [13.905, 16.045],
+      "clip": [11.335, 13.475]
+    }
+  ],
+  "gaps_s": [0.415, 0.3, 0.3, 0.288, 0.6],
+  "eq": [
+    {
+      "fc": 130,
+      "q": 0.9,
+      "db": -2.57
+    },
+    {
+      "fc": 230,
+      "q": 1.0,
+      "db": 3.15
+    },
+    {
+      "fc": 420,
+      "q": 1.0,
+      "db": 6.0
+    },
+    {
+      "fc": 800,
+      "q": 1.0,
+      "db": 2.13
+    },
+    {
+      "fc": 1500,
+      "q": 1.0,
+      "db": -1.86
+    },
+    {
+      "fc": 2600,
+      "q": 1.2,
+      "db": 0.9
+    },
+    {
+      "fc": 7000,
+      "q": 0.9,
+      "db": 1.29
+    },
+    {
+      "fc": 11000,
+      "q": 0.9,
+      "db": 6.0
+    },
+    {
+      "fc": 4200,
+      "q": 1.2,
+      "db": 1.5
+    }
+  ],
+  "ltas_error_db": {
+    "before_rms": 3.02,
+    "after_rms": 1.87
+  },
+  "loudness": {
+    "clip4": -16.79,
+    "clip5": -16.68,
+    "scene3": -16.57,
+    "master": -16.06,
+    "true_peak": -1.75
+  },
+  "max_gain_reduction_db": 8.4,
+  "room_tone_dbfs": -62.4,
+  "digital_zero_run": 1,
+  "shift_frames": {
+    "scene3": -705,
+    "zero_pose": 3396,
+    "scene4_on": 46
+  },
+  "clip5": [37.595, 51.07],
+  "links_patch": [180.732, 180.972],
+  "bit_identical": {
+    "before_clip5": true,
+    "scene3": true,
+    "zero_pose": true,
+    "scene4_to_close": true
+  },
+  "samples": 18822318,
+  "frames": 23527.8975
+}

@@ -50,7 +50,7 @@ const r = await p.evaluate(() => {
     }
     if (document.querySelector(".katex-error")) bad.set("katex-error", t);
   };
-  for (let t = 0; t < 391.3; t += 0.5) {
+  for (let t = 0; t < 392; t += 0.5) {
     window.__render(t);
     scan(t);
   }

@@ -1,7 +1,7 @@
 import { Robot, Dim } from "../rig.js";
 import { fit, robotPts, pairAnnos, RECT } from "../macros.js";
 import { orbitQ } from "../world.js";
-import { snaps, phrase, params, win } from "../sync.js";
+import { snaps, phrase, params, win, clock } from "../sync.js";
 import { ROWS } from "../tables.js";
 import { autoTable } from "../ui.js";
 import * as THREE from "three";
@@ -31,8 +31,9 @@ export const linkDims = (world, T, add, R, id, names, z = 0.24) =>
   });
 // Scene 4 - 3R planar (Example 3.1)
 export function s4({ T, world, ui, add, H }) {
-  const t0 = 119.3,
-    tE = 155.45,
+  const at = clock("S4");
+  const t0 = at(119.3),
+    tE = at(155.45),
     R = add(new Robot(world, T, "s4r", "R3", { ax: 0.4, fat: 0.034 }));
   for (let i = 0; i <= 3; i++) R.tags(i);
   const zf = [[0, 0, 0]],
@@ -100,7 +101,7 @@ export function s4({ T, world, ui, add, H }) {
     return P;
   });
   const q = (b, w, n) => phrase(b, w, n).t0,
-    w1 = win(133.9, 0.45);
+    w1 = win(at(133.9), 0.45);
   H.pair(R, an[0], 1, {
     A: { w: { t0: s1.t0, t1: s1.t0 + 0.6 }, back: 1.05 }, // the whole base stays above the caption
     B: { w: w1, view: "Btop", thT: q("12:S4b", "theta one"), sweep: 40 },
@@ -115,12 +116,12 @@ export function s4({ T, world, ui, add, H }) {
       sweep: 40,
     },
   });
-  const a3 = win(144.6, 0.55),
-    b3 = win(146.9, 0.45);
+  const a3 = win(at(144.6), 0.55),
+    b3 = win(at(146.9), 0.45);
   H.pair(R, an[2], 3, { A: { w: a3 }, B: { w: b3, view: "Btop", aT: q("14:S4d", "a two") } });
   for (const b of ["12:S4b", "13:S4c", "14:S4d"]) autoTable(T, "s4.tb", params(b));
   // theta_3 turns the end effector, the point (x, y) stays put
-  const w4 = win(151.0, 0.6);
+  const w4 = win(at(151.0), 0.6);
   H.clear(
     an[2].all.map((x) => x.id),
     w4.t0,
@@ -145,11 +146,11 @@ export function s4({ T, world, ui, add, H }) {
   reticle(world, T, add, "s4.ret", () => R.O(3));
   H.show("s4.ret", w4.t1 - 0.1);
   H.joint(R, 3, [
-    [w4.t1, 152.7, 62],
-    [152.7, 154.0, -45],
-    [154.0, 155.0, 0],
+    [w4.t1, at(152.7), 62],
+    [at(152.7), at(154.0), -45],
+    [at(154.0), at(155.0), 0],
   ]);
   H.tag(add, "s4.xy", "$(x,\\,y)$ fixed", () => R.O(3), "color:#DC2626", 0, 120, "big");
-  H.show("s4.xy", 153.4);
+  H.show("s4.xy", at(153.4));
   H.end(["s4."], tE);
 }

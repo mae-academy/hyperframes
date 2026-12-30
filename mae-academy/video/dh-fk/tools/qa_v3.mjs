@@ -2,12 +2,12 @@
 //  conn   : every frame - scene-graph joint positions vs kinematics and link endpoints (< 1e-4 m), no hidden limb
 //  layout : caption centring/font/width, card clipping and overlaps, labels, subject size and clipping
 import { createRequire } from "node:module";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const [mode = "conn", fpsArg] = process.argv.slice(2),
   fps = +(fpsArg ?? (mode === "conn" ? 60 : 4)),
-  TOTAL = 391.365,
+  TOTAL = JSON.parse(readFileSync("assets/audio/timeline_sync.json", "utf8")).total_sec,
   N = 3;
 const args = [
   "--use-gl=angle",
@@ -166,7 +166,7 @@ const layout = ([a, b, fps]) => {
     window.__h = W.info.h;
     if (dh < 0.03 && fr < 0.55) F("subject-small " + fr.toFixed(2), ids);
     // detail framings crop neighbouring metal on purpose: orthographic pair views and the spherical-wrist close-up
-    const detail = W.info.p < 0.9 || (t > 288.9 && t < 294.2) || (t > 353.7 && t < 357.7);
+    const detail = W.info.p < 0.9 || (t > 289.66 && t < 294.96) || (t > 354.46 && t < 358.46);
     if (!detail && seen / tot < 0.97) F("subject-clipped", ids, +(seen / tot).toFixed(3));
     if (under / tot > 0.02) F("card-over-subject", ids, +(under / tot).toFixed(3));
   }

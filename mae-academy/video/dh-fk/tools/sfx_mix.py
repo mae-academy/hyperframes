@@ -12,7 +12,7 @@ import numpy as np, soundfile as sf, pyloudnorm as pyln
 from scipy.signal import butter, sosfiltfilt, resample_poly
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SR = 48000
-vo, sr = sf.read("assets/audio/master_vo.wav"); assert sr == SR and vo.ndim == 1
+vo, sr = sf.read("assets/audio/master_vo_v4.wav"); assert sr == SR and vo.ndim == 1
 ev = json.load(open("qa/sfx_events.json")); man = json.load(open("assets/audio/timeline_sync.json"))
 words = [(w["t0"], w["t1"]) for w in man["words"]]; par = [(p["start_sec"], p["end_sec"]) for p in man["parameters"]]
 rng = np.random.default_rng(35)
@@ -48,7 +48,8 @@ def put(t, x, lev, kind, pan=0.0):
     log.append(dict(t=round(t, 3), kind=kind, level_db=lev))
 hit = lambda t: next((b for a, b in par if a - 0.03 < t + 0.045 and t < b + 0.03), None)
 moved = dropped = 0
-MILE = [(9.15, [261.6, 392.0, 523.3]), (369.4, [293.7, 440.0, 587.3]), (388.4, [261.6, 329.6, 392.0, 523.3])]
+D4 = man["shift_frames"]["S10"] / 60  # V3.5 clock -> now
+MILE = [(9.15, [261.6, 392.0, 523.3]), (369.4 + D4, [293.7, 440.0, 587.3]), (388.4 + D4, [261.6, 329.6, 392.0, 523.3])]
 # 1 camera swells (one per move; cuts closer than 0.8 s to another swell are merged)
 last = -9
 for t, d in sorted([(c - 0.15, 0.35) for c in ev["cuts"]] + [(a, float(np.clip(b - a, .22, .35))) for a, b in ev["glides"]]):

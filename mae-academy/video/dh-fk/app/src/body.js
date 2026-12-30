@@ -224,8 +224,13 @@ const LINKS = {
       const c = V(0, 0, 1)
         .applyEuler(new THREE.Euler(r.al, 0, 0))
         .multiplyScalar(r.d / 2);
-      b.add(i - 1, cyl(0.04, 0.04, r.d), CHROME, { at: [r.a + c.x, c.y, c.z], rx: r.al, tag: "L" });
-      if (i === def.n) {
+      if (r.d > 0)
+        b.add(i - 1, cyl(0.04, 0.04, r.d), CHROME, {
+          at: [r.a + c.x, c.y, c.z],
+          rx: r.al,
+          tag: "L",
+        });
+      if (i === (def.stub ?? def.n)) {
         b.add(i, cyl(0.075, 0.075, 0.1), MID);
         b.add(i, bar(0.3, 0.05, 0.035, 0.055), STEEL);
       }
